@@ -1,25 +1,14 @@
-import React, { useEffect } from 'react';
-import { Provider } from 'react-redux';
-import { store } from './store';
+import React from 'react';
+import { AuthProvider } from './context/AuthContext';
 import { AppRouter } from './router/AppRouter';
-import { localLogout } from './features/auth/authSlice';
+import { ToastContainer } from 'react-toastify';
 
 export const App: React.FC = () => {
-  // Listen for global auth-logout events (e.g. from Axios interceptors)
-  useEffect(() => {
-    const handleLogout = () => {
-      store.dispatch(localLogout());
-    };
-    window.addEventListener('auth-logout', handleLogout);
-    return () => {
-      window.removeEventListener('auth-logout', handleLogout);
-    };
-  }, []);
-
   return (
-    <Provider store={store}>
+    <AuthProvider>
       <AppRouter />
-    </Provider>
+      <ToastContainer position="top-right" autoClose={3000} />
+    </AuthProvider>
   );
 };
 

@@ -81,6 +81,7 @@ export const RegisterPage: React.FC = () => {
       if (!validateStep1()) return;
       try {
         await register({ email, password, fullName, role: 'CANDIDATE' });
+        localStorage.setItem('temp_fullName', fullName);
         setSuccess(true);
       } catch {
         // Redux store logs error
@@ -89,6 +90,7 @@ export const RegisterPage: React.FC = () => {
       if (!validateStep2()) return;
       try {
         await register({ email, password, fullName, role: 'HR' });
+        localStorage.setItem('temp_fullName', fullName);
         // Cache HR company details to localStorage
         const companyInfo = {
           name: companyName,

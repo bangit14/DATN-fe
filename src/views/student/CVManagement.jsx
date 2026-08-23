@@ -1,0 +1,295 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import cvService from "services/cvService";
+import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
+import EmptyState from "components/common/EmptyState";
+
+export default function CVManagement() {
+  const { t } = useTranslation();
+  const [cvs, setCvs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [coverLetter, setCoverLetter] = useState("Kính gửi nhà tuyển dụng, tôi là sinh viên chuyên ngành Công nghệ Thông tin tại PTIT. Với nền tảng kiến thức vững chắc và tinh thần học hỏi cao, tôi rất mong muốn được thử sức và đóng góp cho quý công ty...");
+  const [isEditingCoverLetter, setIsEditingCoverLetter] = useState(false);
+
+  const [editModal, setEditModal] = useState({
+    isOpen: false,
+    id: null,
+    newName: ""
+  });
+
+  const loadCVs = async () => {
+    try {
+      setLoading(true);
+      const data = await cvService.getMyCVs();
+      if (Array.isArray(data)) {
+        data.sort((a, b) => b.id - a.id);
+        setCvs(data);
+      } else {
+        setCvs([]);
+      }
+    } catch (error) {
+      toast.error("Không thể tải danh sách CV");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCVs();
+  }, []);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      toast.warning("Vui lòng chỉ tải lên tệp định dạng PDF");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      await cvService.uploadCV(file);
+      toast.success("Tải lên CV thành công!");
+      loadCVs();
+    } catch (error) {
+      toast.error("Tải lên CV thất bại");
+    } finally {
+      setUploading(false);
+      e.target.value = null;
+    }
+  };
+
+  const handleSetDefault = async (cvId) => {
+    try {
+      await cvService.setDefaultCV(cvId);
+      toast.success("Đã đặt làm CV mặc định để ứng tuyển");
+      loadCVs();
+    } catch (error) {
+      toast.error("Không thể thay đổi CV mặc định");
+    }
+  };
+
+  const handleUpdateNameSubmit = async () => {
+    if (!editModal.newName.trim()) return;
+    try {
+      await cvService.updateCvName(editModal.id, editModal.newName);
+      toast.success("Đã đổi tên CV thành công!");
+      setEditModal({ isOpen: false, id: null, newName: "" });
+      loadCVs();
+    } catch (error) {
+      toast.error("Đổi tên CV thất bại");
+    }
+  };
+
+  return (
+    <div className="bg-slate-50 min-h-screen pt-20 pb-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          
+          {/* Left Sidebar */}
+          <div className="lg:col-span-4 xl:col-span-3">
+            <CandidateAccountSidebar />
+          </div>
+
+          {/* Right Main Content */}
+          <main className="lg:col-span-8 xl:col-span-9 space-y-6">
+            
+            {/* Top Tip Banner */}
+            <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-2xl p-6 shadow-sm flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg flex-shrink-0">
+                <i className="fas fa-lightbulb text-amber-300"></i>
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold">Mẹo tối ưu hồ sơ tìm việc</h3>
+                <p className="text-xs text-emerald-100 leading-relaxed">
+                  CV được đặt làm <strong>Mặc định</strong> sẽ được hệ thống Matching AI ưu tiên đối khớp kỹ năng với các tin tuyển dụng phù hợp và được gửi trực tiếp khi bạn ứng tuyển nhanh.
+                </p>
+              </div>
+            </div>
+
+            {/* CV Upload & Management Card */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900">
+                    Hồ sơ đính kèm (CV của bạn)
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Hỗ trợ định dạng .pdf (Dung lượng tối đa 10MB)
+                  </p>
+                </div>
+
+                <label
+                  className={`cursor-pointer bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm hover:shadow transition-all flex items-center gap-2 ${
+                    uploading ? "opacity-60 cursor-not-allowed" : ""
+                  }`}
+                >
+                  <i className={uploading ? "fas fa-spinner fa-spin" : "fas fa-cloud-upload-alt"}></i>
+                  <span>{uploading ? "Đang tải lên..." : "Tải CV lên"}</span>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept=".pdf"
+                    disabled={uploading}
+                    onChange={handleFileUpload}
+                  />
+                </label>
+              </div>
+
+              {/* CV List */}
+              {loading ? (
+                <div className="py-12 text-center text-gray-400">
+                  <i className="fas fa-circle-notch fa-spin text-2xl text-emerald-600 mb-2"></i>
+                  <p className="text-xs">Đang tải danh sách CV...</p>
+                </div>
+              ) : cvs.length > 0 ? (
+                <div className="space-y-4">
+                  {cvs.map((cv) => (
+                    <div 
+                      key={cv.id} 
+                      className={`p-5 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+                        cv.default ? "bg-emerald-50/40 border-emerald-300 shadow-sm" : "bg-gray-50/70 border-gray-200"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-red-500 text-xl shadow-sm flex-shrink-0">
+                          <i className="fas fa-file-pdf"></i>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-sm font-bold text-gray-900 line-clamp-1">
+                              {cv.cvName || "Bản CV đính kèm"}
+                            </h4>
+                            {cv.default && (
+                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                                Mặc định
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            Cập nhật lúc: {cv.createdAt ? new Date(cv.createdAt).toLocaleDateString("vi-VN") : "Gần đây"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                        {cv.cvUrl && (
+                          <a
+                            href={cv.cvUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-2 text-xs font-semibold text-gray-600 hover:text-emerald-600 hover:bg-white rounded-lg transition-colors"
+                            title="Xem CV"
+                          >
+                            <i className="fas fa-eye text-sm"></i>
+                          </a>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setEditModal({ isOpen: true, id: cv.id, newName: cv.cvName || "" })}
+                          className="p-2 text-xs font-semibold text-gray-600 hover:text-emerald-600 hover:bg-white rounded-lg transition-colors"
+                          title="Đổi tên"
+                        >
+                          <i className="fas fa-pen text-xs"></i>
+                        </button>
+
+                        {!cv.default && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefault(cv.id)}
+                            className="text-xs font-semibold text-emerald-600 bg-white hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-lg border border-emerald-300 transition-colors"
+                          >
+                            Đặt mặc định
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  icon="fas fa-file-upload"
+                  title="Chưa có bản CV nào được tải lên"
+                  description="Hãy tải lên bản CV mới nhất định dạng PDF để bắt đầu ứng tuyển các vị trí IT hấp dẫn."
+                />
+              )}
+
+            </div>
+
+            {/* Cover Letter Section */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                  <i className="fas fa-envelope-open-text text-emerald-600"></i>
+                  Thư giới thiệu / Thư xin việc (Cover Letter)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingCoverLetter(!isEditingCoverLetter)}
+                  className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+                >
+                  {isEditingCoverLetter ? "Lưu thay đổi" : "Chỉnh sửa"}
+                </button>
+              </div>
+
+              {isEditingCoverLetter ? (
+                <textarea
+                  rows="4"
+                  className="w-full p-4 text-xs sm:text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none leading-relaxed transition-all"
+                  value={coverLetter}
+                  onChange={(e) => setCoverLetter(e.target.value)}
+                />
+              ) : (
+                <p className="text-xs sm:text-sm text-gray-600 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-100 italic">
+                  "{coverLetter}"
+                </p>
+              )}
+            </div>
+
+          </main>
+
+        </div>
+      </div>
+
+      {/* Edit CV Name Modal */}
+      {editModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setEditModal({ isOpen: false, id: null, newName: "" })}></div>
+          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 relative z-10 space-y-4">
+            <h3 className="text-base font-bold text-gray-900">Đổi tên bản CV</h3>
+            <input
+              type="text"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 focus:bg-white focus:border-emerald-500 outline-none"
+              value={editModal.newName}
+              onChange={(e) => setEditModal({ ...editModal, newName: e.target.value })}
+              placeholder="Nhập tên mới..."
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditModal({ isOpen: false, id: null, newName: "" })}
+                className="px-4 py-2 text-xs font-semibold text-gray-500 hover:bg-gray-100 rounded-xl"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleUpdateNameSubmit}
+                className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow"
+              >
+                Lưu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

@@ -3,6 +3,8 @@ export const ROUTES = {
   LOGIN: '/login',
   REGISTER: '/register',
   JOBS: '/jobs',
+  JOBS_SAVED: '/jobs/saved',
+  JOBS_APPLIED: '/jobs/applied',
   JOB_DETAIL: (id: string) => `/jobs/${id}`,
   PROFILE: '/profile',
   ROOT: '/',
