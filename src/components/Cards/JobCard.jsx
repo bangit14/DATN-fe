@@ -73,7 +73,7 @@ export default function JobCard({ job }) {
         </div>
 
         {/* Job Title */}
-        <Link to={`/student/jobs/${job.id}`} className="block mb-2">
+        <Link to={`/jobs/${job.id}`} className="block mb-2">
           <h3 className="text-base font-bold text-gray-900 group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
             {job.title}
           </h3>
@@ -115,7 +115,7 @@ export default function JobCard({ job }) {
           {formatDate(job.createdAt || new Date())}
         </span>
         <Link 
-          to={`/student/jobs/${job.id}`}
+          to={`/jobs/${job.id}`}
           className="text-emerald-600 font-semibold hover:text-emerald-700 flex items-center gap-1 group/btn"
         >
           {t('view_detail', 'Chi tiết')}

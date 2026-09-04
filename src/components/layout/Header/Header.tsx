@@ -38,7 +38,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className={styles.header}>
-      <div className={styles.logo} onClick={() => navigate(ROUTES.HOME)}>PTIT JobPortal</div>
+      <div className={styles.logo} onClick={() => navigate(ROUTES.HOME)}>IT Job</div>
       <nav className={styles.nav}>
         <Link to={ROUTES.JOBS} className={styles.navLink}>Việc làm</Link>
         <Link to={ROUTES.HOME} className={styles.navLink}>Về chúng tôi</Link>

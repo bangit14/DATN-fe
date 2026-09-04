@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { useAuth } from "context/AuthContext";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
+import { validatePassword } from "utils/passwordValidator";
+import PasswordValidationGuide from "components/common/PasswordValidationGuide";
 
 export default function AccountSettings() {
   const { user } = useAuth();
@@ -18,6 +20,11 @@ export default function AccountSettings() {
     e.preventDefault();
     if (!newPassword || !oldPassword) {
       toast.warning("Vui lòng điền đầy đủ các trường mật khẩu");
+      return;
+    }
+    const { isValid } = validatePassword(newPassword);
+    if (!isValid) {
+      toast.error("Mật khẩu mới phải có ít nhất 8 ký tự, 1 chữ HOA, 1 chữ thường, 1 số và 1 ký tự đặc biệt.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -196,6 +203,9 @@ export default function AccountSettings() {
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-emerald-500 outline-none"
                   />
+                  <div className="mt-2">
+                    <PasswordValidationGuide password={newPassword} />
+                  </div>
                 </div>
 
                 <div>

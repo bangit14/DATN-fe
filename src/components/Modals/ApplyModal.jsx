@@ -148,7 +148,7 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
                         <div className="text-sm text-orange-500 bg-orange-100 p-3 rounded border border-orange-200">
                             <i className="fas fa-exclamation-circle mr-2"></i>
                             {t('no_cv_text')} 
-                            <Link to="/student/cv-management" className="ml-1 font-bold underline text-orange-600 hover:text-orange-800">
+                            <Link to="/candidate/cv-management" className="ml-1 font-bold underline text-orange-600 hover:text-orange-800">
                                 {t('upload_cv_link')}
                             </Link>
                         </div>

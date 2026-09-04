@@ -17,13 +17,23 @@ export default function PrivateRoute({ allowedRoles, children = null }) {
     }
     
     if (!isLoggedIn) {
+        if (allowedRoles && allowedRoles.some(r => r.includes('ADMIN'))) {
+            return <Navigate to="/admin/login" replace />;
+        }
         return <Navigate to="/auth/login" replace />;
     }
 
     const userRole = user?.role?.toUpperCase(); 
     
     if (allowedRoles && !allowedRoles.includes(userRole)) {
-        alert(t('access_forbidden', 'Bạn không có quyền truy cập trang này.'));
+        // Admin accounts should strictly stay in Admin portal
+        if (['SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN'].includes(userRole)) {
+            return <Navigate to="/admin/dashboard" replace />;
+        }
+        // Employer accounts redirect to employer dashboard
+        if (userRole === 'EMPLOYER') {
+            return <Navigate to="/employer/dashboard" replace />;
+        }
         return <Navigate to="/" replace />;
     }
     

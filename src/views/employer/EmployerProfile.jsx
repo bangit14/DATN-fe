@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import profileService from "services/profileService";
 import { useAuth } from "context/AuthContext";
+import { getErrorMessage } from "utils/errorHandler";
 
 export default function EmployerProfile() {
   const { t } = useTranslation();
@@ -73,7 +74,7 @@ export default function EmployerProfile() {
       });
       toast.success(t("update_success"));
     } catch (error) {
-      toast.error(error.response?.data?.message || t("update_error"));
+      toast.error(getErrorMessage(error, t, "update_error"));
     }
   };
 
@@ -84,7 +85,7 @@ export default function EmployerProfile() {
       toast.success(t("update_company_success"));
       window.dispatchEvent(new Event("COMPANY_UPDATED"));
     } catch (error) {
-      toast.error(error.response?.data?.message || t("update_error"));
+      toast.error(getErrorMessage(error, t, "update_error"));
     }
   };
 

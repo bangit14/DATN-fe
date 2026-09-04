@@ -1,132 +1,125 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "context/AuthContext";
 
 export default function CandidateAccountSidebar() {
+  const { t } = useTranslation();
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [allowSearch, setAllowSearch] = useState(true);
 
   const menuItems = [
     {
-      name: "Tổng quan hồ sơ",
-      path: "/student/profile",
-      icon: "fas fa-user-circle",
+      name: t("overview_tab", "Tổng quan"),
+      path: "/candidate/dashboard",
+      aliasPaths: ["/candidate/overview", "/candidate"],
+      icon: "fas fa-th-large",
     },
     {
-      name: "Hồ sơ đính kèm (CV)",
-      path: "/student/cv-management",
+      name: t("attached_cv_tab", "Hồ sơ đính kèm"),
+      path: "/candidate/cv-management",
       icon: "fas fa-file-pdf",
     },
     {
-      name: "CV trực tuyến của tôi",
-      path: "/student/my-cvs",
-      icon: "fas fa-file-alt",
+      name: t("it_job_profile_tab", "Hồ sơ IT Job"),
+      path: "/profile",
+      aliasPaths: ["/candidate/profile"],
+      icon: "fas fa-user",
     },
     {
-      name: "Khám phá mẫu CV",
-      path: "/student/cv-templates",
-      icon: "fas fa-file-invoice",
-    },
-    {
-      name: "Việc làm của tôi",
-      path: "/student/my-applications",
+      name: t("my_jobs_tab", "Việc làm của tôi"),
+      path: "/candidate/my-applications",
       icon: "fas fa-briefcase",
     },
     {
-      name: "Lời mời công việc",
-      path: "/student/job-invitations",
-      icon: "fas fa-envelope-open-text",
-      badge: "Mới",
+      name: t("job_invitations_tab", "Lời mời công việc"),
+      path: "/candidate/job-invitations",
+      icon: "fas fa-envelope",
+      badge: 0,
     },
     {
-      name: "Luyện tập phỏng vấn",
-      path: "/interview-practice",
-      icon: "fas fa-comments",
+      name: t("email_subscription_tab", "Đăng ký nhận email"),
+      path: "/candidate/email-subscriptions",
+      icon: "fas fa-paper-plane",
     },
     {
-      name: "Cài đặt tài khoản",
-      path: "/student/settings",
+      name: t("notifications_tab", "Thông báo"),
+      path: "/candidate/notifications",
+      icon: "fas fa-bell",
+    },
+    {
+      name: t("settings_tab", "Cài đặt"),
+      path: "/candidate/settings",
       icon: "fas fa-cog",
     },
   ];
 
-  const getInitials = (name) => {
-    if (!name) return "SV";
-    const parts = name.trim().split(" ");
-    return parts[parts.length - 1].substring(0, 2).toUpperCase();
+  const isActive = (item) => {
+    if (location.pathname === item.path) return true;
+    if (item.aliasPaths && item.aliasPaths.includes(location.pathname)) return true;
+    return false;
   };
 
   return (
-    <aside className="w-full lg:w-72 bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-5 h-fit sticky top-24">
-      {/* Profile Header */}
-      <div className="flex items-center gap-3.5 pb-4 border-b border-gray-100">
-        <div className="w-14 h-14 rounded-full bg-emerald-600 text-white font-bold text-lg flex items-center justify-center shadow-md shadow-emerald-600/20 overflow-hidden flex-shrink-0">
-          {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.fullName || "User"} className="w-full h-full object-cover" />
-          ) : (
-            getInitials(user?.fullName || user?.email)
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h4 className="text-sm font-bold text-gray-900 truncate" title={user?.fullName || "Sinh viên"}>
-            {user?.fullName || "Sinh viên PTIT"}
-          </h4>
-          <p className="text-xs text-gray-400 truncate" title={user?.email}>
-            {user?.email || "student@ptit.edu.vn"}
-          </p>
-          <span className="inline-block mt-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-            Ứng viên IT
+    <aside className="w-full bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-xs space-y-4">
+      {/* Top Greeting Header */}
+      <div className="space-y-3 pb-3 border-b border-gray-100">
+        <div>
+          <span className="text-[11px] text-gray-500 flex items-center gap-1">
+            <i className="fas fa-sparkles text-red-500"></i>
+            {t("hello_greeting", "Xin chào")}
           </span>
+          <h2 className="text-sm font-black text-gray-900 truncate">
+            {user?.fullName || user?.name || "Nguyễn Duy Đăng Bảng"}
+          </h2>
         </div>
-      </div>
 
-      {/* CV Visibility Switch */}
-      <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-100 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold text-gray-800">Cho phép tìm kiếm CV</span>
-            <span className="text-[10px] text-gray-400">Nhà tuyển dụng có thể xem</span>
-          </div>
-          <button 
+        {/* Toggle Search Status */}
+        <div className="flex items-center justify-between bg-blue-50/70 p-2.5 rounded-xl border border-blue-100">
+          <span className="text-[11px] font-semibold text-gray-700">{t("allow_cv_search", "Cho phép tìm kiếm CV")}</span>
+          <button
             type="button"
             onClick={() => setAllowSearch(!allowSearch)}
-            className={`w-10 h-6 flex items-center rounded-full p-1 duration-300 cursor-pointer ${
-              allowSearch ? "bg-emerald-600 justify-end" : "bg-gray-300 justify-start"
+            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
+              allowSearch ? "bg-blue-600 text-white shadow-xs" : "bg-gray-200 text-gray-600"
             }`}
           >
-            <div className="bg-white w-4 h-4 rounded-full shadow-md transform transition-transform"></div>
+            {allowSearch ? t("toggle_on", "Bật") : t("toggle_off", "Tắt")}
           </button>
         </div>
 
-        <div className="pt-2 border-t border-gray-200/60 flex items-center justify-between text-xs text-gray-600">
-          <span>Lượt NTD xem CV:</span>
-          <span className="font-bold text-emerald-600 bg-white px-2 py-0.5 rounded border border-gray-200">
-            18 lượt
+        {/* Stat Badge: Nhà tuyển dụng xem CV */}
+        <div className="flex items-center justify-between bg-emerald-50/70 px-2.5 py-2 rounded-xl border border-emerald-100 text-[11px]">
+          <span className="font-semibold text-gray-700">{t("employer_views_cv", "Nhà tuyển dụng xem CV")}</span>
+          <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">
+            0
           </span>
         </div>
       </div>
 
-      {/* Navigation Links */}
-      <nav className="space-y-1">
+      {/* Nav Menu */}
+      <nav className="space-y-1 text-xs">
         {menuItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const active = isActive(item);
           return (
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-150 ${
-                isActive
-                  ? "bg-emerald-50 text-emerald-700 border-l-4 border-emerald-600 pl-3 font-bold"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-emerald-600"
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl font-bold transition-all ${
+                active
+                  ? "bg-red-50 text-red-600 border border-red-100 shadow-2xs"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
-              <div className="flex items-center gap-3">
-                <i className={`${item.icon} text-sm w-4 text-center ${isActive ? "text-emerald-600" : "text-gray-400"}`}></i>
+              <div className="flex items-center gap-2.5">
+                <i className={`${item.icon} text-xs ${active ? "text-red-600" : "text-gray-400"}`}></i>
                 <span>{item.name}</span>
               </div>
-              {item.badge && (
-                <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full">
+              {item.badge !== undefined && (
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  active ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600"
+                }`}>
                   {item.badge}
                 </span>
               )}
@@ -134,17 +127,6 @@ export default function CandidateAccountSidebar() {
           );
         })}
       </nav>
-
-      {/* Logout Button */}
-      <div className="pt-3 border-t border-gray-100">
-        <button
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors"
-        >
-          <i className="fas fa-sign-out-alt text-sm w-4 text-center"></i>
-          <span>Đăng xuất</span>
-        </button>
-      </div>
     </aside>
   );
 }

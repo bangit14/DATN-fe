@@ -1,10 +1,8 @@
 // src/services/jobService.js
-import apiClient from "./apiClient";
+import apiClient, { unwrap } from "./apiClient";
 
-const JOB_API_URL = "/internship-post"; 
-const PROFILE_API_URL = "/profile/v1"; 
-
-const unwrap = (response) => response.data?.data || response.data?.result || response.data;
+const JOB_API_URL = "/jobs"; 
+const PROFILE_API_URL = "/profile/candidates"; 
 
 const jobService = {
   searchJobs: async (keyword = "", workMode = "", location = "", skillId = "", companyId = "", page = 0, size = 10) => {
@@ -20,9 +18,9 @@ const jobService = {
     if (companyId) params.companyId = companyId;
 
     const response = await apiClient.get(`${JOB_API_URL}/search`, { params });
-    
     return unwrap(response); 
   },
+
   getJobDetail: async (postId) => {
     const response = await apiClient.get(`${JOB_API_URL}/detail`, {
       params: { postId }
@@ -56,7 +54,7 @@ const jobService = {
   },
 
   getMyPosts: (page = 0, size = 10) => {
-    return apiClient.get("/internship-post/employer/my-posts", {
+    return apiClient.get(`${JOB_API_URL}/employer/my-posts`, {
       params: {
         page: page,
         size: size
@@ -66,7 +64,7 @@ const jobService = {
 
   getApplicationDetail: async (applicationId) => {
     const response = await apiClient.get(`/applications/${applicationId}`);
-    return response.data?.data || response.data?.result || response.data;
+    return unwrap(response);
   },
 
   getAdminJobDetail: async (postId) => {
@@ -97,7 +95,7 @@ const jobService = {
     const response = await apiClient.put(`/applications/${applicationId}/status`, null, {
         params: { status }
     });
-    return response.data;
+    return unwrap(response);
   },
 
   createJob: async (jobData) => {
@@ -115,13 +113,17 @@ const jobService = {
     return unwrap(response) || [];
   },
 
-  getStudentPublicProfile: async (studentId) => {
-    const response = await apiClient.get(`${PROFILE_API_URL}/${studentId}`);
-    return response.data?.data || response.data;
+  getCandidatePublicProfile: async (candidateId) => {
+    const response = await apiClient.get(`${PROFILE_API_URL}/${candidateId}`);
+    return unwrap(response);
+  },
+
+  getStudentPublicProfile: async (candidateId) => {
+    const response = await apiClient.get(`${PROFILE_API_URL}/${candidateId}`);
+    return unwrap(response);
   },
 
   approvePost: async (postId) => {
-
     const response = await apiClient.patch(`${JOB_API_URL}/approve`, null, {
       params: { postId }
     });

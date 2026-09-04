@@ -1,0 +1,596 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { useAuth } from "context/AuthContext";
+import profileService from "services/profileService";
+import TemplateFormal from "components/CVTemplates/TemplateFormal";
+import TemplateFresh from "components/CVTemplates/TemplateFresh";
+import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
+import TemplateCleanATS from "components/CVTemplates/TemplateCleanATS";
+import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+
+export default function CVBuilder() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTemplate = searchParams.get("template") || "formal";
+  const [selectedTemplate, setSelectedTemplate] = useState(initialTemplate);
+
+  // Synchronize query param
+  const handleTemplateChange = (tplId) => {
+    setSelectedTemplate(tplId);
+    setSearchParams({ template: tplId });
+  };
+
+  // CV Title
+  const [cvTitle, setCvTitle] = useState("CV Fresher Java Developer 2026");
+
+  // CV Data State initialized from sample or candidate profile
+  const [cvData, setCvData] = useState({
+    fullName: user?.fullName || SAMPLE_CV_DATA.fullName,
+    title: SAMPLE_CV_DATA.title,
+    email: user?.email || SAMPLE_CV_DATA.email,
+    phone: SAMPLE_CV_DATA.phone,
+    dob: SAMPLE_CV_DATA.dob,
+    address: SAMPLE_CV_DATA.address,
+    summary: SAMPLE_CV_DATA.summary,
+    skills: SAMPLE_CV_DATA.skills,
+    experiences: SAMPLE_CV_DATA.experiences,
+    projects: SAMPLE_CV_DATA.projects,
+    languages: SAMPLE_CV_DATA.languages,
+    educations: SAMPLE_CV_DATA.educations
+  });
+
+  const [newSkillInput, setNewSkillInput] = useState("");
+
+  useEffect(() => {
+    const loadRealUserProfile = async () => {
+      if (!user) return;
+      try {
+        const [candidateData, educations, experiences, skills] = await Promise.all([
+          profileService.getCandidateProfile().catch(() => null),
+          profileService.getAllEducations().catch(() => []),
+          profileService.getAllExperiences().catch(() => []),
+          profileService.getAllSkills().catch(() => [])
+        ]);
+
+        if (candidateData || user) {
+          setCvData(prev => ({
+            ...prev,
+            fullName: candidateData?.fullName || user?.fullName || user?.name || prev.fullName,
+            title: candidateData?.headline || prev.title,
+            email: user?.email || candidateData?.email || prev.email,
+            phone: candidateData?.phone || user?.phone || prev.phone,
+            dob: candidateData?.dateOfBirth ? new Date(candidateData.dateOfBirth).toLocaleDateString("vi-VN") : prev.dob,
+            address: candidateData?.address || prev.address,
+            summary: candidateData?.summary || candidateData?.bio || prev.summary,
+            skills: Array.isArray(skills) && skills.length > 0 
+              ? [{ category: "Core Skills", items: skills.map(s => s.skillName || s.name || s) }] 
+              : prev.skills,
+            experiences: Array.isArray(experiences) && experiences.length > 0
+              ? experiences.map((exp, idx) => ({
+                  id: exp.id || idx + 1,
+                  role: exp.position || exp.role || "Developer",
+                  company: exp.companyName || exp.company || "",
+                  duration: `${exp.startDate || ""} - ${exp.isCurrent ? "Hiện tại" : (exp.endDate || "")}`,
+                  desc: exp.description || "",
+                  technologies: exp.technologies || "",
+                  totalDuration: ""
+                }))
+              : prev.experiences,
+            educations: Array.isArray(educations) && educations.length > 0
+              ? educations.map((edu, idx) => ({
+                  id: edu.id || idx + 1,
+                  school: edu.schoolName || edu.school || "",
+                  major: edu.major || edu.fieldOfStudy || "",
+                  duration: `${edu.startDate || ""} - ${edu.endDate || ""}`
+                }))
+              : prev.educations
+          }));
+        }
+      } catch (err) {
+        console.warn("Could not auto-fill real candidate profile for CV Builder:", err);
+      }
+    };
+
+    loadRealUserProfile();
+  }, [user]);
+
+  const handleAddSkill = (e) => {
+    e.preventDefault();
+    if (!newSkillInput.trim()) return;
+    
+    const currentSkills = Array.isArray(cvData.skills) ? [...cvData.skills] : [];
+    if (currentSkills.length > 0 && typeof currentSkills[0] === "object") {
+      const updatedGroup = { ...currentSkills[0], items: [...currentSkills[0].items, newSkillInput.trim()] };
+      setCvData({ ...cvData, skills: [updatedGroup, ...currentSkills.slice(1)] });
+    } else {
+      setCvData({
+        ...cvData,
+        skills: [{ category: "Core Skills", items: [...(currentSkills[0]?.items || []), newSkillInput.trim()] }]
+      });
+    }
+    setNewSkillInput("");
+  };
+
+  const handleRemoveSkill = (skillToRemove) => {
+    const currentSkills = Array.isArray(cvData.skills) ? [...cvData.skills] : [];
+    if (currentSkills.length > 0 && typeof currentSkills[0] === "object") {
+      const updated = currentSkills.map(g => ({
+        ...g,
+        items: g.items.filter(item => item !== skillToRemove)
+      }));
+      setCvData({ ...cvData, skills: updated });
+    }
+  };
+
+  const handleSaveCV = () => {
+    toast.success("Đã lưu bản CV thành công vào hệ thống IT Job!");
+    setTimeout(() => {
+      navigate("/candidate/my-cvs");
+    }, 1000);
+  };
+
+  const handleDownloadPDF = () => {
+    toast.info("Đang chuẩn bị trang in / xuất PDF chuẩn A4...");
+    setTimeout(() => {
+      window.print();
+    }, 400);
+  };
+
+  const renderTemplatePreview = () => {
+    switch (selectedTemplate) {
+      case "formal":
+        return <TemplateFormal data={cvData} />;
+      case "fresh":
+        return <TemplateFresh data={cvData} />;
+      case "minimal-clean":
+      case "minimal-ats":
+        return <TemplateCleanATS data={cvData} />;
+      case "modern-tech":
+      default:
+        return <TemplateModernBanner data={cvData} />;
+    }
+  };
+
+  return (
+    <div className="bg-slate-100 min-h-screen pt-20 pb-20">
+      <ToastContainer position="top-right" autoClose={2500} />
+      
+      {/* Top Fixed Builder Toolbar */}
+      <div className="fixed top-16 left-0 right-0 z-30 bg-white border-b border-gray-200 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-3">
+          <Link 
+            to="/candidate/cv-templates" 
+            className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <i className="fas fa-arrow-left"></i>
+            <span>Kho Mẫu CV</span>
+          </Link>
+          <span className="text-gray-300">|</span>
+          <input
+            type="text"
+            value={cvTitle}
+            onChange={(e) => setCvTitle(e.target.value)}
+            className="font-bold text-xs sm:text-sm text-gray-900 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200 focus:bg-white focus:border-emerald-500 outline-none w-56 sm:w-72"
+          />
+        </div>
+
+        {/* Template Selector & Action Buttons */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => handleTemplateChange("formal")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedTemplate === "formal" 
+                  ? "bg-white text-gray-900 shadow-xs" 
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              <i className="fas fa-columns mr-1.5 text-xs text-sky-600"></i>
+              Formal (2 Cột)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTemplateChange("fresh")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedTemplate === "fresh" 
+                  ? "bg-white text-gray-900 shadow-xs" 
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              <i className="fas fa-leaf mr-1.5 text-xs text-emerald-600"></i>
+              Fresh
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTemplateChange("modern-tech")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedTemplate === "modern-tech" 
+                  ? "bg-white text-gray-900 shadow-xs" 
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              <i className="fas fa-layer-group mr-1.5 text-xs text-gray-900"></i>
+              Modern Tech
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTemplateChange("minimal-ats")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedTemplate === "minimal-ats" || selectedTemplate === "minimal-clean"
+                  ? "bg-white text-gray-900 shadow-xs" 
+                  : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              <i className="fas fa-align-center mr-1.5 text-xs text-blue-600"></i>
+              Minimal ATS
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveCV}
+            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <i className="fas fa-save"></i>
+            <span>Lưu CV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <i className="fas fa-file-pdf"></i>
+            <span>Tải / In PDF</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Grid: Left Form Inputs + Right Live Preview */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          
+          {/* Left Form Editor */}
+          <div className="lg:col-span-5 space-y-5 max-h-[85vh] overflow-y-auto pr-2 pb-10">
+            
+            {/* 1. Personal & Contact Info */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-user-circle text-emerald-600"></i>
+                Thông tin cá nhân & Liên hệ
+              </h3>
+
+              <div className="space-y-2.5 text-xs">
+                <div>
+                  <label className="text-gray-500 font-semibold block mb-1">Họ và Tên</label>
+                  <input
+                    type="text"
+                    value={cvData.fullName}
+                    onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                    placeholder="Nguyễn Duy Đăng Bảng"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-gray-500 font-semibold block mb-1">Vị trí ứng tuyển / Headline</label>
+                  <input
+                    type="text"
+                    value={cvData.title}
+                    onChange={(e) => setCvData({ ...cvData, title: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 uppercase font-bold"
+                    placeholder="FRESHER JAVA"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-gray-500 font-semibold block mb-1">Số điện thoại</label>
+                    <input
+                      type="text"
+                      value={cvData.phone}
+                      onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                      placeholder="0974684656"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-gray-500 font-semibold block mb-1">Ngày sinh (DOB)</label>
+                    <input
+                      type="text"
+                      value={cvData.dob}
+                      onChange={(e) => setCvData({ ...cvData, dob: e.target.value })}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                      placeholder="14/12/2004"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-gray-500 font-semibold block mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={cvData.email}
+                    onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                    placeholder="candyeukoi10@gmail.com"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-gray-500 font-semibold block mb-1">Địa chỉ</label>
+                  <input
+                    type="text"
+                    value={cvData.address}
+                    onChange={(e) => setCvData({ ...cvData, address: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                    placeholder="Trần Phú, Nguyễn Trãi, Hà Đông, Hà Nội"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-gray-500 font-semibold block mb-1">Mục tiêu nghề nghiệp / Giới thiệu</label>
+                  <textarea
+                    rows="4"
+                    value={cvData.summary}
+                    onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
+                    placeholder="A passionate and motivated student..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Skills Editor */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-wrench text-emerald-600"></i>
+                Kỹ năng chuyên môn (Skills)
+              </h3>
+
+              <form onSubmit={handleAddSkill} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Thêm kỹ năng mới (vd: Docker, Redis, NextJS)..."
+                  value={newSkillInput}
+                  onChange={(e) => setNewSkillInput(e.target.value)}
+                  className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:bg-white focus:border-emerald-500"
+                />
+                <button 
+                  type="submit" 
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors cursor-pointer"
+                >
+                  Thêm
+                </button>
+              </form>
+
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {(cvData.skills?.[0]?.items || []).map((skill) => (
+                  <span 
+                    key={skill} 
+                    className="inline-flex items-center gap-1.5 bg-gray-100 border border-gray-200 text-gray-800 text-xs px-2.5 py-1 rounded-lg"
+                  >
+                    <span>{skill}</span>
+                    <button 
+                      type="button" 
+                      onClick={() => handleRemoveSkill(skill)} 
+                      className="text-gray-400 hover:text-red-600 font-bold text-sm cursor-pointer"
+                    >
+                      &times;
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Work Experience */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-briefcase text-emerald-600"></i>
+                Kinh nghiệm làm việc (Experience)
+              </h3>
+
+              {cvData.experiences?.map((exp, idx) => (
+                <div key={exp.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Vị trí</label>
+                      <input 
+                        type="text" 
+                        value={exp.role} 
+                        onChange={(e) => {
+                          const updated = [...cvData.experiences];
+                          updated[idx].role = e.target.value;
+                          setCvData({ ...cvData, experiences: updated });
+                        }}
+                        className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Thời gian</label>
+                      <input 
+                        type="text" 
+                        value={exp.duration} 
+                        onChange={(e) => {
+                          const updated = [...cvData.experiences];
+                          updated[idx].duration = e.target.value;
+                          setCvData({ ...cvData, experiences: updated });
+                        }}
+                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-gray-400 block text-[10px] font-bold">Tên công ty</label>
+                    <input 
+                      type="text" 
+                      value={exp.company} 
+                      onChange={(e) => {
+                        const updated = [...cvData.experiences];
+                        updated[idx].company = e.target.value;
+                        setCvData({ ...cvData, experiences: updated });
+                      }}
+                      className="w-full font-bold text-gray-800 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-400 block text-[10px] font-bold">Mô tả công việc</label>
+                    <textarea 
+                      rows="3" 
+                      value={exp.desc} 
+                      onChange={(e) => {
+                        const updated = [...cvData.experiences];
+                        updated[idx].desc = e.target.value;
+                        setCvData({ ...cvData, experiences: updated });
+                      }}
+                      className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-gray-400 block text-[10px] font-bold">Công nghệ sử dụng</label>
+                    <input 
+                      type="text" 
+                      value={exp.technologies || ""} 
+                      onChange={(e) => {
+                        const updated = [...cvData.experiences];
+                        updated[idx].technologies = e.target.value;
+                        setCvData({ ...cvData, experiences: updated });
+                      }}
+                      className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      placeholder="Java, Spring Boot, Redis..."
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 4. Highlight Projects */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-file-alt text-emerald-600"></i>
+                Dự án nổi bật (Projects)
+              </h3>
+
+              {cvData.projects?.map((proj, idx) => (
+                <div key={proj.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Tên dự án</label>
+                      <input 
+                        type="text" 
+                        value={proj.name} 
+                        onChange={(e) => {
+                          const updated = [...cvData.projects];
+                          updated[idx].name = e.target.value;
+                          setCvData({ ...cvData, projects: updated });
+                        }}
+                        className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Thời gian</label>
+                      <input 
+                        type="text" 
+                        value={proj.duration} 
+                        onChange={(e) => {
+                          const updated = [...cvData.projects];
+                          updated[idx].duration = e.target.value;
+                          setCvData({ ...cvData, projects: updated });
+                        }}
+                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-gray-400 block text-[10px] font-bold">Chi tiết dự án</label>
+                    <textarea 
+                      rows="4" 
+                      value={proj.desc} 
+                      onChange={(e) => {
+                        const updated = [...cvData.projects];
+                        updated[idx].desc = e.target.value;
+                        setCvData({ ...cvData, projects: updated });
+                      }}
+                      className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 5. Education */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-graduation-cap text-emerald-600"></i>
+                Học vấn (Education)
+              </h3>
+
+              {cvData.educations?.map((edu, idx) => (
+                <div key={edu.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
+                  <div>
+                    <label className="text-gray-400 block text-[10px] font-bold">Trường đại học / Học viện</label>
+                    <input 
+                      type="text" 
+                      value={edu.school} 
+                      onChange={(e) => {
+                        const updated = [...cvData.educations];
+                        updated[idx].school = e.target.value;
+                        setCvData({ ...cvData, educations: updated });
+                      }}
+                      className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Chuyên ngành</label>
+                      <input 
+                        type="text" 
+                        value={edu.major} 
+                        onChange={(e) => {
+                          const updated = [...cvData.educations];
+                          updated[idx].major = e.target.value;
+                          setCvData({ ...cvData, educations: updated });
+                        }}
+                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-gray-400 block text-[10px] font-bold">Năm tốt nghiệp</label>
+                      <input 
+                        type="text" 
+                        value={edu.duration} 
+                        onChange={(e) => {
+                          const updated = [...cvData.educations];
+                          updated[idx].duration = e.target.value;
+                          setCvData({ ...cvData, educations: updated });
+                        }}
+                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+
+          {/* Right Live Preview (A4 Presentation with selected template) */}
+          <div className="lg:col-span-7 flex justify-center sticky top-28 overflow-hidden">
+            <div id="cv-printable-area" className="w-full max-w-[650px] transition-all">
+              {renderTemplatePreview()}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
+}

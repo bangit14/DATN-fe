@@ -6,16 +6,15 @@ import FooterAdmin from "components/Footers/FooterAdmin";
 
 export default function AdminLayout() {
   return (
-    <>
+    <div className="bg-slate-50 min-h-screen">
       <Sidebar />
-      <div className="relative md:ml-64 bg-blueGray-100 min-h-screen">
+      <div className="relative md:ml-64 flex flex-col min-h-screen">
         <AdminNavbar />
-        <div className="relative bg-blueGray-800 md:pt-32 pb-32 pt-12"></div>      
-        <div className="px-4 md:px-10 mx-auto w-full -m-24">
+        <main className="flex-1 p-6 md:p-8">
           <Outlet />
-          <FooterAdmin />
-        </div>
+        </main>
+        <FooterAdmin />
       </div>
-    </>
+    </div>
   );
 }

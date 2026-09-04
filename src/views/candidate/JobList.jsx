@@ -70,7 +70,7 @@ export default function JobList() {
   const fetchJobs = async (targetPage = 0) => {
     setLoading(true);
     try {
-      if (isAiMatching && user?.role === "STUDENT") {
+      if (isAiMatching && (user?.role === "CANDIDATE" || user?.role === "STUDENT")) {
         // AI Matching Flow
         const myCVs = await cvService.getMyCVs();
         if (myCVs && myCVs.length > 0) {
@@ -83,7 +83,8 @@ export default function JobList() {
             const detailedJobs = await Promise.all(
               slice.map(async (m) => {
                 try {
-                  const j = await jobService.getJobDetail(m.internshipPostId);
+                  const targetJobId = m.jobId || m.internshipPostId;
+                  const j = await jobService.getJobDetail(targetJobId);
                   return { ...j, matchScore: m.score, matchedSkills: m.matchedSkills };
                 } catch {
                   return null;
@@ -200,7 +201,7 @@ export default function JobList() {
               <span>Tìm kiếm</span>
             </button>
 
-            {user?.role === "STUDENT" && (
+            {(user?.role === "CANDIDATE" || user?.role === "STUDENT") && (
               <button
                 type="button"
                 onClick={() => setIsAiMatching(!isAiMatching)}

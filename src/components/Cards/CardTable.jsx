@@ -45,7 +45,7 @@ export default function AdminAllJobsTable({ color = "light" }) {
   const onHidePost = async (postId) => {
     Swal.fire({
       title: t('confirm_hide_title', 'Xác nhận ẩn bài?'),
-      text: t('confirm_hide_text', 'Bài viết sẽ không còn hiển thị với sinh viên.'),
+      text: t('confirm_hide_text', 'Bài viết sẽ không còn hiển thị với ứng viên.'),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',

@@ -6,9 +6,9 @@ const applyingService = {
     return apiClient.post("/applying/v1/apply", data);
   },
 
-  // Lấy lịch sử ứng tuyển của Student
+  // Lấy lịch sử ứng tuyển của Candidate / Student
   getMyApplications: () => {
-    return apiClient.get("/applying/v1/student/my-applications");
+    return apiClient.get("/applying/v1/candidate/my-applications");
   },
 
   // Lấy chi tiết đơn ứng tuyển (cho Employer)

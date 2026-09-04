@@ -5,6 +5,7 @@ import jobService from "services/jobService";
 import skillService from "services/skillService";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { getErrorMessage } from "utils/errorHandler";
 
 export default function CreateJob() {
   const { t } = useTranslation();
@@ -142,7 +143,7 @@ export default function CreateJob() {
       navigate("/employer/dashboard");
 
     } catch (error) {
-      toast.error(error.response?.data?.message || t("create_job_error"));
+      toast.error(getErrorMessage(error, t, "create_job_error"));
     } finally {
       setLoading(false);
     }

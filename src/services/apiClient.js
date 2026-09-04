@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18n from "i18next";
 
 const API_BASE_URL = (import.meta.env && import.meta.env.VITE_API_BASE_URL) || "http://localhost:8080/api";
 
@@ -9,13 +10,15 @@ const apiClient = axios.create({
   },
 });
 
-// Gắn token vào header
+// Gắn token & ngôn ngữ vào header
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("accessToken");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const currentLang = i18n.language || "vi";
+    config.headers["Accept-Language"] = currentLang;
     return config;
   },
   (error) => Promise.reject(error)
@@ -54,7 +57,6 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("user");
@@ -77,5 +79,48 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/**
+ * Unwraps standard backend responses (ApiResponse / ListDataRes / PageResponse / Arrays)
+ * Handles data wrappers, error codes, and attaches pagination metadata to list results.
+ */
+export const unwrap = (response) => {
+  if (!response) return null;
+  const body = response.data !== undefined ? response.data : response;
+  const payload = body?.data !== undefined ? body.data : (body?.result !== undefined ? body.result : body);
+
+  if (payload && typeof payload === "object") {
+    // Case 1: ListDataRes format { list: [...], total, pageNo, pageSize, totalPages }
+    if (Array.isArray(payload.list)) {
+      const arr = [...payload.list];
+      arr.total = payload.total ?? arr.length;
+      arr.pageNo = payload.pageNo ?? 1;
+      arr.pageSize = payload.pageSize ?? arr.length;
+      arr.totalPages = payload.totalPages ?? 1;
+      arr.list = payload.list;
+      arr.items = payload.list;
+      arr.meta = { ...payload };
+      return arr;
+    }
+
+    // Case 2: PageResponse format { items: [...], totalItems, page, size, totalPages }
+    if (Array.isArray(payload.items)) {
+      const arr = [...payload.items];
+      arr.total = payload.totalItems ?? payload.total ?? arr.length;
+      arr.totalItems = payload.totalItems ?? arr.length;
+      arr.pageNo = payload.page ?? payload.pageNo ?? 1;
+      arr.page = payload.page ?? 1;
+      arr.pageSize = payload.size ?? payload.pageSize ?? arr.length;
+      arr.size = payload.size ?? arr.length;
+      arr.totalPages = payload.totalPages ?? 1;
+      arr.items = payload.items;
+      arr.list = payload.items;
+      arr.meta = { ...payload };
+      return arr;
+    }
+  }
+
+  return payload;
+};
 
 export default apiClient;

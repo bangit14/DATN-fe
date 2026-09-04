@@ -9,17 +9,17 @@ export const Footer: React.FC = () => {
       <div className={styles.container}>
         <div className={styles.row}>
           <div className={styles.col}>
-            <h3 className={styles.logo}>PTIT JobPortal</h3>
+            <h3 className={styles.logo}>IT Job</h3>
             <p className={styles.desc}>
-              Hệ sinh thái kết nối nhân sự trẻ và hỗ trợ tìm kiếm việc làm tối ưu cho sinh viên Học viện Công nghệ Bưu chính Viễn thông.
+              Hệ sinh thái kết nối nhân sự công nghệ và hỗ trợ tìm kiếm việc làm tối ưu cho ứng viên IT hàng đầu.
             </p>
             <p className={styles.contact}>
-              <strong>Email:</strong> support@ptitjobportal.vn<br />
+              <strong>Email:</strong> support@itjob.vn<br />
               <strong>Hotline:</strong> 1900 8888
             </p>
           </div>
           <div className={styles.col}>
-            <h4>Về PTIT JobPortal</h4>
+            <h4>Về IT Job</h4>
             <ul className={styles.list}>
               <li><Link to={ROUTES.HOME}>Giới thiệu</Link></li>
               <li><Link to={ROUTES.HOME}>Liên hệ</Link></li>
@@ -47,7 +47,7 @@ export const Footer: React.FC = () => {
           </div>
         </div>
         <div className={styles.bottomBar}>
-          <p>© 2026 PTIT JobPortal. Phát triển bởi nhóm sinh viên PTIT.</p>
+          <p>© 2026 IT Job. All rights reserved.</p>
         </div>
       </div>
     </footer>

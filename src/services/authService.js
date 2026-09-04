@@ -45,6 +45,28 @@ const registerWithApi = async (userData) => {
   return { user };
 };
 
+// Google Auth (Login or Auto-Register)
+const googleLoginWithApi = async (idToken, role = "STUDENT") => {
+  const response = await apiClient.post(`${AUTH_URL}/google`, {
+    idToken,
+    role,
+  });
+
+  const authData = response.data.data;
+
+  const user = {
+    userId: authData.userId,
+    role: authData.role,
+    fullName: authData.fullName,
+  };
+
+  localStorage.setItem("accessToken", authData.accessToken);
+  localStorage.setItem("refreshToken", authData.refreshToken);
+  localStorage.setItem("user", JSON.stringify(user));
+
+  return { user };
+};
+
 const logoutWithApi = async () => {
   try {
     const refreshToken = localStorage.getItem("refreshToken");
@@ -69,6 +91,7 @@ const changePassword = async (data) => {
 const authService = {
   login: loginWithApi,
   register: registerWithApi,
+  googleLogin: googleLoginWithApi,
   logout: logoutWithApi,
   changePassword: changePassword,
 

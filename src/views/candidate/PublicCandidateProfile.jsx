@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import profileService from "services/profileService";
 
-export default function PublicStudentProfile() {
+export default function PublicCandidateProfile() {
   const { t } = useTranslation();
   const { id } = useParams();
   const [profile, setProfile] = useState(null);
@@ -13,7 +13,7 @@ export default function PublicStudentProfile() {
   useEffect(() => {
     const fetchPublicData = async () => {
       try {
-        const data = await profileService.getStudentById(id);
+        const data = await profileService.getCandidateById(id);
         console.log(data);
         setProfile(data);
       } catch (error) {

@@ -173,7 +173,7 @@ export default function AppliedJobs() {
                           </div>
 
                           <div>
-                            <Link to={`/student/jobs/${app.jobPostId}`} className="text-base font-bold text-gray-900 hover:text-emerald-600 transition-colors">
+                            <Link to={`/candidate/jobs/${app.jobPostId}`} className="text-base font-bold text-gray-900 hover:text-emerald-600 transition-colors">
                               {app.jobTitle || "Vị trí tuyển dụng"}
                             </Link>
                             <p className="text-xs font-semibold text-gray-500 mt-0.5">
@@ -190,7 +190,7 @@ export default function AppliedJobs() {
                         <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-3">
                           {renderStatusBadge(app.status)}
                           <Link
-                            to={`/student/jobs/${app.jobPostId}`}
+                            to={`/candidate/jobs/${app.jobPostId}`}
                             className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
                           >
                             <span>Xem lại JD</span>
@@ -207,7 +207,7 @@ export default function AppliedJobs() {
                     title="Bạn chưa ứng tuyển vị trí nào"
                     description="Khám phá ngay hàng trăm cơ hội việc làm IT hấp dẫn đang mở tuyển."
                     actionText="Khám phá việc làm IT"
-                    actionLink="/student/jobs"
+                    actionLink="/candidate/jobs"
                   />
                 )
               ) : (
@@ -216,7 +216,7 @@ export default function AppliedJobs() {
                   title="Danh sách đang trống"
                   description="Hãy lưu các tin tuyển dụng bạn quan tâm để dễ dàng xem lại bất cứ lúc nào."
                   actionText="Tìm việc làm ngay"
-                  actionLink="/student/jobs"
+                  actionLink="/candidate/jobs"
                 />
               )}
             </div>

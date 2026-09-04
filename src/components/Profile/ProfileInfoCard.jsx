@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
-import defaultAvatar from 'assets/img/team-1-800x800.jpg';
+const defaultAvatar = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
 
 // Helper định dạng ngày
 const formatDate = (dateString, t) => {

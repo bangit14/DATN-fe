@@ -51,15 +51,15 @@ export default function AdminRejectedHiddenJobsTable({ color = "light" }) {
 
   return (
     <>
-      <div className={"relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded " + 
-        (color === "light" ? "bg-white" : "bg-lightBlue-900 text-white")}>
-        
-        <div className="rounded-t mb-0 px-4 py-3 border-0">
-          <div className="flex flex-wrap items-center">
-            <div className="relative w-full px-4 max-w-full flex-grow flex-1">
-              <h3 className={"font-semibold text-lg " + (color === "light" ? "text-blueGray-700" : "text-white")}>
-                {t('archive_jobs', 'Thùng rác & Bài viết đã ẩn')}
-              </h3>
+      <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-100 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 bg-white">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+              <i className="fas fa-trash-alt text-emerald-600"></i>
+              <span>{t('archive_jobs_list', 'Danh sách tin tuyển dụng đã bị ẩn hoặc từ chối')}</span>
+            </div>
+            <div className="text-xs text-gray-400 font-medium">
+              {t('archive_count', { count: posts.length, defaultValue: `${posts.length} bài lưu trữ` })}
             </div>
           </div>
         </div>

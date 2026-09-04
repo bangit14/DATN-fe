@@ -45,7 +45,7 @@ export default function AdminAllJobsTable({ color = "light" }) {
   const onHidePost = async (postId) => {
     Swal.fire({
       title: t('confirm_hide_title', 'Xác nhận ẩn bài?'),
-      text: t('confirm_hide_text', 'Bài viết sẽ không còn hiển thị với sinh viên.'),
+      text: t('confirm_hide_text', 'Bài viết sẽ không còn hiển thị với ứng viên.'),
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -99,23 +99,15 @@ export default function AdminAllJobsTable({ color = "light" }) {
 
   return (
     <>
-      <div
-        className={
-          "relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded " +
-          (color === "light" ? "bg-white" : "bg-lightBlue-900 text-white")
-        }
-      >
-        <div className="rounded-t mb-0 px-4 py-3 border-0">
-          <div className="flex flex-wrap items-center">
-            <div className="relative w-full px-4 max-w-full flex-grow flex-1">
-              <h3
-                className={
-                  "font-semibold text-lg " +
-                  (color === "light" ? "text-blueGray-700" : "text-white")
-                }
-              >
-                {t('all_job_posts', 'Danh sách toàn bộ tin tuyển dụng')}
-              </h3>
+      <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-100 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 bg-white">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+              <i className="fas fa-briefcase text-emerald-600"></i>
+              <span>{t('system_job_posts_list', 'Danh sách tin tuyển dụng hệ thống')}</span>
+            </div>
+            <div className="text-xs text-gray-400 font-medium">
+              {t('showing_posts_count', { count: posts.length, defaultValue: `Hiển thị ${posts.length} bài đăng` })}
             </div>
           </div>
         </div>
@@ -135,15 +127,15 @@ export default function AdminAllJobsTable({ color = "light" }) {
                   {t('status', 'Trạng thái')}
                 </th>
                 <th className={"px-6 align-middle border border-solid py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left " + (color === "light" ? "bg-blueGray-50 text-blueGray-500 border-blueGray-100" : "bg-lightBlue-800 text-lightBlue-300 border-lightBlue-700")}>
-                  {t('action', 'Hành động')}
+                  {t('action_header', 'Hành động')}
                 </th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                 <tr><td colSpan="4" className="text-center py-10"><i className="fas fa-spinner fa-spin mr-2"></i> Loading...</td></tr>
+                 <tr><td colSpan="4" className="text-center py-10"><i className="fas fa-spinner fa-spin mr-2"></i> {t('loading')}</td></tr>
               ) : posts.length === 0 ? (
-                 <tr><td colSpan="4" className="text-center py-10">Không có dữ liệu</td></tr>
+                 <tr><td colSpan="4" className="text-center py-10">{t('no_data_available', 'Không có dữ liệu')}</td></tr>
               ) : (
                 posts.map((post) => (
                   <tr key={post.id} className="hover:bg-gray-100 transition duration-150">

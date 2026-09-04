@@ -14,7 +14,7 @@ export default function MainFooter() {
                 <i className="fas fa-terminal text-base"></i>
               </div>
               <span className="text-xl font-bold text-white tracking-tight">
-                Job<span className="text-emerald-500">_PTIT</span>
+                IT<span className="text-emerald-500"> Job</span>
               </span>
             </Link>
             <p className="text-xs text-gray-400 leading-relaxed">
@@ -37,11 +37,11 @@ export default function MainFooter() {
           <div className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">Dành cho Ứng viên</h4>
             <ul className="space-y-2 text-xs">
-              <li><Link to="/student/jobs" className="hover:text-emerald-400 transition-colors">Việc làm IT mới nhất</Link></li>
+              <li><Link to="/jobs" className="hover:text-emerald-400 transition-colors">Việc làm IT mới nhất</Link></li>
               <li><Link to="/companies" className="hover:text-emerald-400 transition-colors">Danh sách Công ty IT</Link></li>
-              <li><Link to="/student/cv-templates" className="hover:text-emerald-400 transition-colors">Mẫu CV IT Chuẩn</Link></li>
+              <li><Link to="/candidate/cv-templates" className="hover:text-emerald-400 transition-colors">Mẫu CV IT Chuẩn</Link></li>
               <li><Link to="/interview-practice" className="hover:text-emerald-400 transition-colors">Luyện tập Phỏng vấn</Link></li>
-              <li><Link to="/student/my-applications" className="hover:text-emerald-400 transition-colors">Trạng thái Ứng tuyển</Link></li>
+              <li><Link to="/candidate/my-applications" className="hover:text-emerald-400 transition-colors">Trạng thái Ứng tuyển</Link></li>
             </ul>
           </div>
 
@@ -79,7 +79,7 @@ export default function MainFooter() {
 
         {/* Bottom bar */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
-          <p>© {new Date().getFullYear()} Job_PTIT. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} IT Job. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <a href="#" className="hover:text-gray-400">Điều khoản dịch vụ</a>
             <a href="#" className="hover:text-gray-400">Chính sách bảo mật</a>

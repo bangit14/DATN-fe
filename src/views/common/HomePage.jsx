@@ -146,12 +146,12 @@ export default function HomePage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/student/jobs?keyword=${encodeURIComponent(keyword)}&city=${encodeURIComponent(location)}`);
+    navigate(`/jobs?keyword=${encodeURIComponent(keyword)}&city=${encodeURIComponent(location)}`);
   };
 
   const handleTagClick = (tag) => {
     setKeyword(tag);
-    navigate(`/student/jobs?keyword=${encodeURIComponent(tag)}`);
+    navigate(`/jobs?keyword=${encodeURIComponent(tag)}`);
   };
 
   const toggleSaveJob = (id) => {
@@ -277,7 +277,7 @@ export default function HomePage() {
             </div>
 
             <Link
-              to="/student/jobs"
+              to="/jobs"
               className="hidden md:flex items-center gap-1.5 text-sm font-bold text-[#00b14f] hover:text-[#008c3e] transition-colors group"
             >
               <span>Xem tất cả</span>
@@ -330,7 +330,7 @@ export default function HomePage() {
                     </div>
 
                     {/* Job Title */}
-                    <Link to={`/student/jobs/${job.id}`}>
+                    <Link to={`/jobs/${job.id}`}>
                       <h3 className="text-base font-bold text-gray-900 group-hover:text-[#00b14f] transition-colors line-clamp-1 mb-1">
                         {job.title}
                       </h3>
@@ -381,7 +381,7 @@ export default function HomePage() {
           {/* Mobile view all link */}
           <div className="mt-8 flex justify-center md:hidden">
             <Link
-              to="/student/jobs"
+              to="/jobs"
               className="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#00b14f] text-[#00b14f] font-bold text-xs rounded-xl hover:bg-[#00b14f] hover:text-white transition-colors"
             >
               Xem thêm việc làm

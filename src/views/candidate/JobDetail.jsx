@@ -23,16 +23,12 @@ export default function JobDetail() {
     async function fetchJobData() {
       try {
         setLoading(true);
-        const res = await apiClient.get(`/internship-post/detail`, {
-          params: { postId: id }
-        });
+        const jobData = await jobService.getJobDetail(id);
 
-        let jobData = res.data.data;
-
-        if (jobData?.companyId) {
+        if (jobData?.companyId && !jobData.company) {
           try {
-            const companyRes = await apiClient.get(`/profile/v1/companies/${jobData.companyId}`);
-            jobData = { ...jobData, company: companyRes.data.data };
+            const company = await profileService.getCompanyById(jobData.companyId);
+            jobData.company = company;
           } catch (err) {
             console.warn("Company fetch failed");
           }
@@ -40,7 +36,7 @@ export default function JobDetail() {
         setJob(jobData);
       } catch (error) {
         toast.error("Không tìm thấy bài đăng tuyển dụng");
-        navigate("/student/jobs");
+        navigate("/jobs");
       } finally {
         setLoading(false);
       }

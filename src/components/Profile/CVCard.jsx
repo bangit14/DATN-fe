@@ -4,10 +4,10 @@ import { toast } from "react-toastify";
 import cvService from "services/cvService";
 import { Link } from "react-router-dom";
 
-export default function CVCard({ profile, onUploadSuccess, onPreview }) {
+export default function CVCard({ profile = {}, onUploadSuccess, onPreview }) {
   const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
-  const hasCV = !!profile.cvUrl;
+  const hasCV = !!profile?.cvUrl;
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
@@ -64,7 +64,7 @@ export default function CVCard({ profile, onUploadSuccess, onPreview }) {
 
                 {/* NÚT MỚI: Dẫn đến trang quản lý */}
                 <Link 
-                    to="/student/cv-management" 
+                    to="/candidate/cv-management" 
                     className="block w-full text-center bg-white border border-blueGray-700 text-blueGray-700 hover:bg-blueGray-100 font-bold py-2 px-4 rounded transition-colors duration-150 text-sm shadow"
                 >
                     <i className="fas fa-tasks mr-2"></i> {t("manage_all_cvs", "Quản lý danh sách CV")}

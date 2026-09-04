@@ -100,17 +100,23 @@ export default function AdminJobApproval() {
   }
 
   return (
-    <div className="p-6 bg-blueGray-100 min-h-screen">
-      <div className="bg-white rounded-xl shadow-md p-6">
+    <>
+      <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-100 overflow-hidden">
+      {/* Table Header toolbar */}
+      <div className="px-6 py-4 border-b border-gray-100 bg-white">
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+            <i className="fas fa-clipboard-check text-emerald-600"></i>
+            <span>{t('pending_approval_list', 'Danh sách bài đăng đang chờ phê duyệt')}</span>
+          </div>
+          <div className="text-xs text-gray-400 font-medium">
+            {t('pending_count', { count: pendingPosts.length, defaultValue: `${pendingPosts.length} tin chờ duyệt` })}
+          </div>
+        </div>
+      </div>
 
-        {/* Header */}
-        <h2 className="text-xl font-bold mb-6 border-b pb-3 text-blueGray-700 flex items-center">
-          <i className="fas fa-clipboard-check mr-2 text-emerald-500"></i>
-          {t('manage_job_posts')} 
-        </h2>
-
-        {/* Table */}
-        <div className="overflow-x-auto">
+      {/* Table */}
+      <div className="block w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-blueGray-50 text-blueGray-500 uppercase text-xs font-bold">
@@ -187,6 +193,6 @@ export default function AdminJobApproval() {
         onApprove={onApprove}
         onReject={onReject}
       />
-    </div>
+    </>
   );
 }

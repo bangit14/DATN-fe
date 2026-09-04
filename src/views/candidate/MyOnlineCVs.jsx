@@ -60,12 +60,12 @@ export default function MyOnlineCVs() {
                   CV Trực Tuyến Đã Tạo
                 </h1>
                 <p className="text-xs text-gray-500 mt-1">
-                  Quản lý các bản CV bạn đã soạn thảo online trên hệ thống Job_PTIT
+                  Quản lý các bản CV bạn đã soạn thảo online trên hệ thống IT Job
                 </p>
               </div>
 
               <Link
-                to="/student/cv-templates"
+                to="/candidate/cv-templates"
                 className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2 flex-shrink-0"
               >
                 <i className="fas fa-plus"></i>
@@ -119,7 +119,7 @@ export default function MyOnlineCVs() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => navigate(`/student/cv-builder?template=${cv.id}`)}
+                          onClick={() => navigate(`/candidate/cv-builder?template=${cv.id}`)}
                           className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5"
                         >
                           <i className="fas fa-edit"></i>
@@ -154,7 +154,7 @@ export default function MyOnlineCVs() {
                 title="Chưa có bản CV online nào"
                 description="Hãy bắt đầu tạo ngay một bản CV chuẩn công nghệ thông tin từ các mẫu thiết kế có sẵn."
                 actionText="Chọn mẫu CV ngay"
-                actionLink="/student/cv-templates"
+                actionLink="/candidate/cv-templates"
               />
             )}
 

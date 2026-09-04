@@ -8,15 +8,20 @@ export default function UserTables() {
   const { t } = useTranslation();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [pagination, setPagination] = useState({ page: 0, totalPages: 0 });
+  const [pagination, setPagination] = useState({ page: 0, totalPages: 0, totalElements: 0 });
   
   // Filter state
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  // Modal State
+  // Lock/Unlock Confirmation Modal State
   const [showModal, setShowModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+
+  // User Detail Modal State
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [detailUser, setDetailUser] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   const fetchUsers = async (page = 0) => {
     setLoading(true);
@@ -31,15 +36,16 @@ export default function UserTables() {
       });
 
       if (response.data.success) {
-        setUsers(response.data.data.items);
+        setUsers(response.data.data.items || []);
         setPagination({
-          page: response.data.data.page,
-          totalPages: response.data.data.totalPages
+          page: response.data.data.page || 0,
+          totalPages: response.data.data.totalPages || 0,
+          totalElements: response.data.data.totalElements || (response.data.data.items || []).length
         });
       }
     } catch (error) {
-      console.error("Lỗi tải danh sách:", error);
-      toast.error(t('fetch_users_error'));
+      console.error("Lỗi tải danh sách người dùng:", error);
+      toast.error(t('fetch_users_error', 'Lỗi khi tải danh sách người dùng'));
     } finally {
       setLoading(false);
     }
@@ -50,10 +56,29 @@ export default function UserTables() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleFilter, statusFilter]);
 
-  // Mở modal xác nhận
+  // Mở modal xác nhận khóa/mở khóa
   const handleRequestToggle = (user) => {
     setSelectedUser(user);
     setShowModal(true);
+  };
+
+  // Mở modal chi tiết người dùng
+  const handleViewDetail = async (user) => {
+    setLoadingDetail(true);
+    setShowDetailModal(true);
+    try {
+      const response = await apiClient.get(`/auth/v1/admin/users/${user.id}`);
+      if (response.data.success) {
+        setDetailUser(response.data.data);
+      } else {
+        setDetailUser(user);
+      }
+    } catch (err) {
+      console.error("Lỗi lấy chi tiết người dùng:", err);
+      setDetailUser(user);
+    } finally {
+      setLoadingDetail(false);
+    }
   };
 
   // Gọi API đổi trạng thái
@@ -70,15 +95,18 @@ export default function UserTables() {
       
       fetchUsers(pagination.page);
       
-      // Hiển thị thông báo dựa trên trạng thái mới
+      if (detailUser && detailUser.id === selectedUser.id) {
+        setDetailUser({ ...detailUser, status: newStatus });
+      }
+
       if (newStatus === "ACTIVE") {
-          toast.success(t('unlock_success', { email: selectedUser.email }));
+        toast.success(t('unlock_success', { email: selectedUser.email, defaultValue: `Đã mở khóa tài khoản ${selectedUser.email} thành công!` }));
       } else {
-          toast.success(t('lock_success', { email: selectedUser.email }));
+        toast.success(t('lock_success', { email: selectedUser.email, defaultValue: `Đã khóa tài khoản ${selectedUser.email} thành công!` }));
       }
 
     } catch (error) {
-      const msg = error.response?.data?.message || t('error');
+      const msg = error.response?.data?.message || t('error', 'Có lỗi xảy ra');
       toast.error(msg);
     } finally {
       setShowModal(false);
@@ -86,88 +114,442 @@ export default function UserTables() {
     }
   };
 
+  const getRoleBadge = (role) => {
+    const r = role?.toUpperCase();
+    if (r === "EMPLOYER") {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
+          <i className="fas fa-building text-[10px] text-blue-500"></i>
+          {t('employer', 'Nhà tuyển dụng')}
+        </span>
+      );
+    }
+    if (r === "SUPER_ADMIN" || r === "SYSTEM_ADMIN" || r === "ADMIN") {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200/60">
+          <i className="fas fa-shield-alt text-[10px] text-purple-500"></i>
+          {t('super_admin', 'Super Admin')}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+        <i className="fas fa-user-graduate text-[10px] text-emerald-500"></i>
+        {t('candidate', 'Ứng viên')}
+      </span>
+    );
+  };
+
+  const getStatusBadge = (status) => {
+    if (status === "ACTIVE") {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          {t('active', 'Hoạt động')}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+        {t('banned', 'Đã khóa')}
+      </span>
+    );
+  };
+
+  const isCandidate = detailUser?.role === "CANDIDATE" || detailUser?.role === "STUDENT";
+  const isEmployer = detailUser?.role === "EMPLOYER";
+
   return (
-    <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded bg-white">
+    <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-200/80 overflow-hidden">
       
       <ToastContainer position="top-right" autoClose={3000} />
 
-      {/* --- MODAL --- */}
+      {/* --- CONFIRMATION MODAL --- */}
       {showModal && selectedUser && (
         <>
-          <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none">
-            <div className="relative w-auto my-6 mx-auto max-w-sm">
-              <div className="border-0 rounded-lg shadow-lg relative flex flex-col w-full bg-white outline-none focus:outline-none">
+          <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none p-4">
+            <div className="relative w-auto my-6 mx-auto max-w-md">
+              <div className="border-0 rounded-2xl shadow-2xl relative flex flex-col w-full bg-white outline-none focus:outline-none overflow-hidden">
                 {/* Header */}
-                <div className="flex items-start justify-between p-5 border-b border-solid border-blueGray-200 rounded-t">
-                  <h3 className="text-xl font-semibold text-blueGray-700">
-                    {t('confirm_action')}
-                  </h3>
+                <div className="flex items-center justify-between p-5 border-b border-gray-100">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm ${
+                      selectedUser.status === "ACTIVE" ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+                    }`}>
+                      <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"}`}></i>
+                    </div>
+                    <h3 className="text-base font-bold text-gray-900">
+                      {t('confirm_action', 'Xác nhận thao tác')}
+                    </h3>
+                  </div>
                   <button
-                    className="p-1 ml-auto bg-transparent border-0 text-black opacity-5 float-right text-3xl leading-none font-semibold outline-none focus:outline-none"
+                    className="w-7 h-7 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 text-lg transition-colors cursor-pointer"
                     onClick={() => setShowModal(false)}
                   >
-                    <span className="bg-transparent text-black opacity-5 h-6 w-6 text-2xl block outline-none focus:outline-none">×</span>
+                    ×
                   </button>
                 </div>
                 {/* Body */}
                 <div className="relative p-6 flex-auto">
-                  <p className="my-4 text-blueGray-500 text-lg leading-relaxed">
-                    {t('confirm_lock_user_question')}
-                    <span className={`font-bold mx-1 ${selectedUser.status === "ACTIVE" ? "text-red-500" : "text-emerald-500"}`}>
-                        {selectedUser.status === "ACTIVE" ? t('lock_action') : t('unlock_action')}
+                  <p className="text-gray-600 text-sm leading-relaxed">
+                    {t('confirm_lock_user_question', 'Bạn có chắc chắn muốn')}
+                    <span className={`font-bold mx-1 ${selectedUser.status === "ACTIVE" ? "text-red-600" : "text-emerald-600"}`}>
+                      {selectedUser.status === "ACTIVE" ? t('lock_action', 'Khóa') : t('unlock_action', 'Mở khóa')}
                     </span>
-                    {t('account')} <b>{selectedUser.email}</b> ?
+                    {t('account', 'tài khoản')} <b className="text-gray-900">{selectedUser.email}</b>?
                   </p>
                 </div>
                 {/* Footer */}
-                <div className="flex items-center justify-end p-6 border-t border-solid border-blueGray-200 rounded-b">
+                <div className="flex items-center justify-end p-4 border-t border-gray-100 gap-2.5 bg-gray-50/50">
                   <button
-                    className="text-blueGray-500 background-transparent font-bold uppercase px-6 py-2 text-sm outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150"
+                    className="text-gray-600 hover:text-gray-800 font-semibold px-4 py-2 text-xs rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
                     type="button"
                     onClick={() => setShowModal(false)}
                   >
-                    {t('cancel')}
+                    {t('cancel', 'Hủy')}
                   </button>
                   <button
                     className={`${
-                        selectedUser.status === "ACTIVE" ? "bg-red-500 hover:bg-red-600" : "bg-emerald-500 hover:bg-emerald-600"
-                    } text-white font-bold uppercase text-sm px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150`}
+                      selectedUser.status === "ACTIVE" ? "bg-red-600 hover:bg-red-700 shadow-red-500/20" : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20"
+                    } text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5`}
                     type="button"
                     onClick={handleConfirmToggle}
                   >
-                    {t('confirm')}
+                    <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
+                    <span>{t('confirm', 'Xác nhận')}</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
-          <div className="opacity-25 fixed inset-0 z-40 bg-black"></div>
+          <div className="opacity-40 fixed inset-0 z-40 bg-black backdrop-blur-xs"></div>
         </>
       )}
 
-      {/* Header & Filter */}
-      <div className="rounded-t mb-0 px-4 py-3 border-0">
-        <div className="flex flex-wrap items-center justify-between">
-          <h3 className="font-semibold text-lg text-blueGray-700">
-            {t('user_management')}
-          </h3>
-          <div className="flex gap-2">
+      {/* --- ENHANCED ROLE-SPECIFIC USER DETAIL MODAL --- */}
+      {showDetailModal && (
+        <>
+          <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none p-4">
+            <div className="relative w-full my-6 mx-auto max-w-2xl">
+              <div className="border-0 rounded-2xl shadow-2xl relative flex flex-col w-full bg-white outline-none focus:outline-none overflow-hidden max-h-[90vh]">
+                {/* Modal Header */}
+                <div className="flex items-center justify-between p-5 border-b border-gray-100 bg-gray-50/70 flex-shrink-0">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-md shadow-emerald-600/20 overflow-hidden flex-shrink-0">
+                      {detailUser?.avatarUrl ? (
+                        <img src={detailUser.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        (detailUser?.fullName || detailUser?.email || "U").charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-bold text-gray-900 leading-tight">
+                          {detailUser?.fullName || detailUser?.email || t('user_detail_title', 'Chi tiết Người dùng')}
+                        </h3>
+                        {detailUser?.status && getStatusBadge(detailUser.status)}
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span><i className="fas fa-envelope text-gray-400 mr-1"></i>{detailUser?.email}</span>
+                        {detailUser?.phone && (
+                          <span>• <i className="fas fa-phone text-gray-400 mr-1"></i>{detailUser?.phone}</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    className="w-8 h-8 rounded-lg hover:bg-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 text-xl transition-colors cursor-pointer"
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      setDetailUser(null);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                {/* Modal Body - Scrollable */}
+                <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                  {loadingDetail ? (
+                    <div className="py-12 text-center text-gray-400">
+                      <i className="fas fa-circle-notch fa-spin text-3xl text-emerald-600 mb-2"></i>
+                      <p className="text-xs">{t('loading_user_detail', 'Đang tải toàn bộ thông tin chi tiết...')}</p>
+                    </div>
+                  ) : detailUser ? (
+                    <>
+                      {/* 1. Account Base Info Grid */}
+                      <div>
+                        <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                          <i className="fas fa-id-card text-emerald-600"></i>
+                          <span>{t('account_info_section', 'Thông tin Tài khoản')}</span>
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                            <span className="text-gray-400 block font-medium mb-1">{t('system_role', 'Vai trò hệ thống')}</span>
+                            <div>{getRoleBadge(detailUser.role)}</div>
+                          </div>
+
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                            <span className="text-gray-400 block font-medium mb-1">{t('login_type', 'Loại đăng nhập')}</span>
+                            <span className="font-semibold text-gray-800">
+                              {detailUser.accountType === "GOOGLE" ? (
+                                <span className="text-red-600 inline-flex items-center gap-1 font-bold">
+                                  <i className="fab fa-google text-[10px]"></i> {t('google_auth', 'Google Auth')}
+                                </span>
+                              ) : t('standard_password', 'Mật khẩu tiêu chuẩn')}
+                            </span>
+                          </div>
+
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                            <span className="text-gray-400 block font-medium mb-1">{t('login_sessions', 'Phiên đăng nhập')}</span>
+                            <span className="font-semibold text-gray-800">
+                              {t('active_sessions_count', { count: detailUser.refreshTokenCount || 0, defaultValue: `${detailUser.refreshTokenCount || 0} phiên active` })}
+                            </span>
+                          </div>
+
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
+                            <span className="text-gray-400 block font-medium mb-1">{t('user_uuid', 'User UUID')}</span>
+                            <span className="font-mono text-gray-700 text-[11px] break-all">{detailUser.id}</span>
+                          </div>
+
+                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                            <span className="text-gray-400 block font-medium mb-1">{t('registered_date', 'Ngày đăng ký')}</span>
+                            <span className="font-medium text-gray-700">
+                              {detailUser.createdAt ? new Date(detailUser.createdAt).toLocaleDateString("vi-VN") : "-"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2A. CANDIDATE PROFILE DETAILS */}
+                      {isCandidate && (
+                        <div className="border-t border-gray-100 pt-4">
+                          <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                            <i className="fas fa-user-graduate text-emerald-600"></i>
+                            <span>{t('candidate_profile_section', 'Hồ sơ Ứng viên')}</span>
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            {detailUser.candidateProfile?.headline && (
+                              <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 sm:col-span-2">
+                                <span className="text-emerald-700 block font-bold mb-1">{t('candidate_headline', 'Chuyên môn / Tiêu đề hồ sơ:')}</span>
+                                <span className="font-semibold text-gray-800">{detailUser.candidateProfile.headline}</span>
+                              </div>
+                            )}
+
+                            <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                              <span className="text-gray-400 block font-medium mb-1">{t('work_experience', 'Kinh nghiệm làm việc:')}</span>
+                              <span className="font-bold text-gray-800">
+                                {detailUser.candidateProfile?.experienceYears 
+                                  ? t('years_count', { count: detailUser.candidateProfile.experienceYears, defaultValue: `${detailUser.candidateProfile.experienceYears} năm` }) 
+                                  : t('not_updated', 'Chưa cập nhật')}
+                              </span>
+                            </div>
+
+                            <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                              <span className="text-gray-400 block font-medium mb-1">{t('job_search_status', 'Trạng thái tìm việc:')}</span>
+                              <span className={`font-semibold ${detailUser.candidateProfile?.openToWork ? "text-emerald-600" : "text-gray-500"}`}>
+                                {detailUser.candidateProfile?.openToWork ? t('ready_to_work', '✓ Đang sẵn sàng nhận việc') : t('pause_job_search', 'Tạm dừng tìm việc')}
+                              </span>
+                            </div>
+
+                            {detailUser.address && (
+                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
+                                <span className="text-gray-400 block font-medium mb-1">{t('address_label', 'Địa chỉ:')}</span>
+                                <span className="font-semibold text-gray-800">{detailUser.address}</span>
+                              </div>
+                            )}
+
+                            {(detailUser.candidateProfile?.summary || detailUser.bio) && (
+                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
+                                <span className="text-gray-400 block font-medium mb-1">{t('bio_label', 'Giới thiệu bản thân:')}</span>
+                                <p className="text-gray-700 leading-relaxed">{detailUser.candidateProfile?.summary || detailUser.bio}</p>
+                              </div>
+                            )}
+
+                            {detailUser.candidateProfile?.cvUrl && (
+                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2 flex items-center justify-between">
+                                <div>
+                                  <span className="text-gray-400 block font-medium mb-0.5">{t('attached_cv', 'File CV đính kèm:')}</span>
+                                  <span className="font-medium text-gray-700 truncate max-w-xs block">{detailUser.candidateProfile.cvUrl}</span>
+                                </div>
+                                <a 
+                                  href={detailUser.candidateProfile.cvUrl} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+                                >
+                                  <i className="fas fa-file-pdf"></i>
+                                  <span>{t('view_cv', 'Xem CV')}</span>
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 2B. EMPLOYER & COMPANY PROFILE DETAILS */}
+                      {isEmployer && (
+                        <div className="border-t border-gray-100 pt-4 space-y-4">
+                          {/* Employer Position & Role */}
+                          <div>
+                            <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                              <i className="fas fa-user-tie text-blue-600"></i>
+                              <span>{t('employer_info_section', 'Thông tin Nhà tuyển dụng')}</span>
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <span className="text-gray-400 block font-medium mb-1">{t('representative_position', 'Chức vụ đại diện:')}</span>
+                                <span className="font-bold text-gray-800">{detailUser.employerProfile?.position || t('hr_recruitment', 'HR / Tuyển dụng')}</span>
+                              </div>
+
+                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <span className="text-gray-400 block font-medium mb-1">{t('company_permissions', 'Quyền hạn trong công ty:')}</span>
+                                <span className="font-semibold text-blue-700">
+                                  {detailUser.employerProfile?.admin ? t('company_admin', '★ Quản trị viên công ty (Admin)') : t('hr_member', 'Thành viên nhân sự (HR)')}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Company Details Card */}
+                          <div className="bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-4 rounded-2xl border border-blue-100 space-y-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-xl bg-white border border-blue-200 p-1 flex items-center justify-center shadow-xs overflow-hidden">
+                                  {detailUser.company?.logoUrl ? (
+                                    <img src={detailUser.company.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                                  ) : (
+                                    <i className="fas fa-building text-blue-500 text-xl"></i>
+                                  )}
+                                </div>
+                                <div>
+                                  <h5 className="text-sm font-extrabold text-gray-900">
+                                    {detailUser.company?.name || detailUser.companyName || t('unlinked_company', 'Chưa liên kết công ty')}
+                                  </h5>
+                                  <span className="text-xs text-blue-600 font-semibold">{detailUser.company?.industry || t('it_industry', 'Công nghệ thông tin')}</span>
+                                </div>
+                              </div>
+
+                              {detailUser.company?.verificationStatus && (
+                                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
+                                  detailUser.company.verificationStatus === "VERIFIED"
+                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                                    : "bg-amber-100 text-amber-800 border border-amber-200"
+                                }`}>
+                                  {detailUser.company.verificationStatus === "VERIFIED" ? t('verified_status', '✓ Đã xác thực') : t('pending_verification_status', 'Chờ xác thực')}
+                                </span>
+                              )}
+                            </div>
+
+                            {detailUser.company && (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t border-blue-100/80">
+                                <div>
+                                  <span className="text-gray-400 block text-[11px]">{t('company_size_label', 'Quy mô công ty:')}</span>
+                                  <span className="font-semibold text-gray-800">{detailUser.company.companySize || t('not_updated', 'Chưa cập nhật')}</span>
+                                </div>
+
+                                <div>
+                                  <span className="text-gray-400 block text-[11px]">{t('website_label', 'Trang web:')}</span>
+                                  {detailUser.company.websiteUrl ? (
+                                    <a 
+                                      href={detailUser.company.websiteUrl.startsWith("http") ? detailUser.company.websiteUrl : `https://${detailUser.company.websiteUrl}`} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="text-blue-600 hover:underline font-semibold flex items-center gap-1 truncate"
+                                    >
+                                      <span>{detailUser.company.websiteUrl}</span>
+                                      <i className="fas fa-external-link-alt text-[10px]"></i>
+                                    </a>
+                                  ) : <span className="text-gray-500">-</span>}
+                                </div>
+
+                                <div className="sm:col-span-2">
+                                  <span className="text-gray-400 block text-[11px]">{t('headquarters_address', 'Địa chỉ trụ sở:')}</span>
+                                  <span className="font-semibold text-gray-800">{detailUser.company.address || detailUser.address || t('not_updated', 'Chưa cập nhật')}</span>
+                                </div>
+
+                                {detailUser.company.description && (
+                                  <div className="sm:col-span-2">
+                                    <span className="text-gray-400 block text-[11px]">{t('company_description_label', 'Giới thiệu doanh nghiệp:')}</span>
+                                    <p className="text-gray-700 text-xs leading-relaxed mt-0.5">{detailUser.company.description}</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50/50 flex-shrink-0">
+                  {detailUser && detailUser.role !== "SUPER_ADMIN" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDetailModal(false);
+                        handleRequestToggle(detailUser);
+                      }}
+                      className={`${
+                        detailUser.status === "ACTIVE" ? "text-red-600 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"
+                      } text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5`}
+                    >
+                      <i className={`fas ${detailUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
+                      <span>{detailUser.status === "ACTIVE" ? t('lock_account_btn', 'Khóa tài khoản') : t('unlock_account_btn', 'Mở khóa tài khoản')}</span>
+                    </button>
+                  ) : <div />}
+
+                  <button
+                    className="bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer"
+                    type="button"
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      setDetailUser(null);
+                    }}
+                  >
+                    {t('close', 'Đóng')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="opacity-40 fixed inset-0 z-40 bg-black backdrop-blur-xs"></div>
+        </>
+      )}
+
+      {/* Filter Toolbar */}
+      <div className="px-6 py-4 border-b border-gray-100 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+            <i className="fas fa-filter text-emerald-600"></i>
+            <span>{t('filter_list', 'Bộ lọc danh sách')}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Role Filter */}
             <select 
-              className="border rounded px-2 py-1 text-sm outline-none focus:border-lightBlue-500"
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+              value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
             >
-              <option value="">{t('all_roles')}</option>
-              <option value="STUDENT">{t('student')}</option>
-              <option value="EMPLOYER">{t('employer')}</option>
+              <option value="">{t('all_roles', 'Tất cả vai trò')}</option>
+              <option value="CANDIDATE">{t('candidate', 'Ứng viên')}</option>
+              <option value="EMPLOYER">{t('employer', 'Nhà tuyển dụng')}</option>
+              <option value="SUPER_ADMIN">{t('super_admin', 'Super Admin')}</option>
             </select>
             
+            {/* Status Filter */}
             <select 
-              className="border rounded px-2 py-1 text-sm outline-none focus:border-lightBlue-500"
+              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
+              value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="">{t('all_statuses')}</option>
-              <option value="ACTIVE">{t('active')}</option>
-              <option value="BANNED">{t('banned')}</option>
+              <option value="">{t('all_statuses', 'Tất cả trạng thái')}</option>
+              <option value="ACTIVE">{t('active', 'Hoạt động')}</option>
+              <option value="BANNED">{t('banned', 'Đã khóa')}</option>
             </select>
           </div>
         </div>
@@ -177,87 +559,149 @@ export default function UserTables() {
       <div className="block w-full overflow-x-auto">
         <table className="items-center w-full bg-transparent border-collapse">
           <thead>
-            <tr>
-              <th className="px-6 align-middle border border-solid py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left bg-blueGray-50 text-blueGray-500 border-blueGray-100">
-                {t('email_label')}
+            <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-500 uppercase text-[11px] font-bold tracking-wider text-left">
+              <th className="px-6 py-3.5">
+                {t('email_label', 'Địa chỉ Email')}
               </th>
-              <th className="px-6 align-middle border border-solid py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left bg-blueGray-50 text-blueGray-500 border-blueGray-100">
-                {t('role')}
+              <th className="px-6 py-3.5">
+                {t('account_type', 'Loại tài khoản')}
               </th>
-              <th className="px-6 align-middle border border-solid py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left bg-blueGray-50 text-blueGray-500 border-blueGray-100">
-                {t('profile_status')}
+              <th className="px-6 py-3.5">
+                {t('role', 'Vai trò')}
               </th>
-              <th className="px-6 align-middle border border-solid py-3 text-xs uppercase border-l-0 border-r-0 whitespace-nowrap font-semibold text-left bg-blueGray-50 text-blueGray-500 border-blueGray-100">
-                {t('action_header')}
+              <th className="px-6 py-3.5">
+                {t('profile_status', 'Trạng thái')}
+              </th>
+              <th className="px-6 py-3.5 text-right">
+                {t('action_header', 'Hành động')}
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-gray-100">
             {loading ? (
-               <tr><td colSpan="4" className="text-center p-4 text-sm text-blueGray-500">{t('loading')}</td></tr>
-            ) : users.length === 0 ? (
-               <tr><td colSpan="4" className="text-center p-4 text-sm text-blueGray-500">{t('no_users_found')}</td></tr>
-            ) : (
-              users.map((user) => (
-              <tr key={user.id}>
-                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 font-bold text-blueGray-600">
-                  {user.email}
-                </td>
-                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4">
-                  <span className={user.role === "EMPLOYER" ? "text-orange-500 font-bold" : "text-lightBlue-500 font-bold"}>
-                    {user.role === "EMPLOYER" ? t('employer') : (user.role === "STUDENT" ? t('student') : user.role)}
-                  </span>
-                </td>
-                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4">
-                  <i className={`fas fa-circle mr-2 ${
-                    user.status === "ACTIVE" ? "text-emerald-500" : "text-red-500"
-                  }`}></i> 
-                  {user.status === "ACTIVE" ? t('active') : t('banned')}
-                </td>
-                <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4">
-                  {user.role === "SYSTEM_ADMIN" ? (
-                    <span className="font-bold text-blueGray-400 italic flex items-center">
-                       <i className="fas fa-user-shield mr-2"></i> {t('system_admin')}
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => handleRequestToggle(user)}
-                      className={`${
-                        user.status === "ACTIVE" 
-                          ? "bg-red-500 hover:bg-red-600 focus:ring-red-500" 
-                          : "bg-emerald-500 hover:bg-emerald-600 focus:ring-emerald-500"
-                      } text-white font-bold uppercase text-xs px-3 py-1 rounded shadow hover:shadow-md outline-none focus:outline-none focus:ring-2 ease-linear transition-all duration-150`}
-                    >
-                      {user.status === "ACTIVE" ? t('lock') : t('unlock')}
-                    </button>
-                  )}
+              <tr>
+                <td colSpan="5" className="text-center py-12 text-gray-400">
+                  <i className="fas fa-circle-notch fa-spin text-2xl text-emerald-600 mb-2"></i>
+                  <p className="text-xs">{t('loading', 'Đang tải...')}</p>
                 </td>
               </tr>
-            )))}
+            ) : users.length === 0 ? (
+              <tr>
+                <td colSpan="5" className="text-center py-12 text-gray-400">
+                  <i className="fas fa-user-slash text-2xl text-gray-300 mb-2"></i>
+                  <p className="text-xs">{t('no_users_found', 'Không tìm thấy người dùng nào')}</p>
+                </td>
+              </tr>
+            ) : (
+              users.map((user) => {
+                const isAdmin = user.role === "SUPER_ADMIN" || user.role === "SYSTEM_ADMIN" || user.role === "ADMIN";
+                const initial = (user.email || "U").charAt(0).toUpperCase();
+
+                return (
+                  <tr key={user.id} className="hover:bg-gray-50/60 transition-colors">
+                    {/* Email with avatar */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                          {initial}
+                        </div>
+                        <span className="font-bold text-xs text-gray-900">{user.email}</span>
+                      </div>
+                    </td>
+
+                    {/* Account Type */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {user.accountType === "GOOGLE" ? (
+                        <span className="bg-red-50 text-red-600 border border-red-200/80 px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5">
+                          <i className="fab fa-google text-[10px]"></i> Google
+                        </span>
+                      ) : (
+                        <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-lg text-[11px] font-medium">
+                          {t('default_account', 'Mặc định')}
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Role */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getRoleBadge(user.role)}
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getStatusBadge(user.status)}
+                    </td>
+
+                    {/* Action Button */}
+                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={() => handleViewDetail(user)}
+                          title="Xem chi tiết người dùng"
+                          className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 inline-flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                        >
+                          <i className="fas fa-eye text-xs"></i>
+                        </button>
+
+                        {!isAdmin ? (
+                          <button
+                            onClick={() => handleRequestToggle(user)}
+                            className={`${
+                              user.status === "ACTIVE" 
+                                ? "bg-red-50 text-red-700 hover:bg-red-600 hover:text-white border border-red-200 hover:border-transparent" 
+                                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 hover:border-transparent"
+                            } text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer`}
+                          >
+                            <i className={`fas ${user.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
+                            <span>{user.status === "ACTIVE" ? t('lock', 'Khóa') : t('unlock', 'Mở khóa')}</span>
+                          </button>
+                        ) : (
+                          <span className="text-gray-400 font-semibold text-xs inline-flex items-center gap-1.5 px-2">
+                            <i className="fas fa-user-shield text-gray-400"></i>
+                            <span>{t('super_admin', 'Super Admin')}</span>
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
       
-      {/* Pagination */}
-      <div className="py-3 px-4 flex justify-end items-center border-t border-blueGray-100">
+      {/* Modern Pagination Toolbar */}
+      <div className="py-3.5 px-6 flex justify-between items-center border-t border-gray-100 bg-gray-50/40">
+        <div className="text-xs text-gray-500 font-medium">
+          {t('showing_users_count', { count: users.length, defaultValue: `Hiển thị ${users.length} người dùng` })}
+        </div>
+
+        <div className="flex items-center gap-2">
           <button 
             disabled={pagination.page === 0}
             onClick={() => fetchUsers(pagination.page - 1)}
-            className="bg-blueGray-200 text-blueGray-600 px-3 py-1 rounded mr-2 text-xs font-bold disabled:opacity-50 hover:bg-blueGray-300 transition-all cursor-pointer"
+            className="bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-all cursor-pointer flex items-center gap-1"
           >
-            {t('prev')}
+            <i className="fas fa-chevron-left text-[10px]"></i>
+            <span>{t('prev', 'Trước')}</span>
           </button>
-          <span className="text-xs font-semibold text-blueGray-600 mx-2">
-             {t('page_info', { page: pagination.page + 1, total: pagination.totalPages || 1 })}
+          
+          <span className="text-xs font-bold text-gray-700 px-2.5 py-1 bg-white border border-gray-200 rounded-lg">
+            {t('page_info', { page: pagination.page + 1, total: pagination.totalPages || 1, defaultValue: `Trang ${pagination.page + 1} / ${pagination.totalPages || 1}` })}
           </span>
+
           <button 
-             disabled={pagination.page >= pagination.totalPages - 1}
-             onClick={() => fetchUsers(pagination.page + 1)}
-             className="bg-blueGray-200 text-blueGray-600 px-3 py-1 rounded ml-2 text-xs font-bold disabled:opacity-50 hover:bg-blueGray-300 transition-all cursor-pointer"
+            disabled={pagination.page >= (pagination.totalPages || 1) - 1}
+            onClick={() => fetchUsers(pagination.page + 1)}
+            className="bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-all cursor-pointer flex items-center gap-1"
           >
-            {t('next')}
+            <span>{t('next', 'Sau')}</span>
+            <i className="fas fa-chevron-right text-[10px]"></i>
           </button>
+        </div>
       </div>
+
     </div>
   );
 }

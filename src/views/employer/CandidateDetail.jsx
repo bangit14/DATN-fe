@@ -52,7 +52,7 @@ useEffect(() => {
         // 2. Lấy thông tin sinh viên (để hiện avatar, tên, sđt...)
         if (appPayload && appPayload.studentId) {
           try {
-            const profileRes = await profileService.getStudentById(appPayload.studentId);
+            const profileRes = await profileService.getCandidateById(appPayload.studentId);
             let profileData = profileRes.data ? profileRes.data.data : profileRes;
 
             if (active) {
@@ -144,7 +144,7 @@ useEffect(() => {
   const displayName = studentInfo.fullName || studentInfo.name || application.studentName || t('default_candidate_name');
   const displayJob = application.jobTitle || t('default_job_title');
   
-  let displayAvatar = require("assets/img/team-1-800x800.jpg").default;
+  let displayAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80";
   if (studentInfo.avatarUrl) displayAvatar = studentInfo.avatarUrl;
   else if (studentInfo.avatar) displayAvatar = studentInfo.avatar;
   else if (application.studentAvatar) displayAvatar = application.studentAvatar;

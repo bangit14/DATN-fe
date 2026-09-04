@@ -6,6 +6,7 @@ import { useAuth } from "context/AuthContext";
 // Components con
 import UserDropdown from "components/Dropdowns/UserDropdown";
 import LanguageSwitcher from "components/LanguageSwitcher/LanguageSwitcher";
+import JobMegaMenu from "components/Dropdowns/JobMegaMenu";
 
 export default function HeaderNavbar() {
   const { t } = useTranslation();
@@ -23,11 +24,11 @@ export default function HeaderNavbar() {
   };
 
   return (
-    <nav className="top-0 fixed z-50 w-full bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-sm transition-all duration-300">
+    <nav className="top-0 fixed z-50 w-full bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm transition-all duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
-          {/* Logo Brand */}
+          {/* Logo Brand: IT Job */}
           <div className="flex items-center gap-8">
             <Link
               to="/"
@@ -38,7 +39,7 @@ export default function HeaderNavbar() {
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-bold tracking-tight text-gray-900 leading-none">
-                  Job<span className="text-emerald-600">_PTIT</span>
+                  IT<span className="text-emerald-600"> Job</span>
                 </span>
                 <span className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase mt-0.5">
                   IT Careers
@@ -48,17 +49,14 @@ export default function HeaderNavbar() {
 
             {/* Desktop Navigation Links */}
             <div className="hidden lg:flex items-center gap-1">
-              <Link to="/student/jobs" className={getLinkClass("/student/jobs")}>
-                <i className="fas fa-briefcase text-xs opacity-70"></i>
-                {t("jobs_nav", "Việc làm IT")}
-              </Link>
+              <JobMegaMenu />
               
               <Link to="/companies" className={getLinkClass("/companies")}>
                 <i className="fas fa-building text-xs opacity-70"></i>
                 {t("companies_nav", "Công ty IT")}
               </Link>
 
-              <Link to="/student/cv-templates" className={getLinkClass("/student/cv-templates")}>
+              <Link to="/candidate/cv-templates" className={getLinkClass("/candidate/cv-templates")}>
                 <i className="fas fa-file-invoice text-xs opacity-70"></i>
                 {t("cv_templates_nav", "Mẫu CV")}
               </Link>
@@ -130,7 +128,7 @@ export default function HeaderNavbar() {
         {navbarOpen && (
           <div className="lg:hidden py-4 border-t border-gray-100 space-y-2 animate-fadeIn">
             <Link 
-              to="/student/jobs" 
+              to="/jobs" 
               onClick={() => setNavbarOpen(false)}
               className="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600"
             >
@@ -146,7 +144,7 @@ export default function HeaderNavbar() {
               {t("companies_nav", "Công ty IT")}
             </Link>
             <Link 
-              to="/student/cv-templates" 
+              to="/candidate/cv-templates" 
               onClick={() => setNavbarOpen(false)}
               className="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-600"
             >

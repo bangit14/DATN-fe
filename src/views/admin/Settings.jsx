@@ -64,133 +64,136 @@ export default function Settings() {
   };
 
   return (
-    <>
-      <div className="flex flex-wrap">
-        <div className="w-full lg:w-4/12 px-4">
-          <div className="relative flex flex-col min-w-0 break-words bg-white w-full mb-6 shadow-xl rounded-lg">
-            <div className="px-6 py-6">
-              <div className="text-center">
-                <h3 className="text-xl font-bold leading-normal mb-2 text-blueGray-700 uppercase">
-                  {currentUser?.fullName || "Administrator"}
-                </h3>
-                <div className="text-xs font-bold uppercase tracking-wide text-blueGray-400 mb-4">
-                  <i className="fas fa-shield-alt mr-2 text-sm"></i>
-                  {currentUser?.role || "SYSTEM_ADMIN"}
-                </div>
-                <hr className="my-4 border-b-1 border-blueGray-200" />
-                <div className="text-sm text-blueGray-600">
-                  <i className="fas fa-envelope mr-2 text-blueGray-400"></i>
-                  {currentUser?.email}
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Admin Profile Overview */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col items-center text-center">
+        <div className="w-20 h-20 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 text-3xl font-black shadow-sm mb-4">
+          {currentUser?.fullName ? currentUser.fullName.charAt(0).toUpperCase() : "A"}
         </div>
-
-        <div className="w-full lg:w-8/12 px-4">
-          <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-lg rounded-lg bg-blueGray-100 border-0">
-            <div className="rounded-t bg-white mb-0 px-6 py-6">
-              <div className="text-center flex justify-between">
-                <h6 className="text-blueGray-700 text-xl font-bold">
-                  {t('settings_account') || "Cài đặt tài khoản"}
-                </h6>
-              </div>
-            </div>
-            
-            <div className="flex-auto px-4 lg:px-10 py-10 pt-0">
-              <form onSubmit={handleChangePassword}>
-                <h6 className="text-blueGray-400 text-sm mt-3 mb-6 font-bold uppercase">
-                  {t('security') || "Bảo mật"}
-                </h6>
-                <div className="flex flex-wrap">
-                  
-                  {/* Current Password */}
-                  <div className="w-full lg:w-12/12 px-4">
-                    <div className="relative w-full mb-3">
-                      <label className="block uppercase text-blueGray-600 text-xs font-bold mb-2">
-                        {t('current_password') || "Mật khẩu hiện tại"}
-                      </label>
-                      <div className="relative flex w-full flex-wrap items-stretch">
-                        <input
-                          type={showOldPassword ? "text" : "password"}
-                          name="oldPassword"
-                          value={passwords.oldPassword}
-                          onChange={handleChange}
-                          className="border-0 px-3 py-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded text-sm shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 pr-10"
-                        />
-                        <span 
-                          className="z-10 h-full leading-snug font-normal text-center text-blueGray-300 absolute bg-transparent rounded text-base items-center justify-center w-8 right-0 pr-3 pt-3 cursor-pointer"
-                          onClick={() => setShowOldPassword(!showOldPassword)}
-                        >
-                          <i className={showOldPassword ? "fas fa-eye" : "fas fa-eye-slash"}></i>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* New Password */}
-                  <div className="w-full lg:w-6/12 px-4">
-                    <div className="relative w-full mb-3">
-                      <label className="block uppercase text-blueGray-600 text-xs font-bold mb-2">
-                        {t('new_password') || "Mật khẩu mới"}
-                      </label>
-                      <div className="relative flex w-full flex-wrap items-stretch">
-                        <input
-                          type={showNewPassword ? "text" : "password"}
-                          name="newPassword"
-                          value={passwords.newPassword}
-                          onChange={handleChange}
-                          className="border-0 px-3 py-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded text-sm shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 pr-10"
-                        />
-                        <span 
-                          className="z-10 h-full leading-snug font-normal text-center text-blueGray-300 absolute bg-transparent rounded text-base items-center justify-center w-8 right-0 pr-3 pt-3 cursor-pointer"
-                          onClick={() => setShowNewPassword(!showNewPassword)}
-                        >
-                          <i className={showNewPassword ? "fas fa-eye" : "fas fa-eye-slash"}></i>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Confirm Password */}
-                  <div className="w-full lg:w-6/12 px-4">
-                    <div className="relative w-full mb-3">
-                      <label className="block uppercase text-blueGray-600 text-xs font-bold mb-2">
-                        {t('confirm_new_password') || "Xác nhận mật khẩu mới"}
-                      </label>
-                      <div className="relative flex w-full flex-wrap items-stretch">
-                        <input
-                          type={showConfirmPassword ? "text" : "password"}
-                          name="confirmPassword"
-                          value={passwords.confirmPassword}
-                          onChange={handleChange}
-                          className="border-0 px-3 py-3 placeholder-blueGray-300 text-blueGray-600 bg-white rounded text-sm shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 pr-10"
-                        />
-                        <span 
-                          className="z-10 h-full leading-snug font-normal text-center text-blueGray-300 absolute bg-transparent rounded text-base items-center justify-center w-8 right-0 pr-3 pt-3 cursor-pointer"
-                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        >
-                          <i className={showConfirmPassword ? "fas fa-eye" : "fas fa-eye-slash"}></i>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6 px-4">
-                  <button
-                    className="bg-lightBlue-500 text-white active:bg-lightBlue-600 font-bold uppercase text-xs px-4 py-2 rounded shadow hover:shadow-md outline-none focus:outline-none mr-1 ease-linear transition-all duration-150"
-                    type="submit"
-                    disabled={loading}
-                  >
-                    {loading ? t('processing') : t('change_password')}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+        <h3 className="text-lg font-bold text-gray-900 uppercase">
+          {currentUser?.fullName || "Administrator"}
+        </h3>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider mt-2 mb-4">
+          <i className="fas fa-shield-alt text-xs"></i>
+          <span>{currentUser?.role || "SYSTEM_ADMIN"}</span>
+        </div>
+        <div className="w-full pt-4 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center gap-2">
+          <i className="fas fa-envelope text-gray-400"></i>
+          <span>{currentUser?.email}</span>
         </div>
       </div>
-    </>
+
+      {/* Change Password Form */}
+      <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 bg-white">
+          <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
+            <i className="fas fa-key text-emerald-600"></i>
+            <span>{t('change_password_security', 'Đổi mật khẩu bảo mật')}</span>
+          </div>
+        </div>
+
+        <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+          {/* Current Password */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+              {t('current_password', 'Mật khẩu hiện tại')} <span className="text-red-500">*</span>
+            </label>
+            <div className="relative flex items-center">
+              <i className="fas fa-lock absolute left-3.5 text-gray-400 text-xs"></i>
+              <input
+                type={showOldPassword ? "text" : "password"}
+                name="oldPassword"
+                required
+                value={passwords.oldPassword}
+                onChange={handleChange}
+                placeholder={t('enter_current_pwd', 'Nhập mật khẩu hiện tại')}
+                className="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+              />
+              <button
+                type="button"
+                onClick={() => setShowOldPassword(!showOldPassword)}
+                className="absolute right-3 text-gray-400 hover:text-gray-600 focus:outline-none cursor-pointer"
+              >
+                <i className={`fas ${showOldPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* New Password */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                {t('new_password', 'Mật khẩu mới')} <span className="text-red-500">*</span>
+              </label>
+              <div className="relative flex items-center">
+                <i className="fas fa-lock absolute left-3.5 text-gray-400 text-xs"></i>
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  name="newPassword"
+                  required
+                  value={passwords.newPassword}
+                  onChange={handleChange}
+                  placeholder={t('enter_new_pwd', 'Nhập mật khẩu mới')}
+                  className="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  className="absolute right-3 text-gray-400 hover:text-gray-600 focus:outline-none cursor-pointer"
+                >
+                  <i className={`fas ${showNewPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
+                </button>
+              </div>
+            </div>
+
+            {/* Confirm Password */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                {t('confirm_new_password', 'Xác nhận mật khẩu mới')} <span className="text-red-500">*</span>
+              </label>
+              <div className="relative flex items-center">
+                <i className="fas fa-lock absolute left-3.5 text-gray-400 text-xs"></i>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  name="confirmPassword"
+                  required
+                  value={passwords.confirmPassword}
+                  onChange={handleChange}
+                  placeholder={t('confirm_new_password_placeholder', 'Nhập lại mật khẩu mới')}
+                  className="w-full pl-9 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 text-gray-400 hover:text-gray-600 focus:outline-none cursor-pointer"
+                >
+                  <i className={`fas ${showConfirmPassword ? "fa-eye-slash" : "fa-eye"} text-xs`}></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3">
+            <button
+              type="submit"
+              disabled={loading}
+              className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs uppercase px-5 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {loading ? (
+                <>
+                  <i className="fas fa-circle-notch fa-spin text-xs"></i>
+                  <span>{t('updating', 'Đang cập nhật...')}</span>
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-save text-xs"></i>
+                  <span>{t('update_password_btn', 'Cập nhật mật khẩu')}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

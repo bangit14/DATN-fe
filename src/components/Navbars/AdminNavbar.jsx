@@ -1,49 +1,50 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import UserDropdown from "components/Dropdowns/UserDropdown";
 import LanguageSwitcher from "components/LanguageSwitcher/LanguageSwitcher";
 
-export default function Navbar() {
+export default function AdminNavbar() {
+  const { t } = useTranslation();
   const location = useLocation();
 
-  const getPageName = () => {
-    const path = location.pathname.split("/").pop();
-    return path ? path.toUpperCase() : "DASHBOARD";
+  const getPageTitle = () => {
+    const path = location.pathname;
+    if (path.includes("/admin/dashboard")) return t("admin_dashboard_title", "Tổng quan hệ thống");
+    if (path.includes("/admin/users")) return t("admin_users_title", "Quản lý Người dùng");
+    if (path.includes("/admin/job-posts")) return t("admin_job_posts_title", "Quản lý Tin tuyển dụng");
+    if (path.includes("/admin/job-hidden")) return t("admin_job_hidden_title", "Tin ẩn & Bị từ chối");
+    if (path.includes("/admin/job-approval")) return t("admin_job_approval_title", "Phê duyệt Bài đăng");
+    if (path.includes("/admin/skills")) return t("admin_skills_title", "Quản lý Kỹ năng IT");
+    if (path.includes("/admin/settings")) return t("admin_settings_title", "Cấu hình Hệ thống");
+    return t("admin_portal", "Quản trị Hệ thống");
   };
 
   return (
-    <>
-      <nav className="absolute top-0 left-0 w-full z-10 bg-transparent md:flex-row md:flex-nowrap md:justify-start flex items-center p-4">
-        <div className="w-full mx-auto items-center flex justify-between md:flex-nowrap flex-wrap md:px-10 px-4">
-          
-          <div className="w-full md:w-1/3">
-            <a
-              className="text-white text-sm uppercase hidden lg:inline-block font-semibold"
-              href="#pablo"
-              onClick={(e) => e.preventDefault()}
-            >
-              {getPageName()}
-            </a>
-            
-            <div className="hidden lg:flex text-white opacity-80 text-xs mt-1">
-                <span className="font-bold">ADMIN</span>
-                <span className="mx-2">/</span>
-                <span className="font-bold">{getPageName()}</span>
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-6 py-3.5 shadow-sm">
+      <div className="flex items-center justify-between">
+        
+        {/* Left: Breadcrumbs / Title */}
+        <div className="flex items-center gap-3">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-400">
+              <span>ADMIN</span>
+              <span>/</span>
+              <span className="text-emerald-600 font-bold uppercase">{location.pathname.split("/").pop()}</span>
             </div>
+            <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight leading-none mt-0.5">
+              {getPageTitle()}
+            </h1>
           </div>
-
-          <ul className="flex-col md:flex-row list-none items-center hidden md:flex gap-4">
-            
-            <li className="flex items-center text-white opacity-90 hover:opacity-100 transition-opacity cursor-pointer">
-               <LanguageSwitcher />
-            </li>
-
-            <li className="flex items-center">
-              <UserDropdown />
-            </li>
-          </ul>
         </div>
-      </nav>
-    </>
+
+        {/* Right: Controls */}
+        <div className="flex items-center gap-4">
+          <LanguageSwitcher />
+          <UserDropdown />
+        </div>
+
+      </div>
+    </header>
   );
 }

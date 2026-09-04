@@ -57,7 +57,7 @@ export default function CompanyCard({ company }) {
           {company.jobCount || 3} việc làm đang mở
         </span>
         <Link 
-          to={`/student/jobs?company=${encodeURIComponent(company.name || '')}`}
+          to={`/jobs?company=${encodeURIComponent(company.name || '')}`}
           className="text-xs font-semibold text-gray-700 hover:text-emerald-600 transition-colors flex items-center gap-1"
         >
           Xem việc làm <i className="fas fa-chevron-right text-[9px]"></i>

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import profileService from "services/profileService";
+import { getErrorMessage } from "utils/errorHandler";
 
 export default function EmployerOnboarding() {
   const { t } = useTranslation();
@@ -51,7 +52,7 @@ export default function EmployerOnboarding() {
       window.dispatchEvent(new Event("COMPANY_UPDATED"));
       navigate("/employer/dashboard");
     } catch (error) {
-      toast.error(error.response?.data?.message || t("join_error"));
+      toast.error(getErrorMessage(error, t, "join_error"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,7 @@ export default function EmployerOnboarding() {
       window.dispatchEvent(new Event("COMPANY_UPDATED"));
       navigate("/employer/dashboard");
     } catch (error) {
-      toast.error(error.response?.data?.message || t("create_error"));
+      toast.error(getErrorMessage(error, t, "create_error"));
     } finally {
       setLoading(false);
     }
