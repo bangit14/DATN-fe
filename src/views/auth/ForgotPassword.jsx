@@ -11,8 +11,8 @@ export default function ForgotPassword() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSent(true);
-    toast.success(t("reset_link_sent_toast", "Đã gửi hướng dẫn khôi phục mật khẩu tới email của bạn!"));
+    // ponytail: no reset-password endpoint exists yet; do not pretend an email was sent.
+    toast.info(t("reset_unavailable_toast", "Chức năng khôi phục mật khẩu chưa được kích hoạt. Vui lòng liên hệ quản trị viên để được hỗ trợ."));
   };
 
   return (
@@ -69,7 +69,7 @@ export default function ForgotPassword() {
 
             <button
               type="submit"
-              style={{ backgroundColor: '#00b14f', color: '#ffffff' }}
+              style={{ backgroundColor: '#00873d', color: '#ffffff' }}
               className="w-full hover:bg-emerald-700 active:bg-emerald-800 font-bold text-xs uppercase tracking-wider py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-2 cursor-pointer"
             >
               <span>{t("send_reset_link", "Gửi liên kết đặt lại mật khẩu")}</span>

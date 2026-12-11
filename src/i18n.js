@@ -10,16 +10,20 @@ i18n
     .init({
     // Các ngôn ngữ mà dự án hỗ trợ
     supportedLngs: ["en", "vi"],
+    nonExplicitSupportedLngs: true,
+    load: "languageOnly",
 
     // Ngôn ngữ mặc định nếu không phát hiện được ngôn ngữ của trình duyệt
     fallbackLng: "vi",
 
     // Cấu hình cho việc phát hiện ngôn ngữ
     detection: {
-        // Thứ tự ưu tiên phát hiện: tìm trong cookie trước, rồi đến thẻ html...
-        order: ["cookie", "htmlTag", "localStorage", "path", "subdomain"],
-        // Nơi lưu lựa chọn ngôn ngữ của người dùng (ở đây là cookie)
-        caches: ["cookie"],
+        // Thứ tự ưu tiên phát hiện
+        order: ["localStorage", "cookie", "navigator", "htmlTag"],
+        // Nơi lưu lựa chọn ngôn ngữ của người dùng
+        caches: ["localStorage", "cookie"],
+        lookupLocalStorage: "i18nextLng",
+        lookupCookie: "i18next",
     },
 
     // Cấu hình cho backend (nơi lấy file translation)

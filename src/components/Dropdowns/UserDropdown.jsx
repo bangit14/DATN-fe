@@ -26,7 +26,7 @@ const UserDropdown = () => {
     return null;
   }
 
-  const displayName = user.fullName || user.name || user.email?.split("@")[0] || "Người dùng";
+  const displayName = user.fullName || user.name || user.email?.split("@")[0] || t("user_default", "Người dùng");
   const userInitial = displayName.charAt(0).toUpperCase();
   const userEmail = user.email || "";
   const role = user.role?.toUpperCase() || "CANDIDATE";
@@ -38,7 +38,7 @@ const UserDropdown = () => {
     roleLabel = t("employer", "Nhà tuyển dụng");
     profileLink = "/employer/dashboard";
   } else if (role === "SUPER_ADMIN" || role === "ADMIN" || role === "SYSTEM_ADMIN") {
-    roleLabel = "Quản trị viên";
+    roleLabel = t("admin", "Quản trị viên");
     profileLink = "/admin/dashboard";
   }
 

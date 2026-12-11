@@ -3,8 +3,15 @@ import i18n from "i18next";
 
 const API_BASE_URL = (import.meta.env && import.meta.env.VITE_API_BASE_URL) || "http://localhost:8080/api";
 
+// Access token lives in memory only (never localStorage), so injected scripts cannot read it
+// from storage; the refresh token is an HttpOnly cookie the browser sends by itself.
+let accessToken = null;
+export const setAccessToken = (token) => { accessToken = token || null; };
+export const getAccessToken = () => accessToken;
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -13,7 +20,7 @@ const apiClient = axios.create({
 // Gắn token & ngôn ngữ vào header
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("accessToken");
+    const token = accessToken;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -23,6 +30,19 @@ apiClient.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+let refreshPromise = null;
+
+/** One shared refresh call (refresh tokens rotate, so parallel calls would invalidate each other). */
+export const refreshAccessToken = async () => {
+  refreshPromise = refreshPromise || axios
+    .post(`${API_BASE_URL}/auth/refresh`, null, { withCredentials: true })
+    .finally(() => { refreshPromise = null; });
+  const res = await refreshPromise;
+  const token = res.data.data.accessToken;
+  setAccessToken(token);
+  return token;
+};
 
 // Xử lý response (Refresh token & Lỗi 403)
 apiClient.interceptors.response.use(
@@ -39,26 +59,12 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem("refreshToken");
-        if (!refreshToken) throw new Error("No refresh token");
-
-        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const newAccessToken = res.data.data.accessToken;
-        const newRefreshToken = res.data.data.refreshToken;
-
-        localStorage.setItem("accessToken", newAccessToken);
-        if (newRefreshToken) {
-          localStorage.setItem("refreshToken", newRefreshToken);
-        }
+        const newAccessToken = await refreshAccessToken();
 
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
+        setAccessToken(null);
         localStorage.removeItem("user");
         window.location.href = "/auth/login";
         return Promise.reject(refreshError);
@@ -69,8 +75,7 @@ apiClient.interceptors.response.use(
         const errorCode = error.response?.data?.code;
         
         if (errorCode === "AUTH_004") {
-            localStorage.removeItem("accessToken");
-            localStorage.removeItem("refreshToken");
+            setAccessToken(null);
             localStorage.removeItem("user");
             window.location.href = "/auth/login";
         }

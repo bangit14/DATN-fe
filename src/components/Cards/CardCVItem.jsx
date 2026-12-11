@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { safeUrl } from "utils/safeUrl";
 
 export default function CardCVItem({ cv, onSetDefault, onUpdateName }) {
   const { t } = useTranslation();
@@ -73,7 +74,7 @@ export default function CardCVItem({ cv, onSetDefault, onUpdateName }) {
       <td className="px-6 py-4 text-center border-b border-blueGray-100">
         <div className="flex justify-center items-center gap-4">
           <a
-            href={cv.cvUrl}
+            href={safeUrl(cv.cvUrl)}
             target="_blank"
             rel="noreferrer"
             className="text-lightBlue-500 hover:text-lightBlue-700"

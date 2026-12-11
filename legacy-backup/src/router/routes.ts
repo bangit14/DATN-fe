@@ -1,0 +1,16 @@
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/auth/login',
+  REGISTER: '/auth/register',
+  JOBS: '/jobs',
+  COMPANIES: '/companies',
+  CREATE_CV: '/create-cv',
+  CV_TEMPLATES: '/cv-templates',
+  INTERVIEW_PRACTICE: '/interview-practice',
+  JOBS_SAVED: '/jobs/saved',
+  JOBS_APPLIED: '/jobs/applied',
+  JOB_DETAIL: (id: string) => `/jobs/${id}`,
+  PROFILE: '/profile',
+  ROOT: '/',
+  HR_APPROVAL: '/hr/approval',
+};

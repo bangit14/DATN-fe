@@ -1,50 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import ChatWidget from "components/Chat/ChatWidget";
+import React from "react";
+import { Outlet } from "react-router-dom";
 import AdminNavbar from "components/Navbars/AdminNavbar";
 import EmployerSidebar from "components/Sidebar/EmployerSidebar";
 import MainFooter from "components/Footers/MainFooter";
-import profileService from "services/profileService";
 
 export default function EmployerLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [checking, setChecking] = useState(true);
-
-  useEffect(() => {
-    const checkCompanyStatus = async () => {
-      try {
-        const data = await profileService.getMyEmployerProfile();
-        const hasCompany = data && data.company && data.company.id;
-        const isOnboardingPage = location.pathname === "/employer/onboarding";
-
-        if (!hasCompany) {
-          if (!isOnboardingPage) {
-            navigate("/employer/onboarding");
-          }
-        } else {
-          if (isOnboardingPage) {
-            navigate("/employer/dashboard");
-          }
-        }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setChecking(false);
-      }
-    };
-
-    checkCompanyStatus();
-  }, [navigate, location.pathname]);
-
-  if (checking) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-blueGray-100">
-        <i className="fas fa-circle-notch fa-spin text-4xl text-blueGray-400"></i>
-      </div>
-    );
-  }
-
   return (
     <>
       <EmployerSidebar />
@@ -57,7 +17,6 @@ export default function EmployerLayout() {
           <MainFooter />
         </div>
       </div>
-      <ChatWidget />
     </>
   );
 }

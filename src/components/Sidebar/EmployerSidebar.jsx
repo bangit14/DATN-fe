@@ -142,7 +142,7 @@ export default function EmployerSidebar() {
               )}
 
               <ul className={`md:flex-col md:min-w-full flex flex-col list-none transition-all duration-300 ${lockedClass}`}>
-                {/* Menu: Dashboard */}
+                {/* Menu 0: Dashboard */}
                 <li className="items-center">
                   <Link
                     className={
@@ -150,22 +150,43 @@ export default function EmployerSidebar() {
                       isActive("/employer/dashboard")
                     }
                     to="/employer/dashboard"
-                    // Chặn click bằng JS
                     onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
                   >
                     <i
                       className={
                         "fas fa-tv mr-2 text-sm " +
                         (location.pathname === "/employer/dashboard"
-                          ? "opacity-75"
-                          : "text-blueGray-300")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    {t("dashboard")}
+                    {t("dashboard", "Tổng quan")}
                   </Link>
                 </li>
 
-                {/* Menu: Đăng tin mới */}
+                {/* Module 1: Hồ sơ công ty & Phân quyền */}
+                <li className="items-center">
+                  <Link
+                    className={
+                      "text-xs uppercase py-3 font-bold block " +
+                      (isActive("/employer/company-settings") || isActive("/employer/profile"))
+                    }
+                    to="/employer/company-settings"
+                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
+                  >
+                    <i
+                      className={
+                        "fas fa-building mr-2 text-sm " +
+                        (location.pathname.startsWith("/employer/company-settings") || location.pathname.startsWith("/employer/profile")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
+                      }
+                    ></i>{" "}
+                    Hồ sơ & Phân quyền HR
+                  </Link>
+                </li>
+
+                {/* Module 2: Đăng tin mới */}
                 <li className="items-center">
                   <Link
                     className={
@@ -179,15 +200,15 @@ export default function EmployerSidebar() {
                       className={
                         "fas fa-plus-circle mr-2 text-sm " +
                         (location.pathname.startsWith("/employer/create-job")
-                          ? "opacity-75"
-                          : "text-blueGray-300")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    {t("post_new_job")}
+                    {t("post_new_job", "Đăng tin tuyển dụng")}
                   </Link>
                 </li>
 
-                {/* Menu: Quản lý tin */}
+                {/* Module 2: Quản lý tin đăng */}
                 <li className="items-center">
                   <Link
                     className={
@@ -201,32 +222,78 @@ export default function EmployerSidebar() {
                       className={
                         "fas fa-list-alt mr-2 text-sm " +
                         (location.pathname.startsWith("/employer/my-jobs")
-                          ? "opacity-75"
-                          : "text-blueGray-300")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    {t("manage_my_jobs")}
+                    {t("manage_my_jobs", "Quản lý tin đăng")}
                   </Link>
                 </li>
-                
+
+                {/* Module 3: Quản lý ứng viên (Kanban ATS) */}
                 <li className="items-center">
                   <Link
                     className={
                       "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/profile")
+                      (isActive("/employer/candidates") || isActive("/employer/posts"))
                     }
-                    to="/employer/profile"
+                    to="/employer/candidates"
                     onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
                   >
                     <i
                       className={
-                        "fas fa-user-cog mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/profile")
-                          ? "opacity-75"
-                          : "text-blueGray-300")
+                        "fas fa-users mr-2 text-sm " +
+                        (location.pathname.startsWith("/employer/candidates") || location.pathname.startsWith("/employer/posts")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    {t("profile_settings", "Thiết lập hồ sơ")}
+                    Hồ sơ ứng viên (ATS)
+                  </Link>
+                </li>
+
+                {/* Module 3: Tìm kiếm ứng viên chủ động & Talent Pool */}
+                <li className="items-center">
+                  <Link
+                    className={
+                      "text-xs uppercase py-3 font-bold block " +
+                      isActive("/employer/talent-pool")
+                    }
+                    to="/employer/talent-pool"
+                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
+                  >
+                    <i
+                      className={
+                        "fas fa-star mr-2 text-sm " +
+                        (location.pathname.startsWith("/employer/talent-pool")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
+                      }
+                    ></i>{" "}
+                    Kho tài năng & Sourcing
+                  </Link>
+                </li>
+
+
+                {/* Module 4: Báo cáo & Phân tích */}
+                <li className="items-center">
+                  <Link
+                    className={
+                      "text-xs uppercase py-3 font-bold block " +
+                      isActive("/employer/analytics")
+                    }
+                    to="/employer/analytics"
+                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
+                  >
+                    <i
+                      className={
+                        "fas fa-chart-line mr-2 text-sm " +
+                        (location.pathname.startsWith("/employer/analytics")
+                          ? "opacity-75 text-emerald-500"
+                          : "text-blueGray-400")
+                      }
+                    ></i>{" "}
+                    Báo cáo & Phân tích
                   </Link>
                 </li>
               </ul>

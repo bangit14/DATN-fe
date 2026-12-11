@@ -177,7 +177,7 @@ export default function AppliedJobs() {
                               {app.jobTitle || "Vị trí tuyển dụng"}
                             </Link>
                             <p className="text-xs font-semibold text-gray-500 mt-0.5">
-                              {app.companyName || "Doanh nghiệp IT"}
+                              {app.companyName || "Doanh nghiệp"}
                             </p>
                             <div className="flex items-center gap-3 text-xs text-gray-400 mt-2">
                               <span><i className="far fa-calendar-alt mr-1"></i> Ứng tuyển: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString("vi-VN") : "N/A"}</span>
@@ -205,8 +205,8 @@ export default function AppliedJobs() {
                   <EmptyState
                     icon="fas fa-paper-plane"
                     title="Bạn chưa ứng tuyển vị trí nào"
-                    description="Khám phá ngay hàng trăm cơ hội việc làm IT hấp dẫn đang mở tuyển."
-                    actionText="Khám phá việc làm IT"
+                    description="Khám phá ngay hàng trăm cơ hội việc làm hấp dẫn đang mở tuyển."
+                    actionText="Khám phá việc làm"
                     actionLink="/candidate/jobs"
                   />
                 )

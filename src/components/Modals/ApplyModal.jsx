@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import cvService from "services/cvService";
 import applyingService from "services/applyingService";
+import { getErrorMessage } from "utils/errorHandler";
 
 export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
   const { t } = useTranslation(); // 2. Khởi tạo t
@@ -82,12 +83,7 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
       }, 2000);
 
     } catch (err) {
-      const msg = err.response?.data?.message || t('error');
-      if (msg.includes("already applied")) {
-        setErrorMessage(t('already_applied_error'));
-      } else {
-        setErrorMessage(msg);
-      }
+      setErrorMessage(getErrorMessage(err, t, 'error'));
     } finally {
       setLoading(false);
     }

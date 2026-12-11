@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import apiClient from "../../services/apiClient";
+import jobService from "../../services/jobService";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslation } from "react-i18next";
+import { safeUrl } from "utils/safeUrl";
 
 export default function UserTables() {
   const { t } = useTranslation();
@@ -22,6 +24,25 @@ export default function UserTables() {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [detailUser, setDetailUser] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [showCreateEmployer, setShowCreateEmployer] = useState(false);
+  const [creatingEmployer, setCreatingEmployer] = useState(false);
+  const [industries, setIndustries] = useState([]);
+  const [companyLogoFile, setCompanyLogoFile] = useState(null);
+  const [companyLogoPreview, setCompanyLogoPreview] = useState("");
+  const [employerForm, setEmployerForm] = useState({
+    email: "",
+    password: "",
+    fullName: "",
+    phone: "",
+    companyName: "",
+    companyTaxCode: "",
+    companyIndustry: "",
+    companyDescription: "",
+    companyLogoUrl: "",
+    companyWebsiteUrl: "",
+    companyAddress: "",
+    companySize: ""
+  });
 
   const fetchUsers = async (page = 0) => {
     setLoading(true);
@@ -55,6 +76,21 @@ export default function UserTables() {
     fetchUsers(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleFilter, statusFilter]);
+
+  useEffect(() => {
+    const loadIndustries = async () => {
+      try {
+        const result = await jobService.getIndustries();
+        const items = Array.isArray(result) ? result : result?.list || result?.items || [];
+        setIndustries(items);
+      } catch (error) {
+        console.error("Không thể tải danh sách lĩnh vực:", error);
+        toast.error("Không thể tải danh sách lĩnh vực công ty.");
+      }
+    };
+
+    loadIndustries();
+  }, []);
 
   // Mở modal xác nhận khóa/mở khóa
   const handleRequestToggle = (user) => {
@@ -114,6 +150,37 @@ export default function UserTables() {
     }
   };
 
+  const handleCreateEmployer = async (event) => {
+    event.preventDefault();
+    setCreatingEmployer(true);
+    try {
+      let logoUrl = employerForm.companyLogoUrl;
+      if (companyLogoFile) {
+        const uploadData = new FormData();
+        uploadData.append("file", companyLogoFile);
+        const uploadResponse = await apiClient.post("/profile/internal/companies/logo-upload", uploadData, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+        logoUrl = uploadResponse.data?.data || "";
+      }
+
+      await apiClient.post("/auth/v1/admin/users/employers", {
+        ...employerForm,
+        companyLogoUrl: logoUrl
+      });
+      toast.success("Đã tạo tài khoản nhà tuyển dụng và hồ sơ employer.");
+      setShowCreateEmployer(false);
+      setEmployerForm({ email: "", password: "", fullName: "", phone: "", companyName: "", companyTaxCode: "", companyIndustry: "", companyDescription: "", companyLogoUrl: "", companyWebsiteUrl: "", companyAddress: "", companySize: "" });
+      setCompanyLogoFile(null);
+      setCompanyLogoPreview("");
+      fetchUsers(pagination.page);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Không thể tạo tài khoản nhà tuyển dụng.");
+    } finally {
+      setCreatingEmployer(false);
+    }
+  };
+
   const getRoleBadge = (role) => {
     const r = role?.toUpperCase();
     if (r === "EMPLOYER") {
@@ -164,6 +231,115 @@ export default function UserTables() {
     <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-200/80 overflow-hidden">
       
       <ToastContainer position="top-right" autoClose={3000} />
+
+      {showCreateEmployer && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+          <div className="my-4 max-h-[calc(100vh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div>
+                <h3 className="text-base font-extrabold text-gray-900">Tạo tài khoản nhà tuyển dụng</h3>
+                <p className="mt-1 text-xs text-gray-500">Chỉ admin hệ thống được tạo tài khoản employer.</p>
+              </div>
+              <button type="button" onClick={() => setShowCreateEmployer(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 hover:bg-gray-100">&times;</button>
+            </div>
+            <form onSubmit={handleCreateEmployer} className="grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-gray-700">Họ và tên người đại diện *</label>
+                <input required value={employerForm.fullName} onChange={(e) => setEmployerForm({ ...employerForm, fullName: e.target.value })} placeholder="Ví dụ: Nguyễn Văn A" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-gray-700">Email đăng nhập *</label>
+                  <input type="email" required value={employerForm.email} onChange={(e) => setEmployerForm({ ...employerForm, email: e.target.value })} placeholder="hr@company.com" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-gray-700">Mật khẩu tạm thời *</label>
+                  <input type="password" required minLength={8} value={employerForm.password} onChange={(e) => setEmployerForm({ ...employerForm, password: e.target.value })} placeholder="Tối thiểu 8 ký tự" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-gray-700">Số điện thoại</label>
+                <input value={employerForm.phone} onChange={(e) => setEmployerForm({ ...employerForm, phone: e.target.value })} placeholder="Nhập số điện thoại" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+              </div>
+              </div>
+              <div className="border-t border-gray-100 pt-4 md:col-span-2">
+                <h4 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
+                  <i className="fas fa-building text-emerald-600" /> Thông tin công ty
+                </h4>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Tên công ty *</label>
+                    <input required value={employerForm.companyName} onChange={(e) => setEmployerForm({ ...employerForm, companyName: e.target.value })} placeholder="Ví dụ: Công ty TNHH Công nghệ ViecHub" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Mã số thuế</label>
+                    <input value={employerForm.companyTaxCode} onChange={(e) => setEmployerForm({ ...employerForm, companyTaxCode: e.target.value })} placeholder="Nhập mã số thuế công ty" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-gray-700">Lĩnh vực</label>
+                    <select required value={employerForm.companyIndustry} onChange={(e) => setEmployerForm({ ...employerForm, companyIndustry: e.target.value })} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white">
+                      <option value="">Chọn lĩnh vực</option>
+                      {industries.map((industry) => (
+                        <option key={industry.id || industry.slug || industry.name} value={industry.name}>{industry.name}</option>
+                      ))}
+                    </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold text-gray-700">Quy mô công ty</label>
+                      <select value={employerForm.companySize} onChange={(e) => setEmployerForm({ ...employerForm, companySize: e.target.value })} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white">
+                        <option value="">Chọn quy mô</option>
+                        <option value="1-10 nhân sự">1-10 nhân sự</option>
+                        <option value="11-50 nhân sự">11-50 nhân sự</option>
+                        <option value="51-200 nhân sự">51-200 nhân sự</option>
+                        <option value="201-500 nhân sự">201-500 nhân sự</option>
+                        <option value="500+ nhân sự">500+ nhân sự</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Logo công ty</label>
+                    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 transition hover:border-emerald-500 hover:bg-emerald-50">
+                      <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white text-emerald-600 shadow-sm">
+                        {companyLogoPreview ? <img src={companyLogoPreview} alt="Logo preview" className="h-full w-full object-contain" /> : <i className="fas fa-cloud-arrow-up" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-bold text-gray-700">{companyLogoFile?.name || "Chọn ảnh logo công ty"}</span>
+                        <span className="block text-[11px] text-gray-500">PNG, JPG hoặc WEBP</span>
+                      </span>
+                      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setCompanyLogoFile(file);
+                        setCompanyLogoPreview(URL.createObjectURL(file));
+                      }} />
+                    </label>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Website</label>
+                    <input type="url" value={employerForm.companyWebsiteUrl} onChange={(e) => setEmployerForm({ ...employerForm, companyWebsiteUrl: e.target.value })} placeholder="https://congty.vn" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Địa chỉ trụ sở</label>
+                    <input value={employerForm.companyAddress} onChange={(e) => setEmployerForm({ ...employerForm, companyAddress: e.target.value })} placeholder="Địa chỉ công ty" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">Giới thiệu công ty</label>
+                    <textarea rows={3} value={employerForm.companyDescription} onChange={(e) => setEmployerForm({ ...employerForm, companyDescription: e.target.value })} placeholder="Mô tả ngắn về công ty, sản phẩm hoặc môi trường làm việc" className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 md:col-span-2">
+                <button type="button" onClick={() => setShowCreateEmployer(false)} className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200">Hủy</button>
+                <button type="submit" disabled={creatingEmployer} className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
+                  {creatingEmployer ? "Đang tạo..." : "Tạo tài khoản"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* --- CONFIRMATION MODAL --- */}
       {showModal && selectedUser && (
@@ -374,7 +550,7 @@ export default function UserTables() {
                                   <span className="font-medium text-gray-700 truncate max-w-xs block">{detailUser.candidateProfile.cvUrl}</span>
                                 </div>
                                 <a 
-                                  href={detailUser.candidateProfile.cvUrl} 
+                                  href={safeUrl(detailUser.candidateProfile.cvUrl)} 
                                   target="_blank" 
                                   rel="noopener noreferrer"
                                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
@@ -486,7 +662,7 @@ export default function UserTables() {
 
                 {/* Modal Footer */}
                 <div className="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50/50 flex-shrink-0">
-                  {detailUser && detailUser.role !== "SUPER_ADMIN" ? (
+                  {detailUser && detailUser.role !== "ADMIN" ? (
                     <button
                       type="button"
                       onClick={() => {
@@ -529,6 +705,14 @@ export default function UserTables() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowCreateEmployer(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+            >
+              <i className="fas fa-user-plus" />
+              Tạo nhà tuyển dụng
+            </button>
             {/* Role Filter */}
             <select 
               className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
@@ -538,7 +722,7 @@ export default function UserTables() {
               <option value="">{t('all_roles', 'Tất cả vai trò')}</option>
               <option value="CANDIDATE">{t('candidate', 'Ứng viên')}</option>
               <option value="EMPLOYER">{t('employer', 'Nhà tuyển dụng')}</option>
-              <option value="SUPER_ADMIN">{t('super_admin', 'Super Admin')}</option>
+              <option value="ADMIN">{t('admin', 'Quản trị viên')}</option>
             </select>
             
             {/* Status Filter */}

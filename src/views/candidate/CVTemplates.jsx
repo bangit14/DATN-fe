@@ -48,7 +48,7 @@ const STUDIO_TEMPLATES = [
 
 export default function CVTemplates() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const navigate = useNavigate();
   const [activeTemplateId, setActiveTemplateId] = useState("formal");
   const [cvData, setCvData] = useState(SAMPLE_CV_DATA);
@@ -84,7 +84,7 @@ export default function CVTemplates() {
             experiences: Array.isArray(experiences) && experiences.length > 0
               ? experiences.map((exp, idx) => ({
                   id: exp.id || idx + 1,
-                  role: exp.position || exp.role || "Developer",
+                  role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
                   duration: `${exp.startDate || ""} - ${exp.isCurrent ? "Hiện tại" : (exp.endDate || "")}`,
                   desc: exp.description || "",
@@ -115,6 +115,10 @@ export default function CVTemplates() {
   const ActiveComponent = activeTemplate.component;
 
   const handleDownloadPDF = () => {
+    if (!isLoggedIn) {
+      navigate(`/auth/login?redirect=${encodeURIComponent("/cv-templates/studio")}`);
+      return;
+    }
     toast.info(t("prepare_pdf_info", "Đang kết xuất PDF chuẩn A4 chất lượng cao..."));
     setTimeout(() => {
       window.print();
@@ -122,6 +126,10 @@ export default function CVTemplates() {
   };
 
   const handleUseTemplate = () => {
+    if (!isLoggedIn) {
+      navigate(`/auth/login?redirect=${encodeURIComponent(`/candidate/cv-builder?template=${activeTemplateId}`)}`);
+      return;
+    }
     navigate(`/candidate/cv-builder?template=${activeTemplateId}`);
   };
 
@@ -130,23 +138,23 @@ export default function CVTemplates() {
       <ToastContainer position="top-right" autoClose={2000} theme="dark" />
 
       {/* 1. TOP STUDIO BAR */}
-      <header className="h-14 bg-[#2e0b12] border-b border-[#47121c] px-4 sm:px-6 flex items-center justify-between z-30 shadow-md flex-shrink-0">
+      <header className="h-14 bg-[#071b12] border-b border-[#0d4a2b] px-4 sm:px-6 flex items-center justify-between z-30 shadow-md flex-shrink-0">
         
         {/* Left: Back Link & Breadcrumb */}
         <div className="flex items-center gap-3">
           <Link
-            to="/profile"
+            to="/cv-templates"
             className="text-gray-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="fas fa-chevron-left text-[10px]"></i>
-            <span>{t("back_to_profile", "Trở lại cập nhật hồ sơ")}</span>
+            <span>{t("back_to_cv_landing", "Quay lại trang tạo CV")}</span>
           </Link>
 
           <span className="text-gray-600">|</span>
 
           <div className="flex items-center gap-2">
-            <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
-              IT Job
+            <span className="bg-emerald-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+              ViecHub
             </span>
             <h1 className="text-xs sm:text-sm font-bold text-white tracking-tight">
               {t("cv_templates_title", "Mẫu CV")}
@@ -183,7 +191,7 @@ export default function CVTemplates() {
         <aside className="w-72 sm:w-80 lg:w-96 bg-[#27272a] border-r border-[#3f3f46] flex flex-col flex-shrink-0 z-20">
           <div className="p-4 border-b border-[#3f3f46] flex items-center justify-between">
             <h2 className="text-xs font-black uppercase tracking-wider text-gray-300 flex items-center gap-2">
-              <i className="fas fa-th-large text-red-500"></i>
+              <i className="fas fa-th-large text-emerald-400"></i>
               <span>{t("cv_templates_count", "Danh sách Mẫu CV ({{count}})", { count: STUDIO_TEMPLATES.length })}</span>
             </h2>
             <span className="text-[10px] text-gray-400 bg-[#3f3f46] px-2 py-0.5 rounded-full font-bold">
@@ -204,13 +212,13 @@ export default function CVTemplates() {
                   }}
                   className={`group relative bg-[#18181b] rounded-xl border-2 transition-all duration-200 cursor-pointer overflow-hidden p-3 ${
                     isSelected
-                      ? "border-red-500 shadow-lg shadow-red-500/10 ring-2 ring-red-500/20"
+                      ? "border-emerald-500 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-500/20"
                       : "border-[#3f3f46] hover:border-gray-400"
                   }`}
                 >
                   {/* Selected Indicator Badge */}
                   {isSelected && (
-                    <span className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm z-10">
+                    <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm z-10">
                       <i className="fas fa-check text-[9px]"></i> Đang xem
                     </span>
                   )}
@@ -337,7 +345,7 @@ export default function CVTemplates() {
             <button
               type="button"
               onClick={handleDownloadPDF}
-              className="bg-red-600 hover:bg-red-700 text-white w-9 h-9 rounded-xl transition-all flex items-center justify-center shadow cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white w-9 h-9 rounded-xl transition-all flex items-center justify-center shadow cursor-pointer"
               title={t("download_pdf_btn", "Tải / In file PDF chuẩn A4")}
             >
               <i className="fas fa-download text-xs"></i>
@@ -346,7 +354,7 @@ export default function CVTemplates() {
             <button
               type="button"
               onClick={handleUseTemplate}
-              className="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-extrabold text-xs px-5 py-2 rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-extrabold text-xs px-5 py-2 rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
             >
               <i className="fas fa-pen-nib text-xs"></i>
               <span>{t("use_this_template_btn", "Dùng mẫu CV này")}</span>
@@ -364,7 +372,7 @@ export default function CVTemplates() {
             <div className="space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-gray-800">
                 <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                  <i className="fas fa-sliders-h text-red-500"></i>
+                  <i className="fas fa-sliders-h text-emerald-400"></i>
                   <span>{t("quick_customize_title", "Tuỳ chỉnh nhanh Mẫu CV")}</span>
                 </h3>
                 <button 
@@ -401,7 +409,7 @@ export default function CVTemplates() {
                     type="text"
                     value={cvData.fullName}
                     onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -411,7 +419,7 @@ export default function CVTemplates() {
                     type="text"
                     value={cvData.title}
                     onChange={(e) => setCvData({ ...cvData, title: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -421,7 +429,7 @@ export default function CVTemplates() {
                     type="text"
                     value={cvData.phone}
                     onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -431,7 +439,7 @@ export default function CVTemplates() {
                     type="text"
                     value={cvData.email}
                     onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -441,7 +449,7 @@ export default function CVTemplates() {
                     type="text"
                     value={cvData.address}
                     onChange={(e) => setCvData({ ...cvData, address: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -451,7 +459,7 @@ export default function CVTemplates() {
                     rows="4"
                     value={cvData.summary}
                     onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-red-500"
+                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -461,7 +469,7 @@ export default function CVTemplates() {
               <button
                 type="button"
                 onClick={() => setShowCustomizeDrawer(false)}
-                className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer"
               >
                 Hoàn tất
               </button>

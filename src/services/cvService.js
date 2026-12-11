@@ -3,6 +3,24 @@ import apiClient, { unwrap } from "./apiClient";
 const CV_API_URL = "/cv/v1"; 
 
 const cvService = {
+  // 0. CV Builder: persist editable JSON instead of an uploaded document.
+  createOnlineCv: async (payload) => {
+    const response = await apiClient.post(`${CV_API_URL}/online`, payload);
+    return unwrap(response);
+  },
+
+  updateOnlineCv: async (cvId, payload) => {
+    const response = await apiClient.put(`${CV_API_URL}/${cvId}/online`, payload);
+    return unwrap(response);
+  },
+
+  exportOnlineCvPdf: async (cvId, htmlContent) => {
+    const response = await apiClient.post(`${CV_API_URL}/${cvId}/online/export-pdf`, {
+      htmlContent,
+    });
+    return unwrap(response);
+  },
+
   // 1. Upload CV
   uploadCV: async (file) => {
     const formData = new FormData();
@@ -78,6 +96,18 @@ const cvService = {
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  // 9. Dynamic XML Filter cho Employer tìm kiếm CV ứng viên chủ động (XML-based)
+  filterEmployerCvs: async (filterPageRequest) => {
+    const response = await apiClient.post(`${CV_API_URL}/employer/filter`, filterPageRequest);
+    return unwrap(response);
+  },
+
+  // 10. Tìm kiếm nhanh ứng viên (Query-based dynamic filter)
+  searchEmployerCvs: async (params = {}) => {
+    const response = await apiClient.get(`${CV_API_URL}/employer/search`, { params });
+    return unwrap(response);
   }
 };
 

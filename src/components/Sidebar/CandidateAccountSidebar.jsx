@@ -1,13 +1,41 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "context/AuthContext";
+import profileService from "services/profileService";
 
 export default function CandidateAccountSidebar() {
   const { t } = useTranslation();
   const location = useLocation();
   const { user } = useAuth();
   const [allowSearch, setAllowSearch] = useState(true);
+  const [candidateData, setCandidateData] = useState(null);
+
+  useEffect(() => {
+    profileService.getCandidateProfile()
+      .then((data) => {
+        if (data) {
+          setCandidateData(data);
+          const isPublic = data.publicProfile ?? data.openToWork ?? true;
+          setAllowSearch(isPublic);
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not fetch candidate data for sidebar:", err);
+      });
+  }, [user]);
+
+  const handleToggleAllowSearch = async () => {
+    const nextState = !allowSearch;
+    setAllowSearch(nextState);
+    try {
+      await profileService.updateVisibility(nextState);
+    } catch (err) {
+      console.warn("Failed to update visibility:", err);
+    }
+  };
+
+  const displayName = candidateData?.fullName || user?.fullName || user?.name || user?.email?.split("@")[0] || t("user_default", "Ứng viên");
 
   const menuItems = [
     {
@@ -22,7 +50,7 @@ export default function CandidateAccountSidebar() {
       icon: "fas fa-file-pdf",
     },
     {
-      name: t("it_job_profile_tab", "Hồ sơ IT Job"),
+      name: t("it_job_profile_tab", "Hồ sơ ViecHub"),
       path: "/profile",
       aliasPaths: ["/candidate/profile"],
       icon: "fas fa-user",
@@ -71,7 +99,7 @@ export default function CandidateAccountSidebar() {
             {t("hello_greeting", "Xin chào")}
           </span>
           <h2 className="text-sm font-black text-gray-900 truncate">
-            {user?.fullName || user?.name || "Nguyễn Duy Đăng Bảng"}
+            {displayName}
           </h2>
         </div>
 
@@ -80,7 +108,7 @@ export default function CandidateAccountSidebar() {
           <span className="text-[11px] font-semibold text-gray-700">{t("allow_cv_search", "Cho phép tìm kiếm CV")}</span>
           <button
             type="button"
-            onClick={() => setAllowSearch(!allowSearch)}
+            onClick={handleToggleAllowSearch}
             className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
               allowSearch ? "bg-blue-600 text-white shadow-xs" : "bg-gray-200 text-gray-600"
             }`}

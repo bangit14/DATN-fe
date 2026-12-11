@@ -1,5 +1,6 @@
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
+import { safeUrl } from "utils/safeUrl";
 
 export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "#111827" }) {
   const cv = { ...SAMPLE_CV_DATA, ...data };
@@ -203,7 +204,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
               </div>
               {proj.link && (
                 <a 
-                  href={proj.link} 
+                  href={safeUrl(proj.link)} 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   className="underline text-gray-800 text-[10.5px] block mt-0.5 hover:text-emerald-700"

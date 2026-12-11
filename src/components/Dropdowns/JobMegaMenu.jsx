@@ -1,65 +1,41 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ALL_SPECIALTIES_DATA, ALL_LEVELS_DATA, ALL_INDUSTRIES_DATA, ALL_LOCATIONS_DATA } from "constants/jobDirectoryData";
 
-const MENU_CATEGORIES = [
-  { id: "skills", label: "Việc làm IT theo kỹ năng" },
-  { id: "specialties", label: "Việc làm IT theo chuyên môn" },
-  { id: "levels", label: "Việc làm IT theo cấp bậc / vị trí" },
-  { id: "industries", label: "Việc làm IT theo lĩnh vực" },
-  { id: "locations", label: "Việc làm IT theo thành phố" },
-  { id: "companies", label: "Việc làm IT theo công ty" },
+const getMenuCategories = (t) => [
+  { id: "skills", label: t("mega_menu_skills", "Việc làm theo kỹ năng") },
+  { id: "specialties", label: t("mega_menu_specialties", "Việc làm theo chuyên môn") },
+  { id: "levels", label: t("mega_menu_levels", "Việc làm theo cấp bậc / vị trí") },
+  { id: "industries", label: t("mega_menu_industries", "Việc làm theo ngành nghề") },
+  { id: "locations", label: t("mega_menu_locations", "Việc làm theo thành phố") },
+  { id: "companies", label: t("mega_menu_companies", "Việc làm theo công ty") },
 ];
 
-const MENU_DATA = {
-  skills: [
-    "Java", "MySQL", "Database", "UI-UX",
-    "PHP", "Tester", ".NET", "Project Manager",
-    "JavaScript", "English", "Business Analyst", "OOP",
-    "HTML5", "Ruby", "Linux", "Oracle",
-    "Manager", "Python", "Team Leader", "MVC",
-    "SQL", "Mobile Apps", "NodeJS", "ReactJS",
-    "Android", "Ruby on Rails", "System Engineer", "Embedded",
-    "iOS", "QA QC", "Designer", "J2EE",
-    "Spring Boot", "VueJS", "Docker", "AWS",
-    "Flutter", "Golang", "Kotlin", "TypeScript"
-  ],
-  specialties: [
-    "Frontend Developer", "Backend Developer", "Fullstack Developer", "Mobile Developer",
-    "DevOps Engineer", "QA / QC Tester", "Data Engineer", "Data Analyst",
-    "AI / Machine Learning", "System Administrator", "Solution Architect", "UI / UX Designer",
-    "Embedded Software", "Security Engineer", "Product Owner", "Scrum Master",
-    "Game Developer", "Blockchain Engineer", "Cloud Architect", "Technical Lead"
-  ],
-  levels: [
-    "Thực tập sinh (Intern)", "Mới tốt nghiệp (Fresher)", "Junior Developer", "Middle Developer",
-    "Senior Developer", "Trưởng nhóm (Tech Lead)", "Quản lý dự án (PM)", "Trưởng phòng IT",
-    "Giám đốc công nghệ (CTO)", "Kiến trúc sư hệ thống", "Chuyên viên tư vấn", "Giám đốc kỹ thuật"
-  ],
-  industries: [
-    "Sản phẩm phần mềm (Product)", "Gia công phần mềm (Outsourcing)", "Ngân hàng / Tài chính / Fintech", "Thương mại điện tử (E-commerce)",
-    "Trò chơi điện tử (Gaming)", "Viễn thông (Telecom)", "Giáo dục trực tuyến (Edtech)", "Y tế (Healthtech)",
-    "Bất động sản (Proptech)", "Logistics & Vận tải", "Bảo hiểm (Insurtech)", "Trí tuệ nhân tạo (AI & Big Data)"
-  ],
-  locations: [
-    "Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Cần Thơ",
-    "Hải Phòng", "Bình Dương", "Đồng Nai", "Huế",
-    "Remote (Làm từ xa)", "Hybrid (Linh hoạt)", "Onsite", "Toàn quốc"
-  ],
-  companies: [
-    "Top 100 công ty IT hàng đầu", "Công ty Product công nghệ", "Doanh nghiệp IT Outsourcing", "Tập đoàn Đa quốc gia",
-    "Doanh nghiệp Nhật Bản", "Doanh nghiệp Mỹ / Châu Âu", "Doanh nghiệp Hàn Quốc", "Công ty Khởi nghiệp (Startup)"
-  ]
-};
+// The menu shows a short pick from the directory data; "Xem tất cả" opens the full directory.
+const getMenuData = (isEn) => ({
+  skills: ["Kế toán tổng hợp", "Microsoft Excel", "Digital Marketing", "Bán hàng B2B", "Tuyển dụng", "AutoCAD", "Xuất nhập khẩu",
+    "Thiết kế đồ hoạ", "Điều dưỡng", "IELTS", "Chăm sóc khách hàng", "Soạn thảo hợp đồng", "Quản lý kho", "Lễ tân khách sạn",
+    "Content Marketing", "Telesales", "Revit", "PLC", "Dược lâm sàng", "Barista", "Tiếng Nhật", "Java", "SQL", "Power BI"],
+  specialties: ALL_SPECIALTIES_DATA.flatMap((c) => c.items.slice(0, 2)),
+  levels: ALL_LEVELS_DATA.slice(0, 12),
+  industries: ALL_INDUSTRIES_DATA.slice(0, 16).map((i) => (isEn ? i.nameEn : i.nameVi)),
+  locations: ALL_LOCATIONS_DATA.slice(0, 12).map((l) => (isEn ? l.nameEn : l.nameVi)),
+  companies: isEn
+    ? ["Foreign-invested companies", "Vietnamese enterprises", "Startups", "Japanese companies", "Korean companies", "US / European companies", "State-owned enterprises", "Non-profits"]
+    : ["Doanh nghiệp FDI", "Doanh nghiệp Việt Nam", "Công ty khởi nghiệp", "Doanh nghiệp Nhật Bản", "Doanh nghiệp Hàn Quốc", "Doanh nghiệp Mỹ / châu Âu", "Doanh nghiệp nhà nước", "Tổ chức phi lợi nhuận"],
+});
 
 export default function JobMegaMenu() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("skills");
   const containerRef = useRef(null);
   const timeoutRef = useRef(null);
+
+  const isEn = (i18n.resolvedLanguage || i18n.language || "vi").startsWith("en");
 
   // Close when route changes
   useEffect(() => {
@@ -84,15 +60,19 @@ export default function JobMegaMenu() {
     if (category === "skills") {
       searchParam = `skill=${encodeURIComponent(item)}`;
     } else if (category === "locations") {
-      if (item.includes("Remote")) {
+      if (item.toLowerCase().includes("remote")) {
         searchParam = `workMode=REMOTE`;
-      } else if (item.includes("Hybrid")) {
+      } else if (item.toLowerCase().includes("hybrid")) {
         searchParam = `workMode=HYBRID`;
       } else {
-        searchParam = `location=${encodeURIComponent(item.split(" ")[0])}`;
+        const loc = item.includes("Hanoi") || item.includes("Hà Nội") ? "Hà Nội"
+          : item.includes("Ho Chi Minh") || item.includes("Hồ Chí Minh") ? "Hồ Chí Minh"
+          : item.includes("Da Nang") || item.includes("Đà Nẵng") ? "Đà Nẵng"
+          : item.split(" ")[0];
+        searchParam = `location=${encodeURIComponent(loc)}`;
       }
     } else if (category === "companies") {
-      navigate(`/companies`);
+      navigate(`/companies?search=${encodeURIComponent(item)}`);
       return;
     } else {
       searchParam = `keyword=${encodeURIComponent(item)}`;
@@ -102,11 +82,12 @@ export default function JobMegaMenu() {
 
   const handleViewAll = () => {
     setIsOpen(false);
-    navigate("/jobs");
+    navigate(`/job-directory/${activeCategory}`);
   };
 
-  const items = MENU_DATA[activeCategory] || [];
-  const isActiveNav = location.pathname === "/jobs" || location.pathname.startsWith("/jobs/");
+  const menuData = getMenuData(isEn);
+  const items = menuData[activeCategory] || [];
+  const isActiveNav = location.pathname === "/jobs" || location.pathname.startsWith("/jobs/") || location.pathname.startsWith("/job-directory");
 
   return (
     <div 
@@ -119,14 +100,14 @@ export default function JobMegaMenu() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer outline-none ${
+        className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
           isOpen || isActiveNav
             ? "text-emerald-600 bg-emerald-50 font-semibold"
-            : "text-gray-600 hover:text-emerald-600 hover:bg-gray-50"
+            : "text-gray-800 hover:text-emerald-700 hover:bg-gray-50"
         }`}
       >
         <i className="fas fa-briefcase text-xs opacity-70"></i>
-        <span>{t("jobs_nav", "Việc làm IT")}</span>
+        <span>{t("jobs_nav", "Việc làm")}</span>
         <i className={`fas fa-chevron-down text-[10px] ml-0.5 transition-transform duration-200 ${isOpen ? "rotate-180 text-emerald-600" : "text-gray-400"}`}></i>
       </button>
 
@@ -141,7 +122,7 @@ export default function JobMegaMenu() {
             {/* Cột trái: Phân loại danh mục */}
             <div className="w-64 bg-gray-50/70 border-r border-gray-100 py-3 flex-shrink-0">
               <div className="flex flex-col gap-0.5">
-                {MENU_CATEGORIES.map((cat) => {
+                {getMenuCategories(t).map((cat) => {
                   const isSelected = activeCategory === cat.id;
                   return (
                     <button
@@ -188,7 +169,7 @@ export default function JobMegaMenu() {
                   onClick={handleViewAll}
                   className="text-xs font-bold text-gray-800 hover:text-red-600 transition-colors inline-flex items-center gap-1.5 cursor-pointer py-1 px-3 rounded-lg hover:bg-gray-50"
                 >
-                  <span>Xem tất cả</span>
+                  <span>{t("view_all", "Xem tất cả")}</span>
                   <i className="fas fa-chevron-right text-[10px]"></i>
                 </button>
               </div>

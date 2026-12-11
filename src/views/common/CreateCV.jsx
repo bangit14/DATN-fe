@@ -1,0 +1,147 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "context/AuthContext";
+import TemplateFormal from "components/CVTemplates/TemplateFormal";
+import TemplateFresh from "components/CVTemplates/TemplateFresh";
+import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
+import TemplateCleanATS from "components/CVTemplates/TemplateCleanATS";
+import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+
+const CV_PREVIEWS = [
+  { id: "formal", name: "Formal", badge: "Trang trọng", accent: "#0284c7", Component: TemplateFormal },
+  { id: "fresh", name: "Fresh", badge: "Fresher / Junior", accent: "#059669", Component: TemplateFresh },
+  { id: "modern-tech", name: "Modern", badge: "Hiện đại", accent: "#111827", Component: TemplateModernBanner },
+  { id: "minimal-ats", name: "Minimal ATS", badge: "Tối ưu ATS", accent: "#2563eb", Component: TemplateCleanATS },
+];
+
+export default function CreateCV() {
+  const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
+  const [activeIndex, setActiveIndex] = useState(1);
+  const [isPaused, setIsPaused] = useState(false);
+  const activeTemplate = CV_PREVIEWS[activeIndex];
+
+  const visibleSlides = useMemo(() => CV_PREVIEWS.map((template, index) => {
+    const delta = (index - activeIndex + CV_PREVIEWS.length) % CV_PREVIEWS.length;
+    const position = delta === CV_PREVIEWS.length - 1 ? -1 : delta === 1 ? 1 : delta === 0 ? 0 : 2;
+    return { ...template, position };
+  }), [activeIndex]);
+
+  useEffect(() => {
+    if (isPaused) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % CV_PREVIEWS.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [isPaused]);
+
+  const moveSlide = (direction) => {
+    setActiveIndex((current) => direction === "next"
+      ? (current + 1) % CV_PREVIEWS.length
+      : (current - 1 + CV_PREVIEWS.length) % CV_PREVIEWS.length);
+  };
+
+  const handleCreateCV = () => {
+    const destination = `/candidate/cv-builder?template=${activeTemplate.id}`;
+    if (!isLoggedIn) {
+      navigate(`/auth/login?redirect=${encodeURIComponent(destination)}`);
+      return;
+    }
+    navigate(destination);
+  };
+
+  return (
+    <main
+      className="relative min-h-[calc(100vh-76px)] overflow-hidden bg-[#f3fbf6] text-slate-900"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(74,100,74,0.16),transparent_62%),linear-gradient(112deg,#f8fcf9_15%,#e8f7ed_100%)]" />
+      <div className="pointer-events-none absolute -bottom-48 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-200/50 blur-[100px]" />
+
+      <section className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pb-0 pt-16 text-center sm:px-8 sm:pt-20">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 shadow-sm">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(74,100,74,0.45)]" />
+          CV cho mọi ngành nghề
+        </div>
+
+        <h1 className="max-w-4xl text-4xl font-black leading-[1.12] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+          Xây dựng CV
+          <br />
+          chuẩn gu nhà tuyển dụng
+        </h1>
+        <p className="mt-6 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
+          Chọn một mẫu CV, điền thông tin của bạn và xuất PDF để ứng tuyển ở bất kỳ ngành nào.
+        </p>
+
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button type="button" onClick={handleCreateCV} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 via-emerald-600 to-green-400 px-6 py-3 text-sm font-extrabold shadow-[0_12px_30px_rgba(74,100,74,0.32)] transition hover:-translate-y-0.5 hover:brightness-110">
+            <i className="fas fa-wand-magic-sparkles text-xs" />
+            Tạo CV ngay
+          </button>
+          <button type="button" onClick={() => navigate("/cv-templates/studio")} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg border border-emerald-600 px-6 py-3 text-sm font-bold text-emerald-700 transition hover:bg-emerald-50">
+            <i className="fas fa-layer-group text-xs" />
+            Xem các mẫu CV
+          </button>
+        </div>
+
+        <div className="mt-10 flex flex-wrap justify-center gap-3 text-[11px] text-slate-600">
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Chuẩn ATS</span>
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Mọi ngành nghề</span>
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Xuất PDF nhanh</span>
+        </div>
+      </section>
+
+      <section className="relative z-10 mx-auto mt-5 max-w-7xl px-0 sm:mt-8 sm:px-6">
+        <div className="relative h-[650px] overflow-hidden sm:h-[680px]">
+          {visibleSlides.map(({ id, name, badge, accent, Component, position }) => {
+            const isActive = position === 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-label={`Xem mẫu CV ${name}`}
+                onClick={() => setActiveIndex(CV_PREVIEWS.findIndex((item) => item.id === id))}
+                className={`absolute top-3 text-left transition-all duration-500 ease-out ${isActive ? "cursor-default" : "cursor-pointer"}`}
+                style={{
+                  top: isActive ? "10px" : "95px",
+                  left: position === 0 ? "50%" : position === -1 ? "calc(50% - 330px)" : position === 1 ? "calc(50% + 330px)" : "150%",
+                  width: "700px",
+                  height: "980px",
+                  transform: `translateX(-50%) scale(${isActive ? 0.58 : 0.38}) rotate(${position === -1 ? "-4deg" : position === 1 ? "4deg" : "0deg"})`,
+                  transformOrigin: "top center",
+                  opacity: isActive ? 1 : 0.72,
+                  zIndex: isActive ? 20 : 10,
+                  pointerEvents: position === 2 ? "none" : "auto",
+                }}
+              >
+                <div className="relative overflow-hidden rounded-xl bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] ring-1 ring-slate-200">
+                  <div className="absolute left-4 top-4 z-10 rounded-full px-3 py-1 text-[10px] font-extrabold text-white shadow-lg" style={{ backgroundColor: accent }}>
+                    {badge}
+                  </div>
+                  <Component data={SAMPLE_CV_DATA} themeColor={accent} />
+                </div>
+              </button>
+            );
+          })}
+
+          <button type="button" aria-label="Mẫu CV trước" onClick={() => moveSlide("previous")} className="absolute left-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:left-10">
+            <i className="fas fa-chevron-left" />
+          </button>
+          <button type="button" aria-label="Mẫu CV tiếp theo" onClick={() => moveSlide("next")} className="absolute right-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:right-10">
+            <i className="fas fa-chevron-right" />
+          </button>
+        </div>
+
+        <div className="relative z-30 -mt-2 flex flex-col items-center gap-3 pb-12">
+          <div className="flex items-center gap-2">
+            {CV_PREVIEWS.map((template, index) => (
+              <button key={template.id} type="button" aria-label={`Chọn mẫu ${template.name}`} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-8 bg-emerald-400" : "w-2 bg-white/35 hover:bg-white/60"}`} />
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-slate-500">{activeTemplate.name} · Chọn mẫu để xem trước</p>
+        </div>
+      </section>
+    </main>
+  );
+}

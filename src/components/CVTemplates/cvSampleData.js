@@ -1,46 +1,47 @@
+// A fictional candidate used only to preview CV templates. Keep it fictional: it is shown publicly.
 export const SAMPLE_CV_DATA = {
-  fullName: "Nguyễn Duy Đăng Bảng",
-  title: "FRESHER JAVA",
-  phone: "0974684656",
-  email: "candyeukoi10@gmail.com",
-  dob: "14/12/2004",
-  address: "Trần Phú, Nguyễn Trãi, Hà Đông, Hà Nội, Hà Nội",
-  summary: "A passionate and motivated student majoring in Java backend programming. I aim to apply my technical skills and eagerness to learn in a real-world working environment, contributing to backend system development and gaining practical experience through internship opportunities.",
+  fullName: "Trần Minh Anh",
+  title: "DIGITAL MARKETING EXECUTIVE",
+  phone: "0900 000 000",
+  email: "minhanh@example.com",
+  dob: "01/01/2002",
+  address: "Cầu Giấy, Hà Nội",
+  summary: "Marketing graduate with two years of hands-on experience running social and search campaigns for retail brands. I plan campaigns from brief to report, write content people read, and keep every budget tied to a number the business cares about.",
   skills: [
-    { 
-      category: "Core Skills", 
-      items: ["Elasticsearch", "Git", "Java", "JUnit", "Mockito", "MongoDB", "RabbitMQ", "Redis", "Spring Boot"] 
+    {
+      category: "Core Skills",
+      items: ["Facebook Ads", "Google Ads", "Content Marketing", "Copywriting", "Google Analytics", "Canva", "Microsoft Excel", "Email Marketing"]
     }
   ],
   experiences: [
     {
       id: 1,
-      role: "Fresher Java",
-      company: "RikkeiSoft",
-      duration: "5/2025 – 5/2026",
-      desc: "Contributed to a live production-grade Microservices system (Spring Boot, Redis, RabbitMQ, Elasticsearch, Nginx, MongoDB) serving thousands of end users. Investigated and resolved bugs across multiple services while maintaining backward compatibility. Improved existing features by refactoring for performance and testability, following team coding standards and Git workflow. Wrote unit tests (JUnit / Mockito) to improve coverage and prevent regression across service boundaries.",
-      technologies: "Java, Spring Boot, Redis, RabbitMQ, Elasticsearch, Nginx, MongoDB, JUnit, Mockito, Git",
-      totalDuration: "Duration: 1 year"
+      role: "Marketing Executive",
+      company: "Công ty TNHH Bán lẻ Ánh Dương",
+      duration: "6/2024 – nay",
+      desc: "Planned and ran monthly Facebook and Google campaigns for 12 stores, cutting cost per lead from 85,000đ to 52,000đ in six months. Wrote the weekly newsletter (18,000 subscribers) and briefed designers for every seasonal launch.",
+      technologies: "Facebook Ads, Google Ads, Google Analytics, Canva, Mailchimp",
+      totalDuration: "Duration: 1.5 years"
     }
   ],
   projects: [
     {
       id: 1,
-      name: "Tech-Shop",
-      link: "https://techshop.demo",
-      duration: "04/2025 – 06/2025",
-      desc: "TechShop is a full-featured e-commerce platform for technology products, built with Spring MVC. It supports multiple user roles with dedicated interfaces for customers, employees, and administrators. Key features include product browsing with advanced search and filters, secure online payments via PayOS, role-based access control, shopping cart persistence, order tracking, and product reviews. Admins can manage users, inventory, orders, and reviews. The responsive UI is developed with Bootstrap and JSP, and security is enforced using BCrypt and session management."
+      name: "Tết campaign for a retail chain",
+      link: "https://example.com",
+      duration: "11/2024 – 02/2025",
+      desc: "Led a three-month seasonal campaign across social, search and in-store displays: built the content calendar, ran A/B tests on ad copy and reported weekly sales against target to the regional manager."
     }
   ],
   languages: [
-    { name: "English", level: "Basic" }
+    { name: "English", level: "IELTS 6.5" }
   ],
   educations: [
     {
       id: 1,
-      school: "Posts and Telecommunications Institute of Technology (PTIT)",
-      major: "Information Technology",
-      duration: "1/2026"
+      school: "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
+      major: "Marketing",
+      duration: "6/2024"
     }
   ]
 };

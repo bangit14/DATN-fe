@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { safeUrl } from "utils/safeUrl";
 
 // Sidebar
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
-import JobSearchStatusDropdown from "components/common/JobSearchStatusDropdown";
 
 // Modals
 import PersonalInfoModal from "components/Modals/PersonalInfoModal";
@@ -21,7 +21,6 @@ import ConfirmModal from "components/Modals/ConfirmModal";
 // Services & Context
 import profileService from "services/profileService";
 import { useAuth } from "context/AuthContext";
-import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
 
 export default function CandidateProfile() {
   const { t } = useTranslation();
@@ -30,19 +29,20 @@ export default function CandidateProfile() {
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState({
-    fullName: user?.fullName || user?.name || SAMPLE_CV_DATA.fullName,
-    headline: SAMPLE_CV_DATA.title,
-    phone: SAMPLE_CV_DATA.phone,
-    email: user?.email || SAMPLE_CV_DATA.email,
-    dateOfBirth: SAMPLE_CV_DATA.dob,
-    gender: "MALE",
-    address: SAMPLE_CV_DATA.address,
-    summary: SAMPLE_CV_DATA.summary,
-    educations: SAMPLE_CV_DATA.educations,
-    experiences: SAMPLE_CV_DATA.experiences,
-    skills: SAMPLE_CV_DATA.skills?.[0]?.items || [],
-    languages: SAMPLE_CV_DATA.languages,
-    projects: SAMPLE_CV_DATA.projects,
+    fullName: user?.fullName || user?.name || "",
+    headline: "",
+    phone: "",
+    email: user?.email || "",
+    avatarUrl: "",
+    dateOfBirth: "",
+    gender: "",
+    address: "",
+    summary: "",
+    educations: [],
+    experiences: [],
+    skills: [],
+    languages: [],
+    projects: [],
     jobSearchStatus: "ACTIVE_SEARCH"
   });
 
@@ -63,32 +63,49 @@ export default function CandidateProfile() {
     title: ""
   });
 
+  // Dynamic Profile Completion Calculation
+  const calculateProfileCompletion = (p) => {
+    if (!p) return 0;
+    let score = 0;
+    let basicScore = 0;
+    if (p.fullName) basicScore += 5;
+    if (p.email) basicScore += 5;
+    if (p.phone) basicScore += 5;
+    if (p.headline) basicScore += 5;
+    if (p.address) basicScore += 5;
+    score += Math.min(basicScore, 25);
+
+    if (p.summary || p.bio) score += 15;
+    if (Array.isArray(p.educations) && p.educations.length > 0) score += 20;
+    if (Array.isArray(p.experiences) && p.experiences.length > 0) score += 20;
+    if (Array.isArray(p.skills) && p.skills.length > 0) score += 10;
+    if (Array.isArray(p.projects) && p.projects.length > 0) score += 10;
+
+    return Math.min(score, 100);
+  };
+
   // Fetch candidate profile from DB
   const fetchProfileData = async () => {
     try {
       setLoading(true);
-      const [candidateData, educations, experiences, skills] = await Promise.all([
-        profileService.getCandidateProfile().catch(() => null),
-        profileService.getAllEducations().catch(() => []),
-        profileService.getAllExperiences().catch(() => []),
-        profileService.getAllSkills().catch(() => [])
-      ]);
+      const candidateData = await profileService.getCandidateProfile();
 
       if (candidateData) {
         setProfile({
-          fullName: candidateData.fullName || user?.fullName || user?.name || SAMPLE_CV_DATA.fullName,
-          headline: candidateData.headline || SAMPLE_CV_DATA.title,
-          phone: candidateData.phone || user?.phone || SAMPLE_CV_DATA.phone,
-          email: user?.email || candidateData.email || SAMPLE_CV_DATA.email,
-          dateOfBirth: candidateData.dateOfBirth || SAMPLE_CV_DATA.dob,
-          gender: candidateData.gender || "MALE",
-          address: candidateData.address || SAMPLE_CV_DATA.address,
-          summary: candidateData.summary || candidateData.bio || SAMPLE_CV_DATA.summary,
-          educations: Array.isArray(educations) && educations.length > 0 ? educations : SAMPLE_CV_DATA.educations,
-          experiences: Array.isArray(experiences) && experiences.length > 0 ? experiences : SAMPLE_CV_DATA.experiences,
-          skills: Array.isArray(skills) && skills.length > 0 ? skills : (SAMPLE_CV_DATA.skills?.[0]?.items || []),
-          languages: candidateData.languages || SAMPLE_CV_DATA.languages,
-          projects: candidateData.projects || SAMPLE_CV_DATA.projects,
+          fullName: candidateData.fullName || user?.fullName || user?.name || "",
+          avatarUrl: candidateData.avatarUrl || "",
+          headline: candidateData.headline || "",
+          phone: candidateData.phone || user?.phone || "",
+          email: user?.email || candidateData.email || "",
+          dateOfBirth: candidateData.dob || candidateData.dateOfBirth || "",
+          gender: candidateData.gender || "",
+          address: candidateData.address || "",
+          summary: candidateData.summary || candidateData.bio || "",
+          educations: Array.isArray(candidateData.educations) ? candidateData.educations : [],
+          experiences: Array.isArray(candidateData.experiences) ? candidateData.experiences : [],
+          skills: Array.isArray(candidateData.skills) ? candidateData.skills : [],
+          languages: Array.isArray(candidateData.languages) ? candidateData.languages : [],
+          projects: Array.isArray(candidateData.projects) ? candidateData.projects : [],
           jobSearchStatus: candidateData.jobSearchStatus || "ACTIVE_SEARCH"
         });
       }
@@ -104,31 +121,35 @@ export default function CandidateProfile() {
   }, [user]);
 
   // --- CRUD Handlers ---
-  const handleSavePersonalInfo = async (formData) => {
+  const handleSavePersonalInfo = async (formData, avatarFile) => {
     try {
+      let formattedDob = formData.dob;
+      if (formattedDob && formattedDob.includes("/")) {
+        const parts = formattedDob.split("/");
+        if (parts.length === 3) {
+          formattedDob = `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+        }
+      }
+
       await profileService.updateBasicProfile({
         fullName: formData.fullName,
         headline: formData.headline,
         phone: formData.phone,
-        dateOfBirth: formData.dob,
+        dob: formattedDob || null,
         gender: formData.gender,
         address: formData.address
       });
-      setProfile(prev => ({
-        ...prev,
-        ...formData,
-        dateOfBirth: formData.dob
-      }));
-      setShowPersonalInfoModal(false);
+
+      if (avatarFile) {
+        await profileService.updateAvatar(avatarFile);
+      }
+
       toast.success(t("update_profile_success", "Cập nhật thông tin cá nhân thành công!"));
-    } catch (err) {
-      setProfile(prev => ({
-        ...prev,
-        ...formData,
-        dateOfBirth: formData.dob
-      }));
+      await fetchProfileData();
       setShowPersonalInfoModal(false);
-      toast.success(t("update_profile_success", "Đã cập nhật thông tin cá nhân!"));
+    } catch (err) {
+      console.error("Update personal info error:", err);
+      toast.error(t("update_profile_error", "Cập nhật thông tin cá nhân thất bại!"));
     }
   };
 
@@ -136,13 +157,12 @@ export default function CandidateProfile() {
     try {
       const summaryText = typeof formData === "string" ? formData : (formData.bio || formData.summary || "");
       await profileService.updateBasicProfile({ summary: summaryText, bio: summaryText });
-      setProfile(prev => ({ ...prev, summary: summaryText }));
-      setShowAboutModal(false);
       toast.success(t("update_summary_success", "Cập nhật giới thiệu bản thân thành công!"));
-    } catch (err) {
-      setProfile(prev => ({ ...prev, summary: formData.bio || formData }));
+      await fetchProfileData();
       setShowAboutModal(false);
-      toast.success(t("update_summary_success", "Đã cập nhật giới thiệu bản thân!"));
+    } catch (err) {
+      console.error("Update summary error:", err);
+      toast.error(t("update_summary_error", "Cập nhật giới thiệu thất bại!"));
     }
   };
 
@@ -150,36 +170,17 @@ export default function CandidateProfile() {
     try {
       if (editingItem && editingItem.id) {
         await profileService.updateEducation(editingItem.id, formData);
-        setProfile(prev => ({
-          ...prev,
-          educations: prev.educations.map(e => e.id === editingItem.id ? { ...e, ...formData } : e)
-        }));
         toast.success(t("update_edu_success", "Đã cập nhật học vấn!"));
       } else {
-        const res = await profileService.addEducation(formData);
-        setProfile(prev => ({
-          ...prev,
-          educations: [...prev.educations, res || { id: Date.now(), ...formData }]
-        }));
+        await profileService.addEducation(formData);
         toast.success(t("add_edu_success", "Đã thêm học vấn mới!"));
       }
+      await fetchProfileData();
       setShowEducationModal(false);
       setEditingItem(null);
     } catch (err) {
-      if (editingItem) {
-        setProfile(prev => ({
-          ...prev,
-          educations: prev.educations.map(e => (e.id === editingItem.id || e.school === editingItem.school) ? { ...e, ...formData } : e)
-        }));
-      } else {
-        setProfile(prev => ({
-          ...prev,
-          educations: [...prev.educations, { id: Date.now(), ...formData }]
-        }));
-      }
-      setShowEducationModal(false);
-      setEditingItem(null);
-      toast.success(t("save_edu_success", "Đã lưu thông tin học vấn!"));
+      console.error("Save education error:", err);
+      toast.error(t("save_edu_error", "Lưu thông tin học vấn thất bại!"));
     }
   };
 
@@ -187,57 +188,36 @@ export default function CandidateProfile() {
     try {
       if (editingItem && editingItem.id) {
         await profileService.updateExperience(editingItem.id, formData);
-        setProfile(prev => ({
-          ...prev,
-          experiences: prev.experiences.map(e => e.id === editingItem.id ? { ...e, ...formData } : e)
-        }));
         toast.success(t("update_exp_success", "Đã cập nhật kinh nghiệm làm việc!"));
       } else {
-        const res = await profileService.addExperience(formData);
-        setProfile(prev => ({
-          ...prev,
-          experiences: [...prev.experiences, res || { id: Date.now(), ...formData }]
-        }));
+        await profileService.addExperience(formData);
         toast.success(t("add_exp_success", "Đã thêm kinh nghiệm làm việc mới!"));
       }
+      await fetchProfileData();
       setShowExperienceModal(false);
       setEditingItem(null);
     } catch (err) {
-      if (editingItem) {
-        setProfile(prev => ({
-          ...prev,
-          experiences: prev.experiences.map(e => (e.id === editingItem.id || e.company === editingItem.company) ? { ...e, ...formData } : e)
-        }));
-      } else {
-        setProfile(prev => ({
-          ...prev,
-          experiences: [...prev.experiences, { id: Date.now(), ...formData }]
-        }));
-      }
-      setShowExperienceModal(false);
-      setEditingItem(null);
-      toast.success(t("save_exp_success", "Đã lưu kinh nghiệm làm việc!"));
+      console.error("Save experience error:", err);
+      toast.error(t("save_exp_error", "Lưu kinh nghiệm thất bại!"));
     }
   };
 
   const handleSaveSkill = async (formData) => {
     try {
-      const skillName = typeof formData === "string" ? formData : (formData.skillName || formData.name);
-      await profileService.addSkill({ skillName });
-      setProfile(prev => ({
-        ...prev,
-        skills: [...prev.skills, skillName]
-      }));
-      setShowSkillModal(false);
+      if (formData.skillId) {
+        await profileService.addCandidateSkill({
+          skillId: formData.skillId,
+          level: formData.level || "BEGINNER"
+        });
+      } else {
+        await profileService.addSkill(formData);
+      }
       toast.success(t("add_skill_success", "Đã thêm kỹ năng chuyên môn!"));
-    } catch (err) {
-      const skillName = typeof formData === "string" ? formData : (formData.skillName || formData.name);
-      setProfile(prev => ({
-        ...prev,
-        skills: [...prev.skills, skillName]
-      }));
+      await fetchProfileData();
       setShowSkillModal(false);
-      toast.success(t("save_skill_success", "Đã lưu kỹ năng!"));
+    } catch (err) {
+      console.error("Save skill error:", err);
+      toast.error(t("save_skill_error", "Lưu kỹ năng thất bại!"));
     }
   };
 
@@ -250,52 +230,60 @@ export default function CandidateProfile() {
     toast.success(t("update_lang_success", "Đã cập nhật ngoại ngữ!"));
   };
 
-  const handleSaveProject = (formData) => {
-    if (editingItem) {
-      setProfile(prev => ({
-        ...prev,
-        projects: prev.projects.map(p => p.name === editingItem.name ? formData : p)
-      }));
-    } else {
-      setProfile(prev => ({
-        ...prev,
-        projects: [...(prev.projects || []), formData]
-      }));
+  const handleSaveProject = async (formData) => {
+    try {
+      const payload = {
+        projectName: formData.projectName || formData.name,
+        role: formData.role || "",
+        projectUrl: formData.projectUrl || formData.link || "",
+        description: formData.description || formData.desc || "",
+        startDate: formData.startDate || null,
+        endDate: formData.endDate || null
+      };
+
+      if (editingItem && editingItem.id) {
+        await profileService.updateProject(editingItem.id, payload);
+        toast.success(t("update_project_success", "Đã cập nhật dự án!"));
+      } else {
+        await profileService.addProject(payload);
+        toast.success(t("save_project_success", "Đã lưu dự án nổi bật!"));
+      }
+      await fetchProfileData();
+      setShowProjectModal(false);
+      setEditingItem(null);
+    } catch (err) {
+      console.error("Save project error:", err);
+      toast.error(t("save_project_error", "Lưu dự án thất bại!"));
     }
-    setShowProjectModal(false);
-    setEditingItem(null);
-    toast.success(t("save_project_success", "Đã lưu dự án nổi bật!"));
   };
 
   const handleConfirmDelete = async () => {
     const { type, id } = confirmDelete;
     try {
       if (type === "education") {
-        if (typeof id === "number" && id > 1000) {
-          // local
-        } else {
-          await profileService.deleteEducation(id).catch(() => {});
-        }
-        setProfile(prev => ({ ...prev, educations: prev.educations.filter(e => e.id !== id && e.school !== id) }));
+        await profileService.deleteEducation(id);
         toast.success(t("delete_edu_success", "Đã xóa học vấn!"));
       } else if (type === "experience") {
-        if (typeof id === "number" && id > 1000) {
-          // local
-        } else {
-          await profileService.deleteExperience(id).catch(() => {});
-        }
-        setProfile(prev => ({ ...prev, experiences: prev.experiences.filter(e => e.id !== id && e.company !== id) }));
+        await profileService.deleteExperience(id);
         toast.success(t("delete_exp_success", "Đã xóa kinh nghiệm làm việc!"));
       } else if (type === "skill") {
-        setProfile(prev => ({ ...prev, skills: prev.skills.filter(s => s !== id && s.name !== id) }));
+        await profileService.deleteCandidateSkill(id);
         toast.success(t("delete_skill_success", "Đã xóa kỹ năng!"));
+      } else if (type === "project") {
+        await profileService.deleteProject(id);
+        toast.success(t("delete_project_success", "Đã xóa dự án!"));
       }
+      await fetchProfileData();
+    } catch (err) {
+      console.error("Delete error:", err);
+      toast.error(t("delete_error", "Xóa thất bại!"));
     } finally {
       setConfirmDelete({ isOpen: false, type: null, id: null, title: "" });
     }
   };
 
-  const initial = (profile.fullName || "B").charAt(0).toUpperCase();
+  const initial = (profile.fullName || user?.fullName || "U").charAt(0).toUpperCase();
+  const completionPercent = calculateProfileCompletion(profile);
 
   return (
     <div className="bg-slate-50 min-h-screen pt-20 pb-20 font-sans">
@@ -326,42 +314,54 @@ export default function CandidateProfile() {
               </button>
 
               <div className="flex items-start gap-4">
-                {/* Avatar Initial Circle */}
-                <div className="w-16 h-16 rounded-full bg-[#0f4c81] text-white text-2xl font-black flex items-center justify-center flex-shrink-0 shadow-md">
-                  {initial}
-                </div>
+                {/* Avatar */}
+                <button
+                  type="button"
+                  onClick={() => setShowPersonalInfoModal(true)}
+                  className="group relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-[#0f4c81] text-2xl font-black text-white shadow-md"
+                  title="Chỉnh sửa thông tin cá nhân và ảnh đại diện"
+                >
+                  {profile.avatarUrl ? (
+                    <img src={profile.avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center">{initial}</span>
+                  )}
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-white opacity-0 transition group-hover:opacity-100">
+                    <i className="fas fa-camera text-sm" />
+                  </span>
+                </button>
 
                 <div className="space-y-1.5 pr-8 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg sm:text-xl font-black text-gray-900 leading-tight">
-                      {profile.fullName}
+                      {profile.fullName || t("user_default", "Ứng viên")}
                     </h2>
                   </div>
 
                   <p className="text-xs font-bold text-gray-700">
-                    {profile.headline}
+                    {profile.headline || t("no_headline_yet", "Chưa cập nhật chức danh")}
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-500 pt-1.5">
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-envelope text-gray-400 w-3 text-center"></i>
-                      <span className="truncate">{profile.email}</span>
+                      <span className="truncate">{profile.email || t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="fas fa-phone-alt text-gray-400 w-3 text-center"></i>
-                      <span>{profile.phone}</span>
+                      <span>{profile.phone || t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-calendar-alt text-gray-400 w-3 text-center"></i>
-                      <span>{profile.dateOfBirth}</span>
+                      <span>{profile.dateOfBirth || t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-user text-gray-400 w-3 text-center"></i>
-                      <span>{profile.gender === "FEMALE" ? t("female", "Nữ") : t("male", "Nam")}</span>
+                      <span>{profile.gender === "FEMALE" ? t("female", "Nữ") : profile.gender === "MALE" ? t("male", "Nam") : t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                     <div className="flex items-start gap-1.5 sm:col-span-2">
                       <i className="fas fa-map-marker-alt text-gray-400 w-3 text-center mt-0.5"></i>
-                      <span className="leading-tight">{profile.address}</span>
+                      <span className="leading-tight">{profile.address || t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                   </div>
                 </div>
@@ -384,9 +384,15 @@ export default function CandidateProfile() {
                 </button>
               </div>
 
-              <p className="text-xs text-gray-700 leading-relaxed text-justify">
-                {profile.summary}
-              </p>
+              {profile.summary ? (
+                <p className="text-xs text-gray-700 leading-relaxed text-justify whitespace-pre-line">
+                  {profile.summary}
+                </p>
+              ) : (
+                <p className="text-xs text-gray-400 italic py-1">
+                  {t("no_summary_yet", "Chưa có giới thiệu bản thân. Hãy bổ sung để gây ấn tượng với nhà tuyển dụng.")}
+                </p>
+              )}
             </div>
 
             {/* 3. HỌC VẤN */}
@@ -397,7 +403,7 @@ export default function CandidateProfile() {
                     {t("education_section", "Học vấn")}
                   </h3>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
-                    <i className="fas fa-arrow-up text-[8px]"></i> 5%
+                    <i className="fas fa-arrow-up text-[8px]"></i> 20%
                   </span>
                 </div>
                 <button
@@ -414,57 +420,82 @@ export default function CandidateProfile() {
               </div>
 
               <div className="space-y-4">
-                {profile.educations?.map((edu, idx) => (
-                  <div key={edu.id || idx} className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-black text-gray-900">
-                          {edu.school || edu.schoolName}
-                        </h4>
-                        <p className="text-xs text-gray-700 font-medium mt-0.5">
-                          {edu.major || edu.fieldOfStudy}
-                        </p>
-                        <p className="text-[11px] text-gray-500">
-                          {edu.duration || `${edu.startDate || ""} - ${edu.endDate || ""}`}
-                        </p>
-                      </div>
+                {(!profile.educations || profile.educations.length === 0) ? (
+                  <p className="text-xs text-gray-400 italic py-1">
+                    {t("no_education_yet", "Chưa có thông tin học vấn. Nhấn '+' để thêm.")}
+                  </p>
+                ) : (
+                  profile.educations.map((edu, idx) => {
+                    const schoolName = edu.school || edu.schoolName || "";
+                    const majorName = edu.major || edu.fieldOfStudy || "";
+                    const duration = edu.duration || (edu.startDate ? `${edu.startDate} - ${edu.endDate || t("present", "Hiện tại")}` : "");
+                    return (
+                      <div key={edu.id || idx} className="space-y-1 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h4 className="text-xs font-black text-gray-900">
+                              {schoolName}
+                            </h4>
+                            {majorName && (
+                              <p className="text-xs text-gray-700 font-medium mt-0.5">
+                                {majorName} {edu.gpa ? `(GPA: ${edu.gpa})` : ""}
+                              </p>
+                            )}
+                            {duration && (
+                              <p className="text-[11px] text-gray-500">
+                                {duration}
+                              </p>
+                            )}
+                          </div>
 
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingItem(edu);
-                            setShowEducationModal(true);
-                          }}
-                          className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
-                        >
-                          <i className="far fa-edit text-xs"></i>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete({
-                            isOpen: true,
-                            type: "education",
-                            id: edu.id || edu.school,
-                            title: edu.school || edu.schoolName
-                          })}
-                          className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
-                        >
-                          <i className="far fa-trash-alt text-xs"></i>
-                        </button>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingItem(edu);
+                                setShowEducationModal(true);
+                              }}
+                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-edit text-xs"></i>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDelete({
+                                isOpen: true,
+                                type: "education",
+                                id: edu.id,
+                                title: schoolName
+                              })}
+                              className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-trash-alt text-xs"></i>
+                            </button>
+                          </div>
+                        </div>
+                        {edu.description && (
+                          <p className="text-xs text-gray-600 leading-relaxed text-justify pt-0.5">
+                            {edu.description}
+                          </p>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </div>
 
             {/* 4. KINH NGHIỆM LÀM VIỆC */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h3 className="text-sm font-extrabold text-gray-900">
-                  {t("experience_section", "Kinh nghiệm làm việc")}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold text-gray-900">
+                    {t("experience_section", "Kinh nghiệm làm việc")}
+                  </h3>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <i className="fas fa-arrow-up text-[8px]"></i> 20%
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -479,73 +510,88 @@ export default function CandidateProfile() {
               </div>
 
               <div className="space-y-4">
-                {profile.experiences?.map((exp, idx) => (
-                  <div key={exp.id || idx} className="space-y-1.5 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="text-xs font-black text-gray-900">
-                          {exp.role || exp.position}
-                        </h4>
-                        <p className="text-xs text-gray-800 font-bold">
-                          {exp.company || exp.companyName}
-                        </p>
-                        <p className="text-[11px] text-gray-500">
-                          {exp.duration || `${exp.startDate || ""} - ${exp.endDate || ""}`}
-                        </p>
+                {(!profile.experiences || profile.experiences.length === 0) ? (
+                  <p className="text-xs text-gray-400 italic py-1">
+                    {t("no_experience_yet", "Chưa có kinh nghiệm làm việc. Nhấn '+' để thêm.")}
+                  </p>
+                ) : (
+                  profile.experiences.map((exp, idx) => {
+                    const positionName = exp.position || exp.role || "";
+                    const companyName = exp.companyName || exp.company || "";
+                    const duration = exp.duration || (exp.startDate ? `${exp.startDate} - ${exp.endDate || t("present", "Hiện tại")}` : "");
+                    const desc = exp.description || exp.desc || "";
+                    return (
+                      <div key={exp.id || idx} className="space-y-1.5 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h4 className="text-xs font-black text-gray-900">
+                              {positionName}
+                            </h4>
+                            <p className="text-xs text-gray-800 font-bold">
+                              {companyName}
+                            </p>
+                            {duration && (
+                              <p className="text-[11px] text-gray-500">
+                                {duration}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingItem(exp);
+                                setShowExperienceModal(true);
+                              }}
+                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-edit text-xs"></i>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDelete({
+                                isOpen: true,
+                                type: "experience",
+                                id: exp.id,
+                                title: `${positionName} tại ${companyName}`
+                              })}
+                              className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-trash-alt text-xs"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        {desc && (
+                          <p className="text-xs text-gray-700 leading-relaxed text-justify pt-0.5">
+                            {desc}
+                          </p>
+                        )}
+
+                        {exp.achievement && (
+                          <p className="text-[11px] text-gray-800 font-medium">
+                            <span className="font-bold">Thành tựu:</span> {exp.achievement}
+                          </p>
+                        )}
                       </div>
-
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingItem(exp);
-                            setShowExperienceModal(true);
-                          }}
-                          className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
-                        >
-                          <i className="far fa-edit text-xs"></i>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete({
-                            isOpen: true,
-                            type: "experience",
-                            id: exp.id || exp.company,
-                            title: `${exp.role || exp.position} tại ${exp.company || exp.companyName}`
-                          })}
-                          className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
-                        >
-                          <i className="far fa-trash-alt text-xs"></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-gray-700 leading-relaxed text-justify pt-0.5">
-                      {exp.desc || exp.description}
-                    </p>
-
-                    {(exp.technologies || exp.tech) && (
-                      <p className="text-[11px] text-gray-800 font-medium">
-                        {exp.technologies || exp.tech}
-                      </p>
-                    )}
-
-                    {exp.totalDuration && (
-                      <p className="text-[11px] text-gray-500 font-medium">
-                        {exp.totalDuration}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </div>
 
             {/* 5. KỸ NĂNG */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h3 className="text-sm font-extrabold text-gray-900">
-                  {t("skills_section", "Kỹ năng")}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold text-gray-900">
+                    {t("skills_section", "Kỹ năng")}
+                  </h3>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <i className="fas fa-arrow-up text-[8px]"></i> 10%
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowSkillModal(true)}
@@ -559,48 +605,47 @@ export default function CandidateProfile() {
               {/* Blue Alert Bar */}
               <div className="bg-blue-50/80 border border-blue-100 rounded-xl px-3.5 py-2 text-xs text-blue-800 font-semibold flex items-center gap-2">
                 <i className="far fa-edit text-blue-600"></i>
-                <span>{t("skills_experience_banner", "Cập nhật nhanh số năm kinh nghiệm cho kỹ năng")}</span>
+                <span>{t("skills_experience_banner", "Cập nhật nhanh các kỹ năng chuyên môn của bạn")}</span>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-900">{t("core_skills_group", "Core Skills")}</span>
-                  <div className="flex items-center gap-1">
-                    <button 
-                      type="button" 
-                      onClick={() => setShowSkillModal(true)} 
-                      className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
-                    >
-                      <i className="far fa-edit text-xs"></i>
-                    </button>
-                  </div>
+                  <span className="text-xs font-bold text-gray-900">{t("core_skills_group", "Kỹ năng chuyên môn")}</span>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.skills?.map((skill, idx) => {
-                    const skillName = typeof skill === "string" ? skill : (skill.name || skill.skillName);
-                    return (
-                      <span 
-                        key={idx} 
-                        className="bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs"
-                      >
-                        <span>{skillName} (1 {t("year_unit", "năm")})</span>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDelete({
-                            isOpen: true,
-                            type: "skill",
-                            id: skillName,
-                            title: `Kỹ năng ${skillName}`
-                          })}
-                          className="text-gray-400 hover:text-red-600 font-bold ml-1 cursor-pointer"
+                {(!profile.skills || profile.skills.length === 0) ? (
+                  <p className="text-xs text-gray-400 italic py-1">
+                    {t("no_skills_yet", "Chưa có kỹ năng chuyên môn. Nhấn '+' để thêm.")}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.skills.map((skill, idx) => {
+                      const skillName = typeof skill === "string" ? skill : (skill.skillName || skill.name || "");
+                      const skillId = typeof skill === "object" ? (skill.id || skill.skillId) : skill;
+                      const level = typeof skill === "object" ? skill.level : "";
+                      return (
+                        <span 
+                          key={skillId || idx} 
+                          className="bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs"
                         >
-                          &times;
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
+                          <span>{skillName} {level ? `(${level})` : ""}</span>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDelete({
+                              isOpen: true,
+                              type: "skill",
+                              id: skillId,
+                              title: `Kỹ năng ${skillName}`
+                            })}
+                            className="text-gray-400 hover:text-red-600 font-bold ml-1 cursor-pointer"
+                          >
+                            &times;
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -621,20 +666,31 @@ export default function CandidateProfile() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {profile.languages?.map((lang, idx) => (
-                  <span key={idx} className="bg-gray-50 border border-gray-200 px-3 py-1 rounded-lg text-xs font-bold text-gray-800">
-                    {lang.name} {lang.level ? `(${lang.level})` : "(Sơ cấp)"}
-                  </span>
-                ))}
+                {(!profile.languages || profile.languages.length === 0) ? (
+                  <p className="text-xs text-gray-400 italic py-1">
+                    {t("no_languages_yet", "Chưa có thông tin ngoại ngữ.")}
+                  </p>
+                ) : (
+                  profile.languages.map((lang, idx) => (
+                    <span key={idx} className="bg-gray-50 border border-gray-200 px-3 py-1 rounded-lg text-xs font-bold text-gray-800">
+                      {lang.name || lang} {lang.level ? `(${lang.level})` : ""}
+                    </span>
+                  ))
+                )}
               </div>
             </div>
 
             {/* 7. DỰ ÁN NỔI BẬT */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <h3 className="text-sm font-extrabold text-gray-900">
-                  {t("highlight_projects_section", "Dự án nổi bật")}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold text-gray-900">
+                    {t("highlight_projects_section", "Dự án nổi bật")}
+                  </h3>
+                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <i className="fas fa-arrow-up text-[8px]"></i> 10%
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -649,27 +705,59 @@ export default function CandidateProfile() {
               </div>
 
               <div className="space-y-4">
-                {profile.projects?.map((proj, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black text-gray-900">{proj.name}</h4>
-                      <div className="flex items-center gap-1">
-                        <button 
-                          type="button" 
-                          onClick={() => {
-                            setEditingItem(proj);
-                            setShowProjectModal(true);
-                          }}
-                          className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
-                        >
-                          <i className="far fa-edit text-xs"></i>
-                        </button>
+                {(!profile.projects || profile.projects.length === 0) ? (
+                  <p className="text-xs text-gray-400 italic py-1">
+                    {t("no_projects_yet", "Chưa có dự án nổi bật. Nhấn '+' để thêm.")}
+                  </p>
+                ) : (
+                  profile.projects.map((proj, idx) => {
+                    const projName = proj.projectName || proj.name || "";
+                    const projRole = proj.role || "";
+                    const duration = proj.duration || (proj.startDate ? `${proj.startDate} - ${proj.endDate || t("present", "Hiện tại")}` : "");
+                    const desc = proj.description || proj.desc || "";
+                    return (
+                      <div key={proj.id || idx} className="space-y-1 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs font-black text-gray-900">{projName}</h4>
+                            {projRole && <span className="text-[10px] text-gray-500 font-medium">({projRole})</span>}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button 
+                              type="button" 
+                              onClick={() => {
+                                setEditingItem(proj);
+                                setShowProjectModal(true);
+                              }}
+                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-edit text-xs"></i>
+                            </button>
+                            <button 
+                              type="button" 
+                              onClick={() => setConfirmDelete({
+                                isOpen: true,
+                                type: "project",
+                                id: proj.id,
+                                title: `Dự án ${projName}`
+                              })}
+                              className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                            >
+                              <i className="far fa-trash-alt text-xs"></i>
+                            </button>
+                          </div>
+                        </div>
+                        {duration && <p className="text-[11px] text-gray-500">{duration}</p>}
+                        {desc && <p className="text-xs text-gray-700 leading-relaxed text-justify">{desc}</p>}
+                        {proj.projectUrl && (
+                          <a href={safeUrl(proj.projectUrl)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-[11px] block mt-1">
+                            <i className="fas fa-external-link-alt mr-1"></i> {proj.projectUrl}
+                          </a>
+                        )}
                       </div>
-                    </div>
-                    <p className="text-[11px] text-gray-500">{proj.duration || "04/2025 - 06/2025"}</p>
-                    <p className="text-xs text-gray-700 leading-relaxed text-justify">{proj.desc || proj.description}</p>
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -685,13 +773,16 @@ export default function CandidateProfile() {
                   {t("profile_completion_title", "Độ hoàn thiện hồ sơ")}
                 </h3>
                 <span className="text-xl font-black text-red-600">
-                  80%
+                  {completionPercent}%
                 </span>
               </div>
 
-              {/* Progress Bar with Milestone Indicator */}
+              {/* Progress Bar */}
               <div className="relative w-full bg-gray-200 h-2 rounded-full overflow-hidden">
-                <div className="bg-red-600 h-2 rounded-full w-4/5"></div>
+                <div 
+                  className="bg-red-600 h-2 rounded-full transition-all duration-500" 
+                  style={{ width: `${completionPercent}%` }}
+                ></div>
               </div>
 
               <p className="text-xs text-gray-600 leading-relaxed">
@@ -700,33 +791,93 @@ export default function CandidateProfile() {
 
               {/* Checklist Items */}
               <div className="space-y-2 text-xs pt-1 border-t border-red-100/80">
+                {/* 1. Basic Info */}
                 <div className="flex items-center justify-between font-semibold text-gray-700">
                   <div className="flex items-center gap-1.5">
-                    <i className="far fa-plus-square text-red-500"></i>
+                    {profile.fullName && profile.phone ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
+                    <span>{t("personal_info_item", "Thông tin cá nhân")}</span>
+                  </div>
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.fullName && profile.phone ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.fullName && profile.phone ? t("completed_badge", "Đạt") : "+25%"}
+                  </span>
+                </div>
+
+                {/* 2. Summary */}
+                <div className="flex items-center justify-between font-semibold text-gray-700">
+                  <div className="flex items-center gap-1.5">
+                    {profile.summary ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
+                    <span>{t("about_me_section", "Giới thiệu bản thân")}</span>
+                  </div>
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.summary ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.summary ? t("completed_badge", "Đạt") : "+15%"}
+                  </span>
+                </div>
+
+                {/* 3. Education */}
+                <div className="flex items-center justify-between font-semibold text-gray-700">
+                  <div className="flex items-center gap-1.5">
+                    {profile.educations?.length > 0 ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
                     <span>{t("education_section", "Học vấn")}</span>
                   </div>
-                  <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                    <i className="fas fa-arrow-up text-[9px]"></i> 5%
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.educations?.length > 0 ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.educations?.length > 0 ? t("completed_badge", "Đạt") : "+20%"}
                   </span>
                 </div>
 
+                {/* 4. Experience */}
                 <div className="flex items-center justify-between font-semibold text-gray-700">
                   <div className="flex items-center gap-1.5">
-                    <i className="far fa-plus-square text-red-500"></i>
-                    <span>{t("certifications_item", "Chứng chỉ")}</span>
+                    {profile.experiences?.length > 0 ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
+                    <span>{t("experience_section", "Kinh nghiệm làm việc")}</span>
                   </div>
-                  <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                    <i className="fas fa-arrow-up text-[9px]"></i> 5%
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.experiences?.length > 0 ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.experiences?.length > 0 ? t("completed_badge", "Đạt") : "+20%"}
                   </span>
                 </div>
 
+                {/* 5. Skills */}
                 <div className="flex items-center justify-between font-semibold text-gray-700">
                   <div className="flex items-center gap-1.5">
-                    <i className="far fa-plus-square text-red-500"></i>
-                    <span>{t("awards_item", "Giải thưởng")}</span>
+                    {profile.skills?.length > 0 ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
+                    <span>{t("skills_section", "Kỹ năng")}</span>
                   </div>
-                  <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                    <i className="fas fa-arrow-up text-[9px]"></i> 5%
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.skills?.length > 0 ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.skills?.length > 0 ? t("completed_badge", "Đạt") : "+10%"}
+                  </span>
+                </div>
+
+                {/* 6. Projects */}
+                <div className="flex items-center justify-between font-semibold text-gray-700">
+                  <div className="flex items-center gap-1.5">
+                    {profile.projects?.length > 0 ? (
+                      <i className="fas fa-check text-emerald-600"></i>
+                    ) : (
+                      <i className="far fa-plus-square text-red-500"></i>
+                    )}
+                    <span>{t("highlight_projects_section", "Dự án nổi bật")}</span>
+                  </div>
+                  <span className={`font-bold flex items-center gap-0.5 ${profile.projects?.length > 0 ? "text-emerald-600" : "text-gray-400"}`}>
+                    {profile.projects?.length > 0 ? t("completed_badge", "Đạt") : "+10%"}
                   </span>
                 </div>
               </div>
@@ -782,6 +933,7 @@ export default function CandidateProfile() {
         onClose={() => setShowPersonalInfoModal(false)}
         onSubmit={handleSavePersonalInfo}
         initialData={profile}
+        currentAvatarUrl={profile.avatarUrl}
       />
 
       <AboutModal

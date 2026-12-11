@@ -5,6 +5,7 @@ import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar"
 import JobSearchStatusDropdown from "components/common/JobSearchStatusDropdown";
 import profileService from "services/profileService";
 import cvService from "services/cvService";
+import applyingService from "services/applyingService";
 import { useAuth } from "context/AuthContext";
 
 export default function CandidateDashboard() {
@@ -22,12 +23,45 @@ export default function CandidateDashboard() {
     viewCount: 0,
   });
 
+  const calculateProfileCompletion = (p) => {
+    if (!p) return 0;
+    let score = 0;
+    // 1. Basic Info (fullName, phone, email, address, dob, headline, avatarUrl)
+    let basicScore = 0;
+    if (p.fullName) basicScore += 5;
+    if (p.email) basicScore += 5;
+    if (p.phone) basicScore += 5;
+    if (p.headline) basicScore += 5;
+    if (p.address) basicScore += 5;
+    if (p.dob || p.dateOfBirth) basicScore += 5;
+    if (p.avatarUrl) basicScore += 5;
+    score += Math.min(basicScore, 25);
+
+    // 2. Summary / Bio
+    if (p.summary || p.bio) score += 15;
+
+    // 3. Educations
+    if (Array.isArray(p.educations) && p.educations.length > 0) score += 20;
+
+    // 4. Experiences
+    if (Array.isArray(p.experiences) && p.experiences.length > 0) score += 20;
+
+    // 5. Skills
+    if (Array.isArray(p.skills) && p.skills.length > 0) score += 10;
+
+    // 6. Projects
+    if (Array.isArray(p.projects) && p.projects.length > 0) score += 10;
+
+    return Math.min(score, 100);
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [profile, cvList] = await Promise.all([
+        const [profile, cvList, applications] = await Promise.all([
           profileService.getCandidateProfile().catch(() => null),
-          cvService.getMyCVs().catch(() => [])
+          cvService.getMyCVs().catch(() => []),
+          applyingService.getMyApplications().catch(() => [])
         ]);
 
         if (profile) {
@@ -38,9 +72,26 @@ export default function CandidateDashboard() {
         }
 
         if (Array.isArray(cvList) && cvList.length > 0) {
-          const def = cvList.find(c => c.default === true) || cvList[0];
+          const def = cvList.find(c => c.default === true || c.isDefault === true) || cvList[0];
           setDefaultCv(def);
         }
+
+        let savedCount = 0;
+        try {
+          const localSaved = JSON.parse(localStorage.getItem("saved_jobs") || "[]");
+          savedCount = Array.isArray(localSaved) ? localSaved.length : 0;
+        } catch (e) {
+          savedCount = 0;
+        }
+
+        const appCount = Array.isArray(applications) ? applications.length : (applications?.data?.length || 0);
+
+        setStats({
+          appliedJobsCount: appCount,
+          savedJobsCount: savedCount,
+          jobInvitationsCount: 0,
+          viewCount: profile?.viewCount || (profile?.publicProfile ? 12 : 0)
+        });
       } catch (err) {
         console.warn("Error fetching dashboard data:", err);
       }
@@ -49,15 +100,33 @@ export default function CandidateDashboard() {
     fetchData();
   }, [user]);
 
-  const fullName = candidateProfile?.fullName || user?.fullName || user?.name || "Nguyễn Duy Đăng Bảng";
-  const headline = candidateProfile?.headline || "Fresher Java";
-  const email = user?.email || candidateProfile?.email || "candyeukoi10@gmail.com";
+  const handleStatusChange = async (newStatus) => {
+    setCurrentStatus(newStatus);
+    try {
+      const isPublic = newStatus !== "NOT_LOOKING";
+      await profileService.updateBasicProfile({
+        jobSearchStatus: newStatus,
+        openToWork: newStatus === "ACTIVE_SEARCH" || newStatus === "OPEN_TO_OFFERS"
+      });
+      await profileService.updateVisibility(isPublic);
+    } catch (err) {
+      console.warn("Failed to persist status change to backend:", err);
+    }
+  };
+
+  const fullName = candidateProfile?.fullName || user?.fullName || user?.name || user?.email?.split("@")[0] || t("user_default", "Ứng viên");
+  const headline = candidateProfile?.headline || t("no_headline_yet", "Chưa cập nhật chức danh");
+  const email = user?.email || candidateProfile?.email || "";
   const initial = fullName.charAt(0).toUpperCase();
 
-  const cvFileName = defaultCv?.cvName || "NguyenDuyDangBang_JavaDeveloper_CV.pdf";
-  const cvLastUpdated = defaultCv?.updatedAt 
-    ? new Date(defaultCv.updatedAt).toLocaleDateString("vi-VN") 
-    : "20/05/2026";
+  const completionPercent = calculateProfileCompletion(candidateProfile);
+  // SVG gauge has strokeDasharray="125.6", offset from 125.6 (0%) to 0 (100%)
+  const gaugeOffset = Math.max(0, 125.6 - (125.6 * completionPercent) / 100);
+
+  const cvFileName = defaultCv?.cvName || defaultCv?.name || null;
+  const cvLastUpdated = defaultCv?.updatedAt || defaultCv?.createdAt
+    ? new Date(defaultCv.updatedAt || defaultCv.createdAt).toLocaleDateString("vi-VN")
+    : null;
 
   return (
     <div className="bg-slate-50 min-h-screen pt-20 pb-20 font-sans">
@@ -157,12 +226,25 @@ export default function CandidateDashboard() {
                     <i className="fas fa-file-pdf"></i>
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-gray-900 hover:text-blue-600 cursor-pointer">
-                      {cvFileName}
-                    </h4>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
-                      {t("last_updated_date", "Cập nhật lần cuối: {{date}}", { date: cvLastUpdated })}
-                    </p>
+                    {cvFileName ? (
+                      <>
+                        <h4 className="text-xs font-bold text-gray-900 hover:text-blue-600 cursor-pointer">
+                          {cvFileName}
+                        </h4>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {t("last_updated_date", "Cập nhật lần cuối: {{date}}", { date: cvLastUpdated || t("recently", "Gần đây") })}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <h4 className="text-xs font-bold text-gray-700">
+                          {t("no_cv_uploaded_title", "Chưa có bản CV nào được tải lên")}
+                        </h4>
+                        <p className="text-[11px] text-gray-400 mt-0.5">
+                          {t("no_cv_uploaded_desc", "Tải lên CV PDF để nhà tuyển dụng có thể tiếp cận bạn.")}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -170,16 +252,16 @@ export default function CandidateDashboard() {
                   to="/candidate/cv-management"
                   className="text-blue-600 hover:text-blue-800 text-xs font-bold flex items-center gap-1 self-start sm:self-center transition-colors cursor-pointer"
                 >
-                  <span>{t("upload_now_link", "Tải lên ngay")}</span>
+                  <span>{cvFileName ? t("manage_cv_link", "Quản lý CV") : t("upload_now_link", "Tải lên ngay")}</span>
                   <i className="fas fa-chevron-right text-[10px]"></i>
                 </Link>
               </div>
             </div>
 
-            {/* 4. CARD 2: HỒ SƠ IT JOB */}
+            {/* 4. CARD 2: HỒ SƠ VIECHUB */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
               <h2 className="text-base font-bold text-gray-900">
-                {t("it_job_profile_tab", "Hồ sơ IT Job")}
+                {t("it_job_profile_tab", "Hồ sơ ViecHub")}
               </h2>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -202,13 +284,13 @@ export default function CandidateDashboard() {
                         stroke="#dc2626"
                         strokeWidth="10"
                         strokeDasharray="125.6"
-                        strokeDashoffset="25.1"
+                        strokeDashoffset={gaugeOffset}
                         strokeLinecap="round"
                       />
                     </svg>
                     <div className="absolute bottom-1 text-center">
-                      <span className="text-sm font-black text-gray-900 block leading-none">80%</span>
-                      <span className="text-[9px] text-gray-400 font-semibold block">{t("profile_completed_pct", "80% hoàn thành", { percent: "" }).trim()}</span>
+                      <span className="text-sm font-black text-gray-900 block leading-none">{completionPercent}%</span>
+                      <span className="text-[9px] text-gray-400 font-semibold block">{t("profile_completed_pct", "{{percent}}% hoàn thành", { percent: completionPercent })}</span>
                     </div>
                   </div>
 

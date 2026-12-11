@@ -14,8 +14,7 @@ export default function AdminNavbar() {
     if (path.includes("/admin/users")) return t("admin_users_title", "Quản lý Người dùng");
     if (path.includes("/admin/job-posts")) return t("admin_job_posts_title", "Quản lý Tin tuyển dụng");
     if (path.includes("/admin/job-hidden")) return t("admin_job_hidden_title", "Tin ẩn & Bị từ chối");
-    if (path.includes("/admin/job-approval")) return t("admin_job_approval_title", "Phê duyệt Bài đăng");
-    if (path.includes("/admin/skills")) return t("admin_skills_title", "Quản lý Kỹ năng IT");
+    if (path.includes("/admin/skills")) return t("admin_skills_title", "Quản lý Kỹ năng");
     if (path.includes("/admin/settings")) return t("admin_settings_title", "Cấu hình Hệ thống");
     return t("admin_portal", "Quản trị Hệ thống");
   };

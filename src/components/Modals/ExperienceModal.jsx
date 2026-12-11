@@ -54,15 +54,16 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
     e.preventDefault();
     onSubmit({
       ...formData,
+      current: isCurrentlyWorking,
       endDate: isCurrentlyWorking ? null : formData.endDate,
     });
   };
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black opacity-50" onClick={onClose}></div>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl overflow-y-auto max-h-[90vh]">
+      <div className="fixed inset-0 z-[100] bg-black/50" onClick={onClose}></div>
+      <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4">
+        <div className="relative my-4 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
 
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-blueGray-200">
@@ -86,6 +87,7 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
                   value={formData.companyName}
                   onChange={handleChange}
                   required
+                  placeholder="Ví dụ: Công ty TNHH Công nghệ ABC"
                   className="w-full px-3 py-3 rounded shadow text-sm bg-white border border-blueGray-200 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                 />
               </div>
@@ -101,6 +103,7 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
                   value={formData.position}
                   onChange={handleChange}
                   required
+                  placeholder="Ví dụ: Nhân viên kinh doanh"
                   className="w-full px-3 py-3 rounded shadow text-sm bg-white border border-blueGray-200 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                 />
               </div>
@@ -162,6 +165,7 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
                   rows="3"
                   value={formData.description}
                   onChange={handleChange}
+                  placeholder="Mô tả trách nhiệm, công việc và công nghệ đã sử dụng..."
                   className="w-full px-3 py-3 rounded shadow text-sm bg-white border border-blueGray-200 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                 ></textarea>
               </div>
@@ -176,7 +180,7 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
                   rows="2"
                   value={formData.achievement}
                   onChange={handleChange}
-                  placeholder={t('achievement_placeholder')}
+                  placeholder="Ví dụ: Tối ưu thời gian tải trang, hoàn thành dự án đúng hạn..."
                   className="w-full px-3 py-3 rounded shadow text-sm bg-white border border-blueGray-200 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                 ></textarea>
               </div>
@@ -193,7 +197,7 @@ export default function ExperienceModal({ isOpen, onClose, onSubmit, initialData
               </button>
               <button 
                 type="submit" 
-                className="bg-lightBlue-500 text-white font-bold uppercase text-sm px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150"
+                className="mr-1 mb-1 rounded bg-emerald-600 px-6 py-3 text-sm font-bold uppercase text-white shadow transition-all duration-150 hover:bg-emerald-700 hover:shadow-lg focus:outline-none"
               >
                 {initialData ? t('update') : t('create')}
               </button>

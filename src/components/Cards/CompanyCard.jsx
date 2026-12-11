@@ -7,7 +7,7 @@ export default function CompanyCard({ company }) {
   const { t } = useTranslation();
   const [imgError, setImgError] = useState(false);
 
-  const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(company.name || "IT")}&background=e8f8ee&color=00b14f&size=100&bold=true`;
+  const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(company.name || "VH")}&background=e3eae2&color=4a644a&size=100&bold=true`;
 
   return (
     <div className="group relative bg-white border border-gray-200 rounded-xl p-5 hover:border-emerald-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between h-full">
@@ -36,7 +36,7 @@ export default function CompanyCard({ company }) {
         {/* Badges: Industry & Size */}
         <div className="flex flex-wrap gap-1.5 mb-3">
           <span className="text-xs font-semibold px-2.5 py-1 bg-gray-100 text-gray-600 rounded-md">
-            {company.industry || "Công nghệ phần mềm"}
+            {company.industry || "Đa ngành"}
           </span>
           <span className="text-xs font-medium px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md">
             <i className="fas fa-users text-[10px] mr-1"></i>
@@ -46,7 +46,7 @@ export default function CompanyCard({ company }) {
 
         {/* Description */}
         <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 mb-4">
-          {company.description || "Doanh nghiệp công nghệ hàng đầu với môi trường làm việc năng động và chế độ đãi ngộ hấp dẫn."}
+          {company.description || "Doanh nghiệp đang tuyển dụng trên ViecHub."}
         </p>
       </div>
 

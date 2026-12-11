@@ -21,6 +21,13 @@ export default function Login() {
   const handleSuccessfulAuth = (user) => {
     if (loginContext) loginContext(user);
 
+    const redirectPath = searchParams.get("redirect");
+    // "//host" and "/\\host" are protocol-relative / backslash tricks, not in-app paths
+    if (redirectPath && /^\/(?![\/\\])/.test(redirectPath)) {
+      navigate(redirectPath);
+      return;
+    }
+
     const role = user.role?.toUpperCase() || "";
     if (role === "ADMIN" || role === "SYSTEM_ADMIN" || role === "SUPER_ADMIN") {
       navigate("/admin/dashboard");
@@ -52,7 +59,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const { user } = await authService.googleLogin(idToken, "STUDENT");
+      const { user } = await authService.googleLogin(idToken, "CANDIDATE");
       handleSuccessfulAuth(user);
     } catch (err) {
       console.error("Google Auth failed:", err);
@@ -69,12 +76,12 @@ export default function Login() {
         {/* Brand Header */}
         <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2 mb-2 text-sm text-gray-500 font-medium">
-            <span>Chào mừng bạn đến với</span>
+            <span>{t("welcome_to", "Chào mừng bạn đến với")}</span>
             <span className="font-bold text-gray-900 flex items-center gap-1">
               <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs">
                 <i className="fas fa-terminal"></i>
               </span>
-              IT<span className="text-emerald-600"> Job</span>
+              Viec<span className="text-emerald-600">Hub</span>
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
@@ -87,7 +94,7 @@ export default function Login() {
           <GoogleAuthButton
             onGoogleToken={handleGoogleAuth}
             loading={loading}
-            text="Đăng nhập bằng Google"
+            text={t("login_with_google", "Đăng nhập bằng Google")}
           />
         </div>
 
@@ -165,7 +172,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            style={{ backgroundColor: '#00b14f', color: '#ffffff' }}
+            style={{ backgroundColor: '#00873d', color: '#ffffff' }}
             className={`w-full hover:bg-emerald-700 active:bg-emerald-800 font-bold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer ${
               loading ? "opacity-70 cursor-not-allowed" : ""
             }`}

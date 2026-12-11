@@ -2,7 +2,6 @@ import React from "react";
 import { Outlet } from "react-router-dom";
 import HeaderNavbar from "components/Navbars/HeaderNavbar"; 
 import MainFooter from "components/Footers/MainFooter";
-import ChatWidget from "components/Chat/ChatWidget"; 
 
 export default function CandidateLayout() {
   return (
@@ -12,7 +11,6 @@ export default function CandidateLayout() {
         <Outlet />
       </main>
       <MainFooter />
-      <ChatWidget />
     </>
   );
 }

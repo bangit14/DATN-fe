@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
+import { safeUrl } from "utils/safeUrl";
 
 export default function ApplyJobModal({ 
     isOpen, 
@@ -75,7 +76,7 @@ export default function ApplyJobModal({
                               {t('cv_ready')}
                           </span>
                           <a 
-                            href={cvUrl} 
+                            href={safeUrl(cvUrl)} 
                             target="_blank" 
                             rel="noreferrer" 
                             className="text-xs bg-white text-emerald-600 px-2 py-1 rounded border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all shadow-sm"

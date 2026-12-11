@@ -1,496 +1,461 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import jobService from "services/jobService";
-import profileService from "services/profileService";
+import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+import { CATEGORY_TREE } from "constants/jobDirectoryData";
+import "./HomePage.css";
+
+const CITIES = ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "Cần Thơ"];
+const CATS_PER_PAGE = 6;
+const JOBS_PER_PAGE = 12;
+const MAX_DOTS = 10;
+
+// What the job list can be filtered by: each maps to one parameter of GET /jobs/search.
+const FILTERS = {
+  location: { vi: "Địa điểm", en: "Location",
+    options: ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Bình Dương", "Đồng Nai", "Bắc Ninh", "Khánh Hòa", "Remote"].map((v) => ({ value: v, vi: v, en: v })) },
+  level: { vi: "Cấp bậc", en: "Level",
+    options: [["INTERN", "Thực tập sinh", "Intern"], ["FRESHER", "Mới tốt nghiệp", "Fresher"], ["JUNIOR", "Junior", "Junior"], ["MIDDLE", "Middle", "Middle"], ["SENIOR", "Senior", "Senior"]]
+      .map(([value, vi, en]) => ({ value, vi, en })) },
+  workMode: { vi: "Hình thức làm việc", en: "Work mode",
+    options: [["ONSITE", "Tại văn phòng", "On site"], ["HYBRID", "Linh hoạt (Hybrid)", "Hybrid"], ["REMOTE", "Làm từ xa", "Remote"]]
+      .map(([value, vi, en]) => ({ value, vi, en })) },
+  industry: { vi: "Ngành nghề", en: "Industry",
+    options: CATEGORY_TREE.map((c) => ({ value: c.keyword, vi: c.vi, en: c.en })) },
+};
+const WORK_MODE_LABEL = Object.fromEntries(FILTERS.workMode.options.map((o) => [o.value, o]));
+
+// The sample match report: 5 of 6 requirements met, so the score is 5/6 = 83%.
+const MATCH = [
+  ["Facebook Ads", true], ["Google Ads", true], ["Google Analytics", true],
+  ["Viết nội dung (copywriting)", true], ["Từ 1 năm kinh nghiệm", true], ["SEO", false],
+];
+
+// The search summary carries no salary today; show one only when the job has it.
+const formatSalary = (job, t) => {
+  if (job.salaryNegotiable) return t("hp_salary_negotiable", "Thỏa thuận");
+  const min = job.minSalary ? Number(job.minSalary) : 0;
+  const max = job.maxSalary ? Number(job.maxSalary) : 0;
+  const fmt = (n) => (job.currency === "VND" || !job.currency ? `${Math.round(n / 1e6)} triệu` : `$${n}`);
+  if (min && max) return `${fmt(min)} – ${fmt(max)}`;
+  if (max) return t("hp_salary_up_to", "Tới {{v}}", { v: fmt(max) });
+  if (min) return t("hp_salary_from", "Từ {{v}}", { v: fmt(min) });
+  return "";
+};
+
+const timeAgo = (iso, t) => {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!iso || Number.isNaN(ms) || ms < 0) return "";
+  const hours = Math.floor(ms / 36e5);
+  if (hours < 1) return t("hp_just_now", "Vừa đăng");
+  if (hours < 24) return t("hp_hours_ago", "{{n}} giờ trước", { n: hours });
+  return t("hp_days_ago", "{{n}} ngày trước", { n: Math.floor(hours / 24) });
+};
+
+const Chevron = ({ dir = "right" }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"
+    style={{ transform: dir === "left" ? "rotate(180deg)" : dir === "down" ? "rotate(90deg)" : undefined }}>
+    <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const jobsLink = (keyword) => `/jobs?keyword=${encodeURIComponent(keyword)}`;
+
+function CvSheet({ isEn }) {
+  const cv = SAMPLE_CV_DATA;
+  const job = cv.experiences[0];
+  return (
+    <article className="vh-sheet vh-sheet--cv" data-ui aria-label={isEn ? "Sample CV" : "CV mẫu"}>
+      <h3>{cv.fullName}</h3>
+      <p className="sub">{cv.title} · {cv.address}</p>
+      <h4>{isEn ? "Summary" : "Giới thiệu"}</h4>
+      <p>{cv.summary}</p>
+      <h4>{isEn ? "Skills" : "Kỹ năng"}</h4>
+      <ul className="chips">{cv.skills[0].items.map((s) => <li key={s}>{s}</li>)}</ul>
+      <h4>{isEn ? "Experience" : "Kinh nghiệm"}</h4>
+      <p><b>{job.role}</b> · {job.company}</p>
+      <p className="sub">{job.duration}</p>
+      <p>{job.desc}</p>
+      <h4>{isEn ? "Education" : "Học vấn"}</h4>
+      <p>{cv.educations[0].school} · {cv.educations[0].major}</p>
+    </article>
+  );
+}
+
+function MatchSheet({ isEn }) {
+  const met = MATCH.filter(([, ok]) => ok).length;
+  const score = Math.round((met / MATCH.length) * 100);
+  return (
+    <article className="vh-sheet vh-sheet--match" data-ui aria-label={isEn ? "Sample match report" : "Báo cáo phù hợp mẫu"}>
+      <p className="sub">{SAMPLE_CV_DATA.fullName} × Chuyên viên Digital Marketing</p>
+      <div className="score"><b>{score}%</b><span>{isEn ? "match" : "phù hợp"}</span></div>
+      <div className="bar" role="img" aria-label={`${score}%`}><i style={{ width: `${score}%` }} /></div>
+      <h4>{isEn ? `${met} of ${MATCH.length} requirements met` : `Đáp ứng ${met} trên ${MATCH.length} yêu cầu`}</h4>
+      <ul className="req">
+        {MATCH.map(([req, ok]) => (
+          <li key={req}><span>{req}</span><span className={ok ? "ok" : "miss"}>{ok ? (isEn ? "Has it" : "Đã có") : (isEn ? "Missing" : "Còn thiếu")}</span></li>
+        ))}
+      </ul>
+      <h4>{isEn ? "To raise the score" : "Để tăng điểm"}</h4>
+      <p>{isEn ? "Add an SEO course or a project where you ranked a page." : "Bổ sung khoá học SEO hoặc một dự án bạn từng đưa trang web lên top tìm kiếm."}</p>
+    </article>
+  );
+}
+
+function StatusSheet({ isEn }) {
+  const steps = isEn
+    ? [["Applied", "02/12, 21:14", true], ["Employer viewed your CV", "04/12, 09:02", true], ["Invited to interview", "Fri 12/12, 10:00", true], ["Result", "", false]]
+    : [["Đã nộp hồ sơ", "02/12, 21:14", true], ["Nhà tuyển dụng đã xem CV", "04/12, 09:02", true], ["Mời phỏng vấn", "Thứ Sáu 12/12, 10:00", true], ["Kết quả", "", false]];
+  return (
+    <article className="vh-sheet vh-sheet--status" data-ui aria-label={isEn ? "Sample application status" : "Trạng thái ứng tuyển mẫu"}>
+      <p className="sub">Chuyên viên Digital Marketing</p>
+      <h3>Công ty TNHH Bán lẻ Ánh Dương</h3>
+      <ul className="steps" style={{ marginTop: 16 }}>
+        {steps.map(([label, when, done]) => (
+          <li key={label} className={done ? "done" : ""}>{label}{when && <time>{when}</time>}</li>
+        ))}
+      </ul>
+    </article>
+  );
+}
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const isEn = (i18n.resolvedLanguage || i18n.language || "vi").startsWith("en");
+  const rootRef = useRef(null);
+  const railRef = useRef(null);
+  const filterRef = useRef(null);
 
-  // Search State
   const [keyword, setKeyword] = useState("");
-  const [location, setLocation] = useState("");
-  const [savedJobs, setSavedJobs] = useState([]);
+  const [city, setCity] = useState("");
+  // Category tree: which page of parents, which parent is open.
+  const [catPage, setCatPage] = useState(0);
+  const [openCat, setOpenCat] = useState(null);
+  // Job list: filter kind, its value, page.
+  const [filterBy, setFilterBy] = useState("location");
+  const [filterValue, setFilterValue] = useState("");
+  const [filterMenu, setFilterMenu] = useState(false);
+  const [page, setPage] = useState(0);
   const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalJobs, setTotalJobs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [sheet, setSheet] = useState("match");
 
-  // Initial Mock Jobs matching the image
-  const defaultJobs = [
-    {
-      id: 1,
-      title: "Senior Java Developer (Spring Boot, Microservices)",
-      companyName: "FPT Software",
-      companyLogo: "https://ui-avatars.com/api/?name=FPT&background=f0fdf4&color=00b14f&size=100&bold=true",
-      salary: "LƯƠNG THỎA THUẬN",
-      salaryType: "orange",
-      skills: ["Java", "Spring Boot", "Microservices"],
-      location: "Hà Nội",
-      postedAgo: "2 ngày trước",
-      badge: "",
-    },
-    {
-      id: 2,
-      title: "Frontend Engineer (React/TypeScript)",
-      companyName: "VNG Corporation",
-      companyLogo: "https://ui-avatars.com/api/?name=VNG&background=fff7ed&color=ea580c&size=100&bold=true",
-      salary: "UP TO $2000",
-      salaryType: "green",
-      skills: ["ReactJS", "TypeScript", "Redux"],
-      location: "Hồ Chí Minh",
-      postedAgo: "5 giờ trước",
-      badge: "NEW",
-    },
-    {
-      id: 3,
-      title: "Data Scientist (Python, Machine Learning)",
-      companyName: "Viettel Cyberspace",
-      companyLogo: "https://ui-avatars.com/api/?name=VT&background=fef2f2&color=dc2626&size=100&bold=true",
-      salary: "UP TO 40M VNĐ",
-      salaryType: "green",
-      skills: ["Python", "Machine Learning", "AI"],
-      location: "Hà Nội",
-      postedAgo: "1 ngày trước",
-      badge: "",
-    },
-  ];
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    const v = filterValue;
+    try {
+      const res = await jobService.searchJobs(
+        filterBy === "industry" ? v : "",
+        filterBy === "workMode" && v ? v : "ALL",
+        filterBy === "location" ? v : "",
+        "", "", page, JOBS_PER_PAGE,
+        filterBy === "level" ? v : "",
+      );
+      const total = res?.totalElements ?? 0;
+      if (!v) setTotalJobs(total || null);
+      setTotalPages(res?.totalPages ?? Math.ceil(total / JOBS_PER_PAGE));
+      setJobs((res?.content || []).map((j) => ({
+        id: j.id,
+        title: j.title,
+        companyName: j.companyName || "",
+        logo: j.companyLogo || "",
+        location: j.location || "",
+        workMode: j.workMode || "",
+        salary: formatSalary(j, t),
+        postedAgo: timeAgo(j.publishedAt || j.createdAt, t),
+      })));
+    } catch (err) {
+      console.error("Home: could not load jobs", err);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [t, filterBy, filterValue, page]);
 
-  // Employers matching the 6 grid cards
-  const topEmployers = [
-    { id: 1, name: "FPT Software", logoText: "FPT", color: "#00b14f" },
-    { id: 2, name: "VNG Corporation", logoText: "VNG", color: "#ea580c" },
-    { id: 3, name: "Viettel Group", logoText: "VT", color: "#dc2626" },
-    { id: 4, name: "VNPT Technology", logoText: "VNPT", color: "#2563eb" },
-    { id: 5, name: "CMC Global", logoText: "CMC", color: "#0284c7" },
-    { id: 6, name: "TMA Solutions", logoText: "TMA", color: "#7c3aed" },
-  ];
+  useEffect(() => { load(); }, [load]);
 
-  // Blog Articles matching Image 3
-  const blogArticles = [
-    {
-      id: 1,
-      tag: "PHỎNG VẤN",
-      title: "Top 20 câu hỏi phỏng vấn Spring Boot thường gặp nhất 2024",
-      desc: "Tổng hợp các câu hỏi từ cơ bản đến nâng cao giúp bạn tự tin chinh phục nhà tuyển dụng trong buổi phỏng vấn Java Backend.",
-      date: "12/05/2024",
-      image: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      id: 2,
-      tag: "KỸ NĂNG",
-      title: "Lộ trình học ReactJS từ con số 0 đến có việc làm sau 6 tháng",
-      desc: "Hướng dẫn chi tiết từng bước học tập, tài liệu tham khảo và cách xây dựng portfolio để ứng tuyển vị trí Frontend Developer.",
-      date: "10/05/2024",
-      image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80",
-    },
-    {
-      id: 3,
-      tag: "ĐỊNH HƯỚNG",
-      title: "Thị trường IT 2024: Cơ hội nào cho Fresher & Junior?",
-      desc: "Phân tích xu hướng tuyển dụng, những ngôn ngữ lập trình được săn đón và lời khuyên cho người mới bắt đầu sự nghiệp.",
-      date: "08/05/2024",
-      image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=600&q=80",
-    },
-  ];
-
+  // Entrances: each [data-rise] rises once as it enters. Content stays visible if this never runs.
   useEffect(() => {
-    const loadRealJobs = async () => {
-      setLoading(true);
-      try {
-        const res = await jobService.searchJobs("", "ALL", "", "", "", 0, 3);
-        if (res && res.content && res.content.length > 0) {
-          const rawJobs = res.content;
-          const uniqueCompanyIds = [...new Set(rawJobs.map((j) => j.companyId).filter(Boolean))];
+    const root = rootRef.current;
+    if (!root || !("IntersectionObserver" in window)) return undefined;
+    root.classList.add("vh-anim");
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    root.querySelectorAll("[data-rise]:not(.is-in)").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [loading]);
 
-          const companyInfos = await Promise.all(
-            uniqueCompanyIds.map(async (id) => {
-              try {
-                const comp = await profileService.getCompanyById(id);
-                return { id, data: comp };
-              } catch {
-                return { id, data: null };
-              }
-            })
-          );
-
-          const companyMap = {};
-          companyInfos.forEach((item) => {
-            if (item.data) companyMap[item.id] = item.data;
-          });
-
-          const enriched = rawJobs.map((j, idx) => {
-            const comp = companyMap[j.companyId];
-            return {
-              id: j.id,
-              title: j.title,
-              companyName: comp?.name || j.companyName || defaultJobs[idx % 3].companyName,
-              companyLogo: comp?.logoUrl || defaultJobs[idx % 3].companyLogo,
-              salary: j.salary || j.stipend || defaultJobs[idx % 3].salary,
-              salaryType: idx === 0 ? "orange" : "green",
-              skills: j.skills?.map((s) => typeof s === "object" ? s.skillName || s.name : s) || defaultJobs[idx % 3].skills,
-              location: j.location || "Hà Nội",
-              postedAgo: "2 ngày trước",
-              badge: idx === 1 ? "NEW" : "",
-            };
-          });
-          setJobs(enriched);
-        } else {
-          setJobs(defaultJobs);
-        }
-      } catch (err) {
-        setJobs(defaultJobs);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadRealJobs();
-  }, []);
+  // The "filter by" menu closes on a click outside it or on Escape.
+  useEffect(() => {
+    if (!filterMenu) return undefined;
+    const onDown = (e) => { if (!filterRef.current?.contains(e.target)) setFilterMenu(false); };
+    const onKey = (e) => { if (e.key === "Escape") setFilterMenu(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [filterMenu]);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/jobs?keyword=${encodeURIComponent(keyword)}&city=${encodeURIComponent(location)}`);
+    navigate(`/jobs?keyword=${encodeURIComponent(keyword)}&city=${encodeURIComponent(city)}`);
   };
 
-  const handleTagClick = (tag) => {
-    setKeyword(tag);
-    navigate(`/jobs?keyword=${encodeURIComponent(tag)}`);
-  };
+  const showCat = (i) => setOpenCat(i);
+  const catPages = Math.ceil(CATEGORY_TREE.length / CATS_PER_PAGE);
+  const pageCats = CATEGORY_TREE.slice(catPage * CATS_PER_PAGE, (catPage + 1) * CATS_PER_PAGE);
+  const cat = openCat === null ? null : CATEGORY_TREE[openCat];
+  const label = (o) => (isEn ? o.en : o.vi);
 
-  const toggleSaveJob = (id) => {
-    if (savedJobs.includes(id)) {
-      setSavedJobs(savedJobs.filter((j) => j !== id));
-    } else {
-      setSavedJobs([...savedJobs, id]);
-    }
-  };
+  const chooseFilter = (kind) => { setFilterBy(kind); setFilterValue(""); setPage(0); setFilterMenu(false); railRef.current?.scrollTo({ left: 0 }); };
+  const chooseValue = (v) => { setFilterValue(v); setPage(0); };
+  const scrollRail = (dir) => railRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
+  const dots = Math.min(totalPages, MAX_DOTS);
 
-  const displayJobs = jobs.length > 0 ? jobs : defaultJobs;
+  const sheets = [
+    ["cv", isEn ? "Your CV" : "CV của bạn"],
+    ["match", isEn ? "Match score" : "Điểm phù hợp"],
+    ["status", isEn ? "Application status" : "Trạng thái ứng tuyển"],
+  ];
 
   return (
-    <div className="bg-[#f4fcef] min-h-screen text-[#161d16] font-sans antialiased overflow-x-hidden">
-      
-      {/* Decorative Background Blur */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#00b14f]/5 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/4 pointer-events-none" />
-      <div className="absolute top-40 left-0 w-[500px] h-[500px] bg-[#fb7800]/5 rounded-full blur-[100px] -translate-x-1/2 pointer-events-none" />
-
-      {/* ================= HERO SECTION (Image 1) ================= */}
-      <section className="w-full pt-12 pb-20 relative z-10 flex flex-col items-center justify-center min-h-[58vh]">
-        <div className="max-w-[1200px] mx-auto px-4 w-full text-center flex flex-col items-center">
-          
-          {/* Hero Main Heading */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#161d16] mb-4 max-w-4xl tracking-tight leading-tight">
-            Khám phá{" "}
-            <span className="text-[#00b14f] relative inline-block">
-              1.500+ Việc làm IT
-              <svg 
-                className="absolute -bottom-1.5 left-0 w-full text-[#fb7800]" 
-                preserveAspectRatio="none" 
-                style={{ height: "6px" }} 
-                viewBox="0 0 100 10"
-              >
-                <path d="M0 5 Q 50 10 100 5 Q 50 0 0 5 Z" fill="currentColor" />
-              </svg>
-            </span>
-            <br />
-            dành riêng cho bạn
+    <div className="vh-home" ref={rootRef}>
+      {/* HERO: title, wide search, the category tree beside its most searched titles */}
+      <section className="vh-hero" aria-labelledby="vh-h1">
+        <div className="vh-wrap">
+          <h1 id="vh-h1" className="vh-hero__title" data-rise>
+            {isEn ? "Jobs in every trade" : "Việc làm cho mọi ngành nghề"}
           </h1>
-
-          <p className="text-sm sm:text-base text-[#3d4a3d] max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
-            Nền tảng tuyển dụng chuyên biệt dành cho kỹ sư phần mềm, chuyên gia dữ liệu và sinh viên IT tài năng.
+          <p className="vh-hero__lead" data-rise style={{ "--i": 1 }}>
+            {isEn
+              ? "Search jobs, build a CV, and see how well it matches each job before you apply."
+              : "Tìm việc, tạo CV và biết CV của bạn khớp bao nhiêu với từng tin tuyển dụng trước khi nộp."}
+            {totalJobs ? (
+              <b> {isEn ? `${totalJobs.toLocaleString()} jobs open now.` : `${totalJobs.toLocaleString("vi-VN")} việc làm đang tuyển.`}</b>
+            ) : null}
           </p>
+          <form className="vh-search" onSubmit={handleSearch} role="search" data-rise style={{ "--i": 2 }}>
+            <label className="vh-sr" htmlFor="vh-kw">{isEn ? "Job title, skill or company" : "Vị trí tuyển dụng, kỹ năng, tên công ty"}</label>
+            <input id="vh-kw" value={keyword} onChange={(e) => setKeyword(e.target.value)}
+              placeholder={isEn ? "Job title, skill or company" : "Vị trí tuyển dụng, kỹ năng, tên công ty"} />
+            <label className="vh-sr" htmlFor="vh-city">{isEn ? "City" : "Địa điểm"}</label>
+            <select id="vh-city" value={city} onChange={(e) => setCity(e.target.value)}>
+              <option value="">{isEn ? "All cities" : "Tất cả địa điểm"}</option>
+              {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <button type="submit" className="vh-btn">{isEn ? "Search" : "Tìm kiếm"}</button>
+          </form>
 
-          {/* Search Box Container */}
-          <div className="w-full max-w-4xl bg-white p-2 sm:p-2.5 rounded-2xl shadow-xl flex flex-col md:flex-row gap-2 transition-all duration-300 hover:shadow-2xl border border-gray-100">
-            
-            {/* Keyword Field */}
-            <div className="flex-1 flex items-center bg-[#ffffff] px-4 py-3 rounded-xl border border-gray-100 group focus-within:ring-2 focus-within:ring-[#00b14f] transition-all">
-              <i className="fas fa-search text-gray-400 mr-3 text-sm group-focus-within:text-[#00b14f]"></i>
-              <input
-                type="text"
-                className="w-full bg-transparent border-none outline-none text-sm text-gray-900 placeholder:text-gray-400 font-medium"
-                placeholder="Từ khóa, Chức danh, Kỹ năng (VD: Java, React...)"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch(e)}
-              />
-            </div>
-
-            {/* Location Dropdown */}
-            <div className="w-full md:w-64 flex items-center bg-[#ffffff] px-4 py-3 rounded-xl border border-gray-100 relative cursor-pointer group hover:bg-gray-50 transition-colors">
-              <i className="fas fa-map-marker-alt text-gray-400 mr-2.5 text-sm group-hover:text-[#00b14f]"></i>
-              <select
-                className="w-full bg-transparent border-none outline-none text-sm text-gray-800 font-medium appearance-none cursor-pointer pr-6"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              >
-                <option value="">Tất cả địa điểm</option>
-                <option value="Hà Nội">Hà Nội</option>
-                <option value="Hồ Chí Minh">Hồ Chí Minh</option>
-                <option value="Đà Nẵng">Đà Nẵng</option>
-              </select>
-              <i className="fas fa-chevron-down absolute right-4 text-xs text-gray-400 pointer-events-none"></i>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              onClick={handleSearch}
-              className="bg-[#00b14f] hover:bg-[#008c3e] text-white font-bold text-sm px-8 py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg active:scale-[0.98] cursor-pointer"
-            >
-              <span>Tìm kiếm</span>
-            </button>
-          </div>
-
-          {/* Trending Tech Tags */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="text-gray-500 uppercase font-bold tracking-wider mr-1">
-              XU HƯỚNG:
-            </span>
-            {["Java", "ReactJS", ".NET", "Tester", "Python"].map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => handleTagClick(tag)}
-                className="px-4 py-1.5 bg-[#dde5d9]/60 hover:bg-[#00b14f]/15 hover:text-[#00b14f] text-[#3d4a3d] font-medium rounded-full transition-colors cursor-pointer"
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      {/* ================= SECTION 1: VIỆC LÀM TỐT NHẤT (Image 2) ================= */}
-      <section className="w-full py-14 bg-[#eef6ea] relative">
-        <div className="max-w-[1200px] mx-auto px-4">
-          
-          {/* Header Row */}
-          <div className="flex items-end justify-between mb-8">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#161d16] flex items-center gap-2.5">
-                <span>Việc làm tốt nhất</span>
-                <span className="bg-red-100 text-red-600 text-[11px] px-2.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold">
-                  HOT
+          <div className="vh-trades" data-rise style={{ "--i": 3 }}
+            onMouseLeave={() => setOpenCat(null)}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpenCat(null); }}>
+            <nav className="vh-cats" aria-label={isEn ? "Job categories" : "Danh mục ngành nghề"}>
+              <ul>
+                {pageCats.map((c, k) => {
+                  const i = catPage * CATS_PER_PAGE + k;
+                  return (
+                    <li key={c.vi}>
+                      <button type="button" className="vh-cat" aria-expanded={openCat === i} aria-controls="vh-cat-panel"
+                        onMouseEnter={() => showCat(i)} onFocus={() => showCat(i)}
+                        onClick={() => (openCat === i ? setOpenCat(null) : showCat(i))}>
+                        <span>{label(c)}</span><Chevron />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="vh-cats__foot">
+                <span>{catPage + 1}/{catPages}</span>
+                <span className="vh-cats__arrows">
+                  <button type="button" className="vh-round" aria-label={isEn ? "Previous categories" : "Nhóm ngành trước"}
+                    disabled={catPage === 0} onClick={() => { setCatPage(catPage - 1); setOpenCat(null); }}><Chevron dir="left" /></button>
+                  <button type="button" className="vh-round" aria-label={isEn ? "More categories" : "Nhóm ngành tiếp"}
+                    disabled={catPage === catPages - 1} onClick={() => { setCatPage(catPage + 1); setOpenCat(null); }}><Chevron /></button>
                 </span>
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                Cơ hội tuyệt vời từ các công ty công nghệ hàng đầu
-              </p>
-            </div>
-
-            <Link
-              to="/jobs"
-              className="hidden md:flex items-center gap-1.5 text-sm font-bold text-[#00b14f] hover:text-[#008c3e] transition-colors group"
-            >
-              <span>Xem tất cả</span>
-              <i className="fas fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-            </Link>
-          </div>
-
-          {/* 3 Job Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayJobs.slice(0, 3).map((job) => {
-              const isSaved = savedJobs.includes(job.id);
-              return (
-                <div
-                  key={job.id}
-                  className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden h-full border border-gray-100"
-                >
-                  {/* Top Decorative Green Line on Hover */}
-                  <div className="absolute top-0 left-0 w-full h-1 bg-[#00b14f] transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
-
-                  <div>
-                    {/* Card Header: Logo & Badge/Save */}
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="w-14 h-14 rounded-xl bg-gray-50 border border-gray-100 p-2 flex items-center justify-center flex-shrink-0 shadow-sm">
-                        <img
-                          src={job.companyLogo}
-                          alt={job.companyName}
-                          className="w-full h-full object-contain rounded-lg"
-                        />
-                      </div>
-
-                      <div className="flex flex-col items-end gap-2">
-                        <span
-                          className={`text-[11px] px-2.5 py-1 rounded-md uppercase font-bold tracking-wide ${
-                            job.salaryType === "orange"
-                              ? "bg-amber-50 text-amber-700 border border-amber-100"
-                              : "bg-emerald-50 text-[#00b14f] border border-emerald-100"
-                          }`}
-                        >
-                          {job.salary}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => toggleSaveJob(job.id)}
-                          className="text-gray-400 hover:text-red-500 transition-colors p-1 cursor-pointer"
-                          title="Lưu tin"
-                        >
-                          <i className={`${isSaved ? "fas text-red-500" : "far"} fa-heart text-base`}></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Job Title */}
-                    <Link to={`/jobs/${job.id}`}>
-                      <h3 className="text-base font-bold text-gray-900 group-hover:text-[#00b14f] transition-colors line-clamp-1 mb-1">
-                        {job.title}
-                      </h3>
-                    </Link>
-
-                    {/* Company Name */}
-                    <p className="text-xs font-semibold text-gray-500 mb-4 line-clamp-1">
-                      {job.companyName}
-                    </p>
-
-                    {/* Tech Skill Tags */}
-                    <div className="flex flex-wrap gap-1.5 mb-6">
-                      {job.skills?.slice(0, 3).map((skill, idx) => (
-                        <span
-                          key={idx}
-                          className="bg-[#dde5d9]/60 text-gray-700 text-[11px] font-medium px-3 py-1 rounded-full"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Card Footer: Meta */}
-                  <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100 text-xs text-gray-500">
-                    <div className="flex items-center gap-4">
-                      <span className="flex items-center gap-1.5">
-                        <i className="fas fa-map-marker-alt text-gray-400 text-[11px]"></i>
-                        {job.location}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <i className="far fa-clock text-gray-400 text-[11px]"></i>
-                        {job.postedAgo}
-                      </span>
-                    </div>
-
-                    {job.badge && (
-                      <span className="bg-[#ffd9dd] text-[#af294c] text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                        {job.badge}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Mobile view all link */}
-          <div className="mt-8 flex justify-center md:hidden">
-            <Link
-              to="/jobs"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#00b14f] text-[#00b14f] font-bold text-xs rounded-xl hover:bg-[#00b14f] hover:text-white transition-colors"
-            >
-              Xem thêm việc làm
-            </Link>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ================= SECTION 2: NHÀ TUYỂN DỤNG HÀNG ĐẦU (Image 2) ================= */}
-      <section className="w-full py-16 bg-white relative overflow-hidden">
-        <div className="max-w-[1200px] mx-auto px-4">
-          
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#161d16] mb-2">
-              Nhà tuyển dụng hàng đầu
-            </h2>
-            <p className="text-xs sm:text-sm text-gray-500 font-normal">
-              Hàng trăm doanh nghiệp tin tưởng IT-Job để tìm kiếm nhân tài
-            </p>
-          </div>
-
-          {/* 6 Logo Grid Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {topEmployers.map((emp) => (
-              <Link
-                key={emp.id}
-                to={`/companies`}
-                className="bg-white border border-gray-200/80 rounded-2xl p-5 flex flex-col items-center justify-center aspect-square hover:shadow-md hover:border-[#00b14f]/50 transition-all group"
-              >
-                <div
-                  className="w-14 h-14 rounded-xl flex items-center justify-center font-extrabold text-lg text-white shadow-sm group-hover:scale-105 transition-transform"
-                  style={{ backgroundColor: emp.color }}
-                >
-                  {emp.logoText}
-                </div>
-                <span className="text-xs font-bold text-gray-700 group-hover:text-[#00b14f] mt-3 text-center truncate w-full">
-                  {emp.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      {/* ================= SECTION 3: CẨM NANG NGHỀ NGHIỆP (Image 3) ================= */}
-      <section className="w-full py-16 bg-[#eef6ea]">
-        <div className="max-w-[1200px] mx-auto px-4">
-          
-          {/* Header Row */}
-          <div className="flex items-end justify-between mb-8">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#161d16]">
-                Cẩm nang nghề nghiệp
-              </h2>
-              <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                Kinh nghiệm phỏng vấn và phát triển sự nghiệp IT
-              </p>
-            </div>
-
-            <Link
-              to="/interview-practice"
-              className="hidden md:flex items-center gap-1.5 text-sm font-bold text-[#00b14f] hover:text-[#008c3e] transition-colors group"
-            >
-              <span>Đọc thêm</span>
-              <i className="fas fa-arrow-right text-xs group-hover:translate-x-1 transition-transform"></i>
-            </Link>
-          </div>
-
-          {/* 3 Blog Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {blogArticles.map((article) => (
-              <div
-                key={article.id}
-                className="group flex flex-col bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100"
-              >
-                {/* Thumbnail with Pill Tag */}
-                <div className="w-full h-48 relative overflow-hidden">
-                  <img
-                    src={article.image}
-                    alt={article.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-md text-gray-900 text-[11px] font-bold tracking-wider uppercase shadow-sm">
-                    {article.tag}
-                  </div>
-                </div>
-
-                {/* Article Content */}
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-base font-bold text-gray-900 group-hover:text-[#00b14f] transition-colors line-clamp-2 mb-2 leading-snug">
-                    {article.title}
-                  </h3>
-                  <p className="text-xs text-gray-500 line-clamp-2 mb-4 leading-relaxed">
-                    {article.desc}
-                  </p>
-                  <div className="mt-auto flex items-center text-gray-400 text-xs font-medium">
-                    <i className="far fa-calendar-alt mr-2 text-[11px]"></i>
-                    <span>{article.date}</span>
-                  </div>
-                </div>
               </div>
-            ))}
-          </div>
+            </nav>
 
+            <div className="vh-cats__right">
+              {cat ? (
+                <div id="vh-cat-panel" className="vh-panel" aria-label={label(cat)}>
+                  <div className="vh-panel__row">
+                    <p className="vh-panel__label">{isEn ? "Searched a lot" : "Được tìm kiếm nhiều"}</p>
+                    <ul className="vh-panel__chips">
+                      {cat.popular.map((x) => <li key={x}><Link className="vh-pchip vh-pchip--hot" to={jobsLink(x)}>{x}</Link></li>)}
+                    </ul>
+                  </div>
+                  {cat.groups.map((g) => (
+                    <div key={g.name} className="vh-panel__row">
+                      <Link className="vh-panel__label" to={jobsLink(g.name)}>{g.name}</Link>
+                      <ul className="vh-panel__chips">
+                        {g.items.map((x) => <li key={x}><Link className="vh-pchip" to={jobsLink(x)}>{x}</Link></li>)}
+                      </ul>
+                    </div>
+                  ))}
+                  <Link className="vh-link vh-panel__all" to={jobsLink(cat.keyword)}>
+                    {isEn ? `All ${cat.en} jobs` : `Xem tất cả việc làm ${cat.vi}`}
+                  </Link>
+                </div>
+              ) : (
+                // Nothing hovered: the most searched titles of every trade on this page of the list.
+                <div className="vh-panel vh-panel--overview" aria-labelledby="vh-hot-h">
+                  <h2 id="vh-hot-h" className="vh-panel__title">{isEn ? "Searched a lot" : "Được tìm kiếm nhiều"}</h2>
+                  {pageCats.map((c) => (
+                    <div key={c.vi} className="vh-panel__row">
+                      <Link className="vh-panel__label" to={jobsLink(c.keyword)}>{label(c)}</Link>
+                      <ul className="vh-panel__chips">
+                        {c.popular.map((x, k) => (
+                          <li key={x}><Link className={`vh-pchip${k < 2 ? " vh-pchip--hot" : ""}`} to={jobsLink(x)}>{x}</Link></li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
+      {/* LATEST JOBS: real data, one filter kind at a time, paged */}
+      <section className="vh-section vh-jobs" aria-labelledby="vh-jobs-h">
+        <div className="vh-wrap">
+          <div className="vh-jobs__head">
+            <h2 id="vh-jobs-h" className="vh-h2" data-rise>{isEn ? "Latest jobs" : "Việc làm mới nhất"}</h2>
+            <Link to="/jobs" className="vh-link" data-rise style={{ "--i": 1 }}>{isEn ? "See all jobs" : "Xem tất cả"}</Link>
+          </div>
+
+          <div className="vh-toolbar">
+            <div className="vh-filterby" ref={filterRef}>
+              <button type="button" className="vh-filterby__btn" aria-haspopup="true" aria-expanded={filterMenu}
+                onClick={() => setFilterMenu(!filterMenu)}>
+                <span className="vh-filterby__muted">{isEn ? "Filter by:" : "Lọc theo:"}</span>
+                <span>{label(FILTERS[filterBy])}</span>
+                <Chevron dir="down" />
+              </button>
+              {filterMenu && (
+                <ul className="vh-filterby__menu">
+                  {Object.entries(FILTERS).map(([kind, f]) => (
+                    <li key={kind}>
+                      <button type="button" aria-pressed={filterBy === kind} onClick={() => chooseFilter(kind)}>{label(f)}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="vh-rail">
+              <button type="button" className="vh-round" aria-label={isEn ? "Scroll left" : "Cuộn sang trái"} onClick={() => scrollRail(-1)}><Chevron dir="left" /></button>
+              <div className="vh-rail__track" ref={railRef} role="group" aria-label={label(FILTERS[filterBy])}>
+                {[{ value: "", vi: "Tất cả", en: "All" }, ...FILTERS[filterBy].options].map((o) => (
+                  <button key={o.value || "all"} type="button" className="vh-chip" aria-pressed={filterValue === o.value} onClick={() => chooseValue(o.value)}>
+                    {label(o)}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="vh-round" aria-label={isEn ? "Scroll right" : "Cuộn sang phải"} onClick={() => scrollRail(1)}><Chevron /></button>
+            </div>
+          </div>
+
+          {loading ? (
+            <p className="vh-jobs__state">{isEn ? "Loading jobs…" : "Đang tải việc làm…"}</p>
+          ) : error ? (
+            <p className="vh-jobs__state">
+              {isEn ? "Jobs could not be loaded." : "Chưa tải được việc làm."}
+              <button type="button" className="vh-btn vh-btn--small" onClick={load}>{isEn ? "Try again" : "Thử lại"}</button>
+            </p>
+          ) : jobs.length === 0 ? (
+            <p className="vh-jobs__state">{isEn ? "No open jobs match this filter yet." : "Chưa có tin tuyển dụng nào khớp bộ lọc này."}</p>
+          ) : (
+            <ul className="vh-jobs__grid">
+              {jobs.map((job, i) => (
+                <li key={job.id} data-rise style={{ "--i": i % 3 }}>
+                  <Link to={`/jobs/${job.id}`} className="vh-job">
+                    <span className="vh-job__logo" aria-hidden="true">
+                      {(job.companyName || job.title).trim().charAt(0)}
+                    </span>
+                    <span className="vh-job__body">
+                      <span className="vh-job__title">{job.title}</span>
+                      {job.companyName && <span className="vh-job__company">{job.companyName}</span>}
+                      <span className="vh-job__tags">
+                        {job.salary && <span className="vh-tag vh-tag--salary">{job.salary}</span>}
+                        {job.location && <span className="vh-tag">{job.location}</span>}
+                        {WORK_MODE_LABEL[job.workMode] && <span className="vh-tag">{label(WORK_MODE_LABEL[job.workMode])}</span>}
+                        {job.postedAgo && <span className="vh-job__when">{job.postedAgo}</span>}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {totalPages > 1 && !error && (
+            <nav className="vh-pager" aria-label={isEn ? "Job list pages" : "Trang danh sách việc làm"}>
+              <button type="button" className="vh-round vh-round--green" aria-label={isEn ? "Previous page" : "Trang trước"}
+                disabled={page === 0} onClick={() => setPage(page - 1)}><Chevron dir="left" /></button>
+              <span className="vh-pager__dots">
+                {Array.from({ length: dots }, (_, i) => (
+                  <button key={i} type="button" className="vh-dot" aria-label={isEn ? `Page ${i + 1}` : `Trang ${i + 1}`}
+                    aria-current={page === i ? "page" : undefined} onClick={() => setPage(i)} />
+                ))}
+              </span>
+              <button type="button" className="vh-round vh-round--green" aria-label={isEn ? "Next page" : "Trang sau"}
+                disabled={page >= Math.min(totalPages, MAX_DOTS) - 1} onClick={() => setPage(page + 1)}><Chevron /></button>
+            </nav>
+          )}
+        </div>
+      </section>
+
+      {/* WHAT VIECHUB MAKES: CV, match score, application status */}
+      <section className="vh-section vh-made" aria-labelledby="vh-made-h">
+        <div className="vh-wrap vh-made__grid">
+          <div className="vh-made__index">
+            <h2 id="vh-made-h" className="vh-h2" data-rise>{isEn ? "From CV to interview" : "Từ CV đến buổi phỏng vấn"}</h2>
+            <div className="vh-made__picks" role="group" aria-label={isEn ? "Choose what to see" : "Chọn phần muốn xem"}>
+              {sheets.map(([id, label], i) => (
+                <button key={id} type="button" className="vh-made__pick" aria-pressed={sheet === id}
+                  onClick={() => setSheet(id)} data-rise style={{ "--i": i + 1 }}>{label}</button>
+              ))}
+            </div>
+            <p className="vh-made__note" data-rise style={{ "--i": 4 }}>
+              {sheet === "cv" && (isEn ? "Build a CV from a template and export it as a PDF." : "Tạo CV từ mẫu có sẵn và xuất ra PDF để nộp ở bất cứ đâu.")}
+              {sheet === "match" && (isEn ? "Each job shows how well your CV meets its requirements, and what is missing." : "Mỗi tin tuyển dụng cho biết CV của bạn đáp ứng bao nhiêu yêu cầu, và còn thiếu gì.")}
+              {sheet === "status" && (isEn ? "Follow every application, from sent to interview." : "Theo dõi từng hồ sơ, từ lúc nộp đến khi được mời phỏng vấn.")}
+            </p>
+            <Link className="vh-btn" to={sheet === "cv" ? "/cv-templates" : "/jobs"} data-rise style={{ "--i": 5 }}>
+              {sheet === "cv" ? (isEn ? "Make a CV" : "Tạo CV ngay") : (isEn ? "Browse jobs" : "Xem việc làm")}
+            </Link>
+          </div>
+          <div className="vh-made__stage" aria-live="polite">
+            {sheet === "cv" && <CvSheet key="cv" isEn={isEn} />}
+            {sheet === "match" && <MatchSheet key="match" isEn={isEn} />}
+            {sheet === "status" && <StatusSheet key="status" isEn={isEn} />}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA for employers */}
+      <section className="vh-cta" aria-labelledby="vh-cta-h">
+        <div className="vh-wrap vh-cta__grid">
+          <h2 id="vh-cta-h" className="vh-h2" data-rise>{isEn ? "Hiring?" : "Bạn đang tuyển người?"}</h2>
+          <div>
+            <p data-rise style={{ "--i": 1 }}>
+              {isEn
+                ? "Upload your job description file and ViecHub reads the requirements and ranks the CVs for you."
+                : "Tải lên file mô tả công việc, ViecHub tự đọc yêu cầu và xếp hạng CV ứng viên giúp bạn."}
+            </p>
+            <Link to="/employer/login" className="vh-btn" data-rise style={{ "--i": 2 }}>
+              {isEn ? "Post a job" : "Đăng tin tuyển dụng"}
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

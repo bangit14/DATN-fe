@@ -60,6 +60,17 @@ const ERROR_CODE_MAP = {
   PRO_003: "error_update_company_denied",
   UPDATE_COMPANY_DENIED: "error_update_company_denied",
 
+  // Applications (recruitment-service) and CV
+  APP_001: "error_app_not_found",
+  APP_002: "error_app_duplicate",
+  APP_003: "error_app_job_inactive",
+  APP_004: "error_app_cv_invalid",
+  APP_005: "error_app_forbidden",
+  APP_006: "error_app_closed",
+  APP_007: "error_app_reapply_too_soon",
+  APP_008: "error_app_reapply_limit",
+  CV_IN_USE: "error_cv_in_use",
+
   // System & Validation
   SYS_400: "error_validation_failed",
   VALIDATION_FAILED: "error_validation_failed",

@@ -90,7 +90,7 @@ export default function AccountSettings() {
                   <input
                     type="text"
                     disabled
-                    value={user?.email || "student@ptit.edu.vn"}
+                    value={user?.email || ""}
                     className="w-full px-4 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-500 cursor-not-allowed"
                   />
                   <span className="text-[10px] text-gray-400 mt-1 block">Email dùng để đăng nhập và không thể thay đổi</span>

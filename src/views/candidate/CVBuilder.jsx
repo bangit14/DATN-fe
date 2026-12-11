@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "context/AuthContext";
 import profileService from "services/profileService";
+import cvService from "services/cvService";
 import TemplateFormal from "components/CVTemplates/TemplateFormal";
 import TemplateFresh from "components/CVTemplates/TemplateFresh";
 import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
@@ -12,19 +13,24 @@ import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
 
 export default function CVBuilder() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTemplate = searchParams.get("template") || "formal";
+  const initialOnlineCvId = Number(searchParams.get("cvId"));
   const [selectedTemplate, setSelectedTemplate] = useState(initialTemplate);
+  const [onlineCvId, setOnlineCvId] = useState(Number.isInteger(initialOnlineCvId) && initialOnlineCvId > 0 ? initialOnlineCvId : null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Synchronize query param
   const handleTemplateChange = (tplId) => {
     setSelectedTemplate(tplId);
-    setSearchParams({ template: tplId });
+    setSearchParams({
+      template: tplId,
+      ...(onlineCvId ? { cvId: String(onlineCvId) } : {}),
+    });
   };
 
   // CV Title
-  const [cvTitle, setCvTitle] = useState("CV Fresher Java Developer 2026");
+  const [cvTitle, setCvTitle] = useState("CV của tôi");
 
   // CV Data State initialized from sample or candidate profile
   const [cvData, setCvData] = useState({
@@ -46,13 +52,14 @@ export default function CVBuilder() {
 
   useEffect(() => {
     const loadRealUserProfile = async () => {
-      if (!user) return;
+      if (!user || onlineCvId) return;
       try {
-        const [candidateData, educations, experiences, skills] = await Promise.all([
+        const [candidateData, educations, experiences, skills, projects] = await Promise.all([
           profileService.getCandidateProfile().catch(() => null),
           profileService.getAllEducations().catch(() => []),
           profileService.getAllExperiences().catch(() => []),
-          profileService.getAllSkills().catch(() => [])
+          profileService.getAllSkills().catch(() => []),
+          profileService.getAllProjects().catch(() => [])
         ]);
 
         if (candidateData || user) {
@@ -71,7 +78,7 @@ export default function CVBuilder() {
             experiences: Array.isArray(experiences) && experiences.length > 0
               ? experiences.map((exp, idx) => ({
                   id: exp.id || idx + 1,
-                  role: exp.position || exp.role || "Developer",
+                  role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
                   duration: `${exp.startDate || ""} - ${exp.isCurrent ? "Hiện tại" : (exp.endDate || "")}`,
                   desc: exp.description || "",
@@ -79,6 +86,14 @@ export default function CVBuilder() {
                   totalDuration: ""
                 }))
               : prev.experiences,
+            projects: Array.isArray(projects) && projects.length > 0
+              ? projects.map((project, idx) => ({
+                  id: project.id || idx + 1,
+                  name: project.name || project.projectName || "",
+                  duration: `${project.startDate || ""} - ${project.isCurrent ? "Hiện tại" : (project.endDate || "")}`,
+                  desc: project.description || "",
+                }))
+              : prev.projects,
             educations: Array.isArray(educations) && educations.length > 0
               ? educations.map((edu, idx) => ({
                   id: edu.id || idx + 1,
@@ -95,7 +110,32 @@ export default function CVBuilder() {
     };
 
     loadRealUserProfile();
-  }, [user]);
+  }, [user, onlineCvId]);
+
+  useEffect(() => {
+    if (!onlineCvId) return;
+    let cancelled = false;
+
+    const loadOnlineCv = async () => {
+      try {
+        const cv = await cvService.getCvDetail(onlineCvId);
+        const savedContent = cv?.contentJson ? JSON.parse(cv.contentJson) : null;
+        if (cancelled) return;
+
+        if (savedContent && typeof savedContent === "object") {
+          setCvData({ ...SAMPLE_CV_DATA, ...savedContent });
+        }
+        setCvTitle(cv?.cvName || "CV chưa có tiêu đề");
+        setSelectedTemplate(cv?.templateKey || initialTemplate);
+      } catch (err) {
+        console.error("Could not load online CV:", err);
+        toast.error("Không thể tải bản CV để chỉnh sửa.");
+      }
+    };
+
+    loadOnlineCv();
+    return () => { cancelled = true; };
+  }, [onlineCvId]);
 
   const handleAddSkill = (e) => {
     e.preventDefault();
@@ -125,18 +165,76 @@ export default function CVBuilder() {
     }
   };
 
-  const handleSaveCV = () => {
-    toast.success("Đã lưu bản CV thành công vào hệ thống IT Job!");
-    setTimeout(() => {
-      navigate("/candidate/my-cvs");
-    }, 1000);
+  const persistOnlineCv = async ({ notify = true } = {}) => {
+    const name = cvTitle.trim();
+    if (!name) {
+      toast.error("Vui lòng nhập tên CV.");
+      return null;
+    }
+
+    setIsSaving(true);
+    try {
+      const payload = {
+        cvName: name,
+        templateKey: selectedTemplate,
+        contentJson: JSON.stringify(cvData),
+      };
+      const savedCv = onlineCvId
+        ? await cvService.updateOnlineCv(onlineCvId, payload)
+        : await cvService.createOnlineCv(payload);
+
+      if (!onlineCvId) {
+        setOnlineCvId(savedCv.id);
+        setSearchParams({ template: selectedTemplate, cvId: String(savedCv.id) });
+      }
+      if (notify) toast.success("Đã lưu CV online thành công.");
+      return savedCv;
+    } catch (err) {
+      console.error("Could not save online CV:", err);
+      toast.error("Không thể lưu CV. Vui lòng thử lại.");
+      return null;
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleDownloadPDF = () => {
-    toast.info("Đang chuẩn bị trang in / xuất PDF chuẩn A4...");
-    setTimeout(() => {
-      window.print();
-    }, 400);
+  const handleSaveCV = () => {
+    persistOnlineCv();
+  };
+
+  const handleDownloadPDF = async () => {
+    const savedCv = await persistOnlineCv({ notify: false });
+    if (!savedCv) return;
+
+    const preview = document.getElementById("cv-printable-area");
+    if (!preview) {
+      toast.error("Không tìm thấy phần xem trước CV.");
+      return;
+    }
+
+    try {
+      toast.info("Đang xuất PDF và lưu bản mới nhất...");
+      const htmlContent = `<!doctype html><html><head><meta charset="utf-8" /><style>
+        @page { size: A4; margin: 0; }
+        body { margin: 0; font-family: Arial, sans-serif; color: #111827; }
+        #cv-printable-area { width: 794px; margin: 0 auto; }
+      </style></head><body>${preview.innerHTML}</body></html>`;
+      const exportedCv = await cvService.exportOnlineCvPdf(savedCv.id, htmlContent);
+      if (exportedCv?.pdfUrl) {
+        const link = document.createElement("a");
+        link.href = exportedCv.pdfUrl;
+        link.download = `${cvTitle.trim() || "cv"}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        toast.success("Đã xuất PDF và lưu vào hồ sơ CV.");
+      } else {
+        window.print();
+      }
+    } catch (err) {
+      console.error("Could not export online CV PDF:", err);
+      toast.error("Không thể xuất PDF. Bạn có thể dùng chức năng in của trình duyệt.");
+    }
   };
 
   const renderTemplatePreview = () => {
@@ -233,10 +331,11 @@ export default function CVBuilder() {
           <button
             type="button"
             onClick={handleSaveCV}
-            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+            disabled={isSaving}
+            className="bg-emerald-50 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <i className="fas fa-save"></i>
-            <span>Lưu CV</span>
+            <span>{isSaving ? "Đang lưu..." : "Lưu CV"}</span>
           </button>
 
           <button
@@ -272,7 +371,7 @@ export default function CVBuilder() {
                     value={cvData.fullName}
                     onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Nguyễn Duy Đăng Bảng"
+                    placeholder="Nhập họ và tên"
                   />
                 </div>
 
@@ -283,7 +382,7 @@ export default function CVBuilder() {
                     value={cvData.title}
                     onChange={(e) => setCvData({ ...cvData, title: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 uppercase font-bold"
-                    placeholder="FRESHER JAVA"
+                    placeholder="VD: Kế toán viên, Nhân viên kinh doanh"
                   />
                 </div>
 
@@ -295,7 +394,7 @@ export default function CVBuilder() {
                       value={cvData.phone}
                       onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
                       className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                      placeholder="0974684656"
+                      placeholder="Nhập số điện thoại"
                     />
                   </div>
                   <div>
@@ -305,7 +404,7 @@ export default function CVBuilder() {
                       value={cvData.dob}
                       onChange={(e) => setCvData({ ...cvData, dob: e.target.value })}
                       className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                      placeholder="14/12/2004"
+                      placeholder="DD/MM/YYYY"
                     />
                   </div>
                 </div>
@@ -317,7 +416,7 @@ export default function CVBuilder() {
                     value={cvData.email}
                     onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="candyeukoi10@gmail.com"
+                    placeholder="Email tài khoản của bạn"
                   />
                 </div>
 
@@ -328,7 +427,7 @@ export default function CVBuilder() {
                     value={cvData.address}
                     onChange={(e) => setCvData({ ...cvData, address: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Trần Phú, Nguyễn Trãi, Hà Đông, Hà Nội"
+                    placeholder="Nhập địa chỉ hiện tại"
                   />
                 </div>
 
@@ -339,7 +438,7 @@ export default function CVBuilder() {
                     value={cvData.summary}
                     onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="A passionate and motivated student..."
+                    placeholder="Viết ngắn gọn về mục tiêu và thế mạnh của bạn..."
                   />
                 </div>
               </div>
@@ -464,7 +563,7 @@ export default function CVBuilder() {
                         setCvData({ ...cvData, experiences: updated });
                       }}
                       className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
-                      placeholder="Java, Spring Boot, Redis..."
+                      placeholder="Excel, Giao tiếp, Tiếng Anh..."
                     />
                   </div>
                 </div>

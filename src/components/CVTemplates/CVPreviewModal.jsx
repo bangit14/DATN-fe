@@ -21,7 +21,7 @@ export default function CVPreviewModal({ templateId, isOpen, onClose, onSelectTe
             <div>
               <h3 className="text-base font-extrabold text-gray-900">
                 {templateId === "tech-banner" || templateId === "modern-tech"
-                  ? "Mẫu 1: Modern Tech Developer (Banner & Badges)"
+                  ? "Mẫu 1: Modern (Banner & Badges)"
                   : "Mẫu 2: Minimal Clean ATS (Centered Header & ATS Clean)"}
               </h3>
               <p className="text-xs text-gray-400">Xem trước bản hiển thị chuẩn PDF khi in/tải</p>

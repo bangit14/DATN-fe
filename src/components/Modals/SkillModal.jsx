@@ -13,7 +13,7 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
   // State lựa chọn
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [selectedSkillId, setSelectedSkillId] = useState('');
-  const [selectedLevel, setSelectedLevel] = useState('BEGINNER'); 
+  const [selectedLevel, setSelectedLevel] = useState('');
   
   const [loadingCat, setLoadingCat] = useState(false);
   const [loadingSkill, setLoadingSkill] = useState(false);
@@ -32,7 +32,7 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
       // Reset state
       setSelectedCategoryId('');
       setSelectedSkillId('');
-      setSelectedLevel('BEGINNER'); 
+      setSelectedLevel('');
       setSkillsList([]);
     }
   }, [isOpen]);
@@ -74,9 +74,9 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!selectedSkillId) return;
+    if (!selectedSkillId || !selectedLevel) return;
 
-    const skillObj = skillsList.find(s => s.id === parseInt(selectedSkillId)); // ParseInt nếu id là số
+    const skillObj = skillsList.find((skill) => String(skill.id) === String(selectedSkillId));
 
     onSubmit({
         skillId: selectedSkillId,
@@ -89,9 +89,9 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black opacity-50" onClick={onClose}></div>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-sm bg-white rounded-lg shadow-xl">
+      <div className="fixed inset-0 z-[100] bg-black/50" onClick={onClose}></div>
+      <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4">
+        <div className="relative my-4 max-h-[calc(100vh-2rem)] w-full max-w-sm overflow-y-auto rounded-lg bg-white shadow-xl">
           
           <div className="flex items-center justify-between p-4 border-b border-blueGray-200">
             <h3 className="text-lg font-bold text-blueGray-700">{t('add_skill')}</h3>
@@ -149,6 +149,7 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
                      onChange={(e) => setSelectedLevel(e.target.value)}
                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 bg-white focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                    >
+                     <option value="">Chọn trình độ</option>
                      {levelOptions.map((opt) => (
                        <option key={opt.value} value={opt.value}>{opt.label}</option>
                      ))}
@@ -167,8 +168,8 @@ export default function SkillModal({ isOpen, onClose, onSubmit }) {
               </button>
               <button 
                 type="submit" 
-                className={`text-white font-bold uppercase text-xs px-4 py-2 rounded shadow hover:shadow-md transition-all ${!selectedSkillId ? 'bg-blueGray-300 cursor-not-allowed' : 'bg-lightBlue-500 hover:bg-lightBlue-600'}`}
-                disabled={!selectedSkillId}
+                className={`rounded px-4 py-2 text-xs font-bold uppercase text-white shadow transition-all hover:shadow-md ${!selectedSkillId || !selectedLevel ? 'cursor-not-allowed bg-gray-300' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+                disabled={!selectedSkillId || !selectedLevel}
               >
                 {t('add')}
               </button>

@@ -37,11 +37,6 @@ export default function Sidebar() {
       icon: "fas fa-eye-slash",
     },
     {
-      name: t("approve_job_posts", "Phê duyệt Bài đăng"),
-      path: "/admin/job-approval",
-      icon: "fas fa-check-circle",
-    },
-    {
       name: t("manage_skills", "Quản lý Kỹ năng"),
       path: "/admin/skills",
       icon: "fas fa-laptop-code",
@@ -72,7 +67,7 @@ export default function Sidebar() {
             </div>
             <div className="flex flex-col text-left">
               <span className="text-base font-bold tracking-tight text-gray-900 leading-none">
-                IT<span className="text-emerald-600"> Job</span>
+                Viec<span className="text-emerald-600">Hub</span>
               </span>
               <span className="text-[9px] text-emerald-600 font-bold tracking-wider uppercase mt-1">
                 Admin Portal
@@ -105,7 +100,7 @@ export default function Sidebar() {
                     <i className="fas fa-terminal"></i>
                   </div>
                   <span className="text-sm font-bold text-gray-900">
-                    IT<span className="text-emerald-600"> Job</span>
+                    Viec<span className="text-emerald-600">Hub</span>
                   </span>
                 </Link>
                 <button

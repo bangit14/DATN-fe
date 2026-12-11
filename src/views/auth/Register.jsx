@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import authService from "services/authService";
 import { useAuth } from "context/AuthContext";
@@ -12,13 +12,7 @@ export default function Register() {
   const { t } = useTranslation();
   const { login: loginContext } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  // Initial role from URL query param ?role=employer
-  const queryRole = searchParams.get("role")?.toUpperCase() === "EMPLOYER" ? "EMPLOYER" : "CANDIDATE";
-
   // State
-  const [role, setRole] = useState(queryRole);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,12 +22,6 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(true);
-
-  useEffect(() => {
-    if (searchParams.get("role")?.toUpperCase() === "EMPLOYER") {
-      setRole("EMPLOYER");
-    }
-  }, [searchParams]);
 
   const handleSuccessfulAuth = (user) => {
     if (loginContext) loginContext(user);
@@ -70,7 +58,7 @@ export default function Register() {
         fullName: name,
         email: email,
         password: password,
-        role: role,
+        role: "CANDIDATE",
       };
 
       const { user } = await authService.register(registerData);
@@ -88,7 +76,7 @@ export default function Register() {
     setLoading(true);
 
     try {
-      const { user } = await authService.googleLogin(idToken, role);
+      const { user } = await authService.googleLogin(idToken, "CANDIDATE");
       handleSuccessfulAuth(user);
     } catch (err) {
       console.error("Google Registration failed:", err);
@@ -105,12 +93,12 @@ export default function Register() {
         {/* Brand Header */}
         <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2 mb-2 text-sm text-gray-500 font-medium">
-            <span>Chào mừng bạn đến với</span>
+            <span>{t("welcome_to", "Chào mừng bạn đến với")}</span>
             <span className="font-bold text-gray-900 flex items-center gap-1">
               <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs">
                 <i className="fas fa-terminal"></i>
               </span>
-              IT<span className="text-emerald-600"> Job</span>
+              Viec<span className="text-emerald-600">Hub</span>
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
@@ -120,15 +108,15 @@ export default function Register() {
 
         {/* Top Google Notice */}
         <p className="text-[12px] text-gray-500 text-center mb-3 leading-relaxed">
-          Bằng việc đăng ký bằng tài khoản Google, bạn đồng ý với các{" "}
+          {t("google_terms_notice_prefix", "Bằng việc đăng ký bằng tài khoản Google, bạn đồng ý với các")}{" "}
           <a href="#" className="text-emerald-600 font-semibold hover:underline">
-            Điều khoản dịch vụ
+            {t("terms_of_service", "Điều khoản dịch vụ")}
           </a>{" "}
-          và{" "}
+          {t("and", "và")}{" "}
           <a href="#" className="text-emerald-600 font-semibold hover:underline">
-            Chính sách quyền riêng tư
+            {t("privacy_policy", "Chính sách quyền riêng tư")}
           </a>{" "}
-          của IT Job liên quan đến thông tin riêng tư của bạn.
+          {t("google_terms_notice_suffix", "của ViecHub liên quan đến thông tin riêng tư của bạn.")}
         </p>
 
         {/* Single Google Register Button */}
@@ -136,8 +124,8 @@ export default function Register() {
           <GoogleAuthButton
             onGoogleToken={handleGoogleAuth}
             loading={loading}
-            role={role}
-            text="Đăng ký bằng Google"
+            role="CANDIDATE"
+            text={t("register_with_google_btn", "Đăng ký bằng Google")}
           />
         </div>
 
@@ -153,35 +141,6 @@ export default function Register() {
           </div>
         </div>
 
-        {/* Role Toggle Tabs */}
-        <div className="grid grid-cols-2 p-1 bg-gray-100 rounded-xl mb-5 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setRole("CANDIDATE")}
-            className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              role === "CANDIDATE" || role === "STUDENT"
-                ? "bg-white text-emerald-700 shadow-sm"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            <i className="fas fa-user-graduate"></i>
-            <span>{t("role_candidate", "Ứng viên tìm việc")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRole("EMPLOYER")}
-            className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              role === "EMPLOYER"
-                ? "bg-white text-emerald-700 shadow-sm"
-                : "text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            <i className="fas fa-building"></i>
-            <span>{t("role_employer", "Nhà tuyển dụng")}</span>
-          </button>
-        </div>
-
         {/* Form */}
         <form onSubmit={handleRegister} className="space-y-4">
           {error && (
@@ -194,7 +153,7 @@ export default function Register() {
           {/* Full Name */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-              {role === "EMPLOYER" ? t("company_or_recruiter_name", "Tên doanh nghiệp / Người đại diện") : t("name_label", "Họ và Tên")}{" "}
+              {t("name_label", "Họ và Tên")}{" "}
               <span className="text-red-500">*</span>
             </label>
             <div className="relative flex items-center">
@@ -202,7 +161,7 @@ export default function Register() {
               <input
                 type="text"
                 className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
-                placeholder={role === "EMPLOYER" ? "FPT Software / HR Manager" : t("name_placeholder", "Nhập họ và tên")}
+                placeholder={t("name_placeholder", "Nhập họ và tên")}
                 value={name}
                 onChange={(e) => { setName(e.target.value); setError(""); }}
                 required
@@ -220,7 +179,7 @@ export default function Register() {
               <input
                 type="email"
                 className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
-                placeholder={role === "EMPLOYER" ? "hr@company.com" : t("email_placeholder", "Nhập email")}
+                placeholder={t("email_placeholder", "Nhập email")}
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setError(""); }}
                 required
@@ -266,15 +225,15 @@ export default function Register() {
               className="w-4 h-4 mt-0.5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 accent-emerald-600 cursor-pointer"
             />
             <label htmlFor="terms" className="text-[12px] text-gray-600 cursor-pointer select-none leading-tight">
-              Tôi đã đọc và đồng ý với các{" "}
+              {t("agree_terms_prefix", "Tôi đã đọc và đồng ý với các")}{" "}
               <a href="#" className="font-semibold text-emerald-600 hover:underline">
-                Điều khoản dịch vụ
+                {t("terms_of_service", "Điều khoản dịch vụ")}
               </a>{" "}
-              và{" "}
+              {t("and", "và")}{" "}
               <a href="#" className="font-semibold text-emerald-600 hover:underline">
-                Chính sách quyền riêng tư
+                {t("privacy_policy", "Chính sách quyền riêng tư")}
               </a>{" "}
-              của IT Job liên quan đến thông tin riêng tư của tôi.
+              {t("agree_terms_suffix", "của ViecHub liên quan đến thông tin riêng tư của tôi.")}
             </label>
           </div>
 
@@ -282,7 +241,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={loading}
-            style={{ backgroundColor: '#00b14f', color: '#ffffff' }}
+            style={{ backgroundColor: '#00873d', color: '#ffffff' }}
             className={`w-full hover:bg-emerald-700 active:bg-emerald-800 font-bold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer ${
               loading ? "opacity-70 cursor-not-allowed" : ""
             }`}
@@ -290,7 +249,7 @@ export default function Register() {
             {loading ? (
               <span><i className="fas fa-spinner fa-spin mr-1"></i> {t("registering", "Đang đăng ký...")}</span>
             ) : (
-              <span className="text-white font-bold">{t("register_button", "Đăng ký bằng Email")}</span>
+              <span className="text-white font-bold">{t("register_with_email_btn", "Đăng ký bằng Email")}</span>
             )}
           </button>
 

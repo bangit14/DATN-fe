@@ -11,9 +11,9 @@ const placeholderActivities = [
     text: (t) => (
       <>
         {t('applied_for', 'Applied for')}{' '}
-        <span className="font-semibold text-blueGray-800">Frontend Developer Intern</span>{' '}
+        <span className="font-semibold text-blueGray-800">Thực tập sinh Marketing</span>{' '}
         {t('at', 'at')}{' '}
-        <span className="font-semibold text-blueGray-800">TechCorp</span>
+        <span className="font-semibold text-blueGray-800">Công ty Ánh Dương</span>
       </>
     ),
     time: '2 days ago',

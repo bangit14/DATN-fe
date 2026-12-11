@@ -1,3 +1,4 @@
+import { Trans } from "react-i18next";
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import jobService from "services/jobService";

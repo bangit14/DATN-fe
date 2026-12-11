@@ -1,42 +1,49 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
 import EmptyState from "components/common/EmptyState";
-
-const INITIAL_CVS = [
-  {
-    id: 1,
-    title: "CV Fresher Java Spring Boot 2026",
-    template: "Modern Tech Developer",
-    updatedAt: "2026-08-22",
-    viewsCount: 14,
-    color: "#00b14f",
-    isDefault: true,
-  },
-  {
-    id: 2,
-    title: "CV Frontend ReactJS Developer",
-    template: "Minimal Clean ATS",
-    updatedAt: "2026-08-15",
-    viewsCount: 5,
-    color: "#2e6be6",
-    isDefault: false,
-  }
-];
+import cvService from "services/cvService";
 
 export default function MyOnlineCVs() {
   const navigate = useNavigate();
-  const [cvList, setCvList] = useState(INITIAL_CVS);
+  const [cvList, setCvList] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleDelete = (id) => {
-    setCvList(cvList.filter(c => c.id !== id));
-    toast.success("Đã xóa bản CV trực tuyến");
+  useEffect(() => {
+    const loadCvs = async () => {
+      try {
+        setCvList(await cvService.getMyCVs());
+      } catch (error) {
+        console.error("Could not load candidate CVs:", error);
+        toast.error("Không thể tải danh sách CV.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadCvs();
+  }, []);
+
+  const handleDeleteFromServer = async (id) => {
+    try {
+      await cvService.deleteCV(id);
+      setCvList((current) => current.filter((cv) => cv.id !== id));
+      toast.success("Đã xóa CV.");
+    } catch (error) {
+      console.error("Could not delete CV:", error);
+      toast.error("Không thể xóa CV.");
+    }
   };
 
-  const handleSetDefault = (id) => {
-    setCvList(cvList.map(c => ({ ...c, isDefault: c.id === id })));
-    toast.success("Đã đặt làm CV trực tuyến mặc định!");
+  const handleSetDefaultFromServer = async (id) => {
+    try {
+      await cvService.setDefaultCV(id);
+      setCvList((current) => current.map((cv) => ({ ...cv, isDefault: cv.id === id })));
+      toast.success("Đã đặt CV mặc định.");
+    } catch (error) {
+      console.error("Could not set default CV:", error);
+      toast.error("Không thể đặt CV mặc định.");
+    }
   };
 
   return (
@@ -60,7 +67,7 @@ export default function MyOnlineCVs() {
                   CV Trực Tuyến Đã Tạo
                 </h1>
                 <p className="text-xs text-gray-500 mt-1">
-                  Quản lý các bản CV bạn đã soạn thảo online trên hệ thống IT Job
+                  Quản lý các bản CV bạn đã soạn thảo online trên hệ thống ViecHub
                 </p>
               </div>
 
@@ -74,7 +81,11 @@ export default function MyOnlineCVs() {
             </div>
 
             {/* List of Online CVs */}
-            {cvList.length > 0 ? (
+            {isLoading ? (
+              <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-sm text-gray-500">
+                Đang tải danh sách CV...
+              </div>
+            ) : cvList.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {cvList.map((cv) => (
                   <div 
@@ -86,7 +97,7 @@ export default function MyOnlineCVs() {
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                          {cv.template}
+                          {cv.templateKey || (cv.cvUrl ? "CV đính kèm" : "CV trực tuyến")}
                         </span>
                         {cv.isDefault ? (
                           <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
@@ -95,7 +106,7 @@ export default function MyOnlineCVs() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleSetDefault(cv.id)}
+                            onClick={() => handleSetDefaultFromServer(cv.id)}
                             className="text-[11px] font-semibold text-gray-400 hover:text-emerald-600"
                           >
                             Đặt mặc định
@@ -104,11 +115,11 @@ export default function MyOnlineCVs() {
                       </div>
 
                       <h3 className="text-base font-bold text-gray-900 mb-2">
-                        {cv.title}
+                        {cv.cvName}
                       </h3>
 
                       <div className="flex items-center gap-4 text-xs text-gray-400 pb-4 border-b border-gray-100">
-                        <span><i className="far fa-calendar-alt mr-1"></i> {new Date(cv.updatedAt).toLocaleDateString("vi-VN")}</span>
+                        <span><i className="far fa-calendar-alt mr-1"></i> {new Date(cv.updatedAt || cv.createdAt).toLocaleDateString("vi-VN")}</span>
                         <span>•</span>
                         <span><i className="fas fa-eye mr-1"></i> {cv.viewsCount} lượt xem</span>
                       </div>
@@ -119,15 +130,20 @@ export default function MyOnlineCVs() {
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => navigate(`/candidate/cv-builder?template=${cv.id}`)}
-                          className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5"
+                          onClick={() => navigate(`/candidate/cv-builder?template=${cv.templateKey || "formal"}&cvId=${cv.id}`)}
+                          disabled={!cv.templateKey}
+                          className="bg-emerald-50 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 text-emerald-700 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5"
                         >
                           <i className="fas fa-edit"></i>
                           <span>Chỉnh sửa</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => toast.info("Đang chuẩn bị tải xuống...")}
+                          onClick={() => {
+                            const url = cv.pdfUrl || cv.cvUrl;
+                            if (url) window.open(url, "_blank", "noopener,noreferrer");
+                            else toast.info("CV này chưa có tệp PDF để tải.");
+                          }}
                           className="p-2 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-colors"
                           title="Tải PDF"
                         >
@@ -137,7 +153,7 @@ export default function MyOnlineCVs() {
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(cv.id)}
+                          onClick={() => handleDeleteFromServer(cv.id)}
                         className="p-2 text-gray-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition-colors"
                         title="Xóa CV"
                       >

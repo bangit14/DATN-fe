@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 const INITIAL_STATE = {
   school: '',
   major: '',
-  degree: 'BACHELOR',
+  degree: '',
   gpa: '',
   description: '',
   startDate: '',
@@ -23,7 +23,7 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
         setFormData({
           school: initialData.school || '',
           major: initialData.major || '',
-          degree: initialData.degree || 'BACHELOR',
+          degree: initialData.degree || '',
           gpa: initialData.gpa || '',
           description: initialData.description || '',
           startDate: initialData.startDate || '',
@@ -63,9 +63,9 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black opacity-50" onClick={onClose}></div>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="relative w-full max-w-lg bg-white rounded-lg shadow-xl overflow-y-auto max-h-[90vh]">
+      <div className="fixed inset-0 z-[100] bg-black/50" onClick={onClose}></div>
+      <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4">
+        <div className="relative my-4 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
           
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-blueGray-200">
@@ -89,6 +89,7 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
                     value={formData.school} 
                     onChange={handleChange} 
                     required 
+                    placeholder="Ví dụ: Đại học Bách khoa Hà Nội"
                     className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
                 />
               </div>
@@ -101,6 +102,8 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
                     name="major" 
                     value={formData.major} 
                     onChange={handleChange} 
+                    required
+                    placeholder="Ví dụ: Công nghệ thông tin"
                     className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
                  />
               </div>
@@ -113,8 +116,10 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
                       name="degree" 
                       value={formData.degree} 
                       onChange={handleChange} 
+                      required
                       className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 bg-white focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                    >
+                     <option value="">Chọn trình độ</option>
                      <option value="HIGH_SCHOOL">{t('degree_high_school')}</option>
                      <option value="COLLEGE">{t('degree_college')}</option>
                      <option value="BACHELOR">{t('degree_bachelor')}</option>
@@ -132,8 +137,8 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
                       max="10" // Tuỳ thang điểm
                       value={formData.gpa} 
                       onChange={handleChange} 
-                      placeholder="e.g. 3.5"
-                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
+                      placeholder="Ví dụ: 3.5"
+                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                    />
                  </div>
               </div>
@@ -183,6 +188,7 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
                     rows="3" 
                     value={formData.description} 
                     onChange={handleChange} 
+                    placeholder="Mô tả trường, thành tích hoặc hoạt động liên quan"
                     className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
                  ></textarea>
               </div>
@@ -200,7 +206,7 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
               </button>
               <button 
                 type="submit" 
-                className="bg-lightBlue-500 text-white font-bold uppercase text-sm px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150"
+                className="mr-1 mb-1 rounded bg-emerald-600 px-6 py-3 text-sm font-bold uppercase text-white shadow transition-all duration-150 hover:bg-emerald-700 hover:shadow-lg focus:outline-none"
               >
                 {initialData ? t('save') : t('create')}
               </button>

@@ -11,9 +11,10 @@ import cvService from "services/cvService";
 
 import JobCard from "components/Cards/JobCard";
 import EmptyState from "components/common/EmptyState";
+import JobAdvancedFilterModal, { createJobCondition } from "components/Modals/JobAdvancedFilterModal";
 
 const POPULAR_SKILLS = [
-  "Java", "ReactJS", "NodeJS", "Python", ".NET", "Spring Boot", "TypeScript", "AWS", "SQL", "Docker", "DevOps"
+  "Kế toán tổng hợp", "Microsoft Excel", "Digital Marketing", "Bán hàng B2B", "Tuyển dụng", "Xuất nhập khẩu", "Thiết kế đồ hoạ", "AutoCAD", "Chăm sóc khách hàng", "Tiếng Anh", "Java"
 ];
 
 const CITIES = ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Remote"];
@@ -39,10 +40,14 @@ export default function JobList() {
   const [selectedLevel, setSelectedLevel] = useState(searchParams.get("level") || "");
   const [selectedSkills, setSelectedSkills] = useState([]);
   const [isAiMatching, setIsAiMatching] = useState(false);
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+  const [advancedGroups, setAdvancedGroups] = useState([]);
+  const [filterRevision, setFilterRevision] = useState(0);
 
   // Data State
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
@@ -65,10 +70,35 @@ export default function JobList() {
     setSelectedLevel("");
     setSelectedSkills([]);
     setIsAiMatching(false);
+    setAdvancedGroups([]);
+    setFilterRevision((revision) => revision + 1);
+  };
+
+  const handleAdvancedApply = (groups) => {
+    const conditions = groups.flatMap((group) => group).filter((condition) => condition.value?.trim());
+    const valuesFor = (field) => conditions
+      .filter((condition) => condition.field === field)
+      .map((condition) => condition.value.trim());
+
+    const keywordValues = [...valuesFor("keyword"), ...valuesFor("company")];
+    const locationValue = valuesFor("location")[0] || "";
+    const workModeValue = valuesFor("workMode")[0] || "ALL";
+    const levelValue = valuesFor("level")[0] || "";
+    const skillValues = [...new Set(valuesFor("skill"))];
+
+    setKeyword(keywordValues.join(" "));
+    setSelectedCity(locationValue);
+    setSelectedWorkMode(workModeValue);
+    setSelectedLevel(levelValue);
+    setSelectedSkills(skillValues);
+    setAdvancedGroups(groups);
+    setIsAdvancedOpen(false);
+    setFilterRevision((revision) => revision + 1);
   };
 
   const fetchJobs = async (targetPage = 0) => {
     setLoading(true);
+    setLoadError(false);
     try {
       if (isAiMatching && (user?.role === "CANDIDATE" || user?.role === "STUDENT")) {
         // AI Matching Flow
@@ -109,10 +139,11 @@ export default function JobList() {
         searchKeyword,
         selectedWorkMode,
         selectedCity,
-        selectedLevel,
+        "",
         "",
         targetPage,
-        PAGE_SIZE
+        PAGE_SIZE,
+        selectedLevel
       );
 
       if (data && data.content) {
@@ -146,7 +177,7 @@ export default function JobList() {
           }
           return {
             ...job,
-            companyName: job.companyName || "Doanh nghiệp IT",
+            companyName: job.companyName || "Doanh nghiệp",
           };
         });
 
@@ -161,14 +192,33 @@ export default function JobList() {
     } catch (err) {
       console.error("Error fetching jobs:", err);
       setJobs([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    const kw = searchParams.get("keyword") || "";
+    const sk = searchParams.get("skill");
+    const loc = searchParams.get("location") || searchParams.get("city") || "";
+    const wm = searchParams.get("workMode") || "ALL";
+    const lvl = searchParams.get("level") || "";
+
+    if (kw) setKeyword(kw);
+    if (sk) {
+      const skillsArr = sk.split(",").map((s) => s.trim()).filter(Boolean);
+      setSelectedSkills(skillsArr);
+      if (!kw) setKeyword(sk);
+    }
+    if (loc) setSelectedCity(loc);
+    if (wm) setSelectedWorkMode(wm);
+    if (lvl) setSelectedLevel(lvl);
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchJobs(0);
-  }, [selectedCity, selectedWorkMode, selectedLevel, selectedSkills, isAiMatching]);
+  }, [selectedCity, selectedWorkMode, selectedLevel, selectedSkills, isAiMatching, filterRevision]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -199,6 +249,20 @@ export default function JobList() {
             >
               <i className="fas fa-search text-xs"></i>
               <span>Tìm kiếm</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAdvancedOpen(true)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition-all hover:bg-emerald-50"
+            >
+              <i className="fas fa-sliders-h text-xs"></i>
+              <span>Lọc nâng cao</span>
+              {advancedGroups.length > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] text-white">
+                  {advancedGroups.flatMap((group) => group).filter((condition) => condition.value?.trim()).length}
+                </span>
+              )}
             </button>
 
             {(user?.role === "CANDIDATE" || user?.role === "STUDENT") && (
@@ -342,7 +406,7 @@ export default function JobList() {
             {/* Header info */}
             <div className="flex items-center justify-between bg-white px-5 py-3.5 rounded-xl border border-gray-200 shadow-sm">
               <span className="text-xs font-bold text-gray-700">
-                Tìm thấy <span className="text-emerald-600 font-extrabold">{totalElements}</span> việc làm IT phù hợp
+                Tìm thấy <span className="text-emerald-600 font-extrabold">{totalElements}</span> việc làm phù hợp
               </span>
               {isAiMatching && (
                 <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 flex items-center gap-1">
@@ -356,6 +420,17 @@ export default function JobList() {
               <div className="py-20 text-center text-gray-400 bg-white rounded-2xl border border-gray-200">
                 <i className="fas fa-circle-notch fa-spin text-3xl text-emerald-600 mb-3"></i>
                 <p className="text-sm font-medium">Đang tìm kiếm cơ hội việc làm tốt nhất...</p>
+              </div>
+            ) : loadError ? (
+              <div className="py-16 text-center bg-white rounded-2xl border border-gray-200">
+                <p className="text-sm text-gray-600 mb-4">Không thể tải danh sách việc làm. Vui lòng thử lại.</p>
+                <button
+                  type="button"
+                  onClick={() => fetchJobs(page)}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg cursor-pointer"
+                >
+                  Thử lại
+                </button>
               </div>
             ) : jobs.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -418,6 +493,13 @@ export default function JobList() {
 
         </div>
       </div>
+
+      <JobAdvancedFilterModal
+        isOpen={isAdvancedOpen}
+        initialGroups={advancedGroups.length ? advancedGroups : [[createJobCondition()]]}
+        onClose={() => setIsAdvancedOpen(false)}
+        onApply={handleAdvancedApply}
+      />
 
     </div>
   );

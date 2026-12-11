@@ -2,12 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
+import { safeUrl } from "utils/safeUrl";
 
 import applyingService from "services/applyingService";
 import profileService from "services/profileService";
 import cvService from "services/cvService";
-import messageService from "services/messageService";
-import MiniChatBox from "components/Chat/MiniChatBox";
 
 export default function CandidateDetail() {
   const navigate = useNavigate();
@@ -24,10 +23,7 @@ export default function CandidateDetail() {
   const [modalAction, setModalAction] = useState(null);
   const [note, setNote] = useState("");
 
-  // --- 3. State cho Chat Box ---
-  const [activeChat, setActiveChat] = useState(null);
   // Lấy User hiện tại (Nhà tuyển dụng) từ localStorage
-  const currentUser = JSON.parse(localStorage.getItem("user")); 
 
 useEffect(() => {
     let active = true;
@@ -85,29 +81,6 @@ useEffect(() => {
       }
     };
   }, [id, t]);
-
-  // --- 4. Hàm xử lý khi bấm "Liên hệ ngay" ---
-  const handleContact = async () => {
-    if (!application || !application.studentId) return;
-
-    try {
-        // Tìm hoặc tạo cuộc hội thoại với ứng viên
-        const conversation = await messageService.findOrCreateConversation(application.studentId);
-        
-        // Mở chat box
-        setActiveChat({
-            conversationId: conversation.id,
-            targetUser: {
-                id: application.studentId,
-                fullName: displayName,
-                avatarUrl: displayAvatar
-            }
-        });
-    } catch (error) {
-        console.error(error);
-        toast.error(t('contact_error') || "Không thể kết nối chat");
-    }
-  };
 
   const openConfirmModal = (actionType) => {
     setModalAction(actionType);
@@ -223,16 +196,6 @@ useEffect(() => {
                             <div className="mt-6 py-6 border-t border-blueGray-200 flex flex-col space-y-3">
                                 <InfoRow icon="fas fa-phone" label="SĐT" value={displayPhone} />
                             </div>
-                            
-                            {/* --- 5. Nút Liên Hệ Ngay --- */}
-                            <div className="mt-6 text-center">
-                                <button 
-                                    onClick={handleContact}
-                                    className="bg-lightBlue-500 text-white w-full py-2 rounded font-bold hover:bg-lightBlue-600 transition block shadow-md hover:shadow-lg"
-                                >
-                                    <i className="fas fa-comment-dots mr-2"></i> {t('contact_now') || "Liên hệ ngay"}
-                                </button>
-                            </div>
 
                         </div>
                     </div>
@@ -256,7 +219,7 @@ useEffect(() => {
                              <h3 className="font-bold text-blueGray-700 text-lg">{t('cv_preview')}</h3>
                           </div>
                           {cvUrl && (
-                              <a href={cvUrl} download={`CV_${displayName}.pdf`} target="_blank" rel="noreferrer" className="bg-white border border-blueGray-300 text-blueGray-700 hover:text-emerald-600 text-xs font-bold uppercase px-3 py-2 rounded shadow transition-all">
+                              <a href={safeUrl(cvUrl)} download={`CV_${displayName}.pdf`} target="_blank" rel="noreferrer" className="bg-white border border-blueGray-300 text-blueGray-700 hover:text-emerald-600 text-xs font-bold uppercase px-3 py-2 rounded shadow transition-all">
                                  <i className="fas fa-download mr-1"></i> {t('download')}
                               </a>
                           )}
@@ -321,15 +284,6 @@ useEffect(() => {
             </>
         )}
 
-        {/* --- 6. Render Chat Box --- */}
-        {activeChat && (
-            <MiniChatBox
-                conversationId={activeChat.conversationId}
-                targetUser={activeChat.targetUser}
-                currentUser={currentUser}
-                onClose={() => setActiveChat(null)}
-            />
-        )}
       </div>
     </div>
   );

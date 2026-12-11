@@ -1,5 +1,6 @@
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
+import { safeUrl } from "utils/safeUrl";
 
 export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0284c7" }) {
   const cv = { ...SAMPLE_CV_DATA, ...data };
@@ -217,7 +218,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
                   <p className="text-[10px] text-gray-600 pt-0.5">
                     Link dự án:{" "}
                     <a 
-                      href={proj.link} 
+                      href={safeUrl(proj.link)} 
                       target="_blank" 
                       rel="noopener noreferrer" 
                       className="text-blue-600 hover:underline break-all"

@@ -15,13 +15,13 @@ export default function JobCard({ job }) {
   const skills = job.matchedSkills || job.skills || (job.requiredSkills ? job.requiredSkills.split(",") : []);
 
   return (
-    <div className="group relative bg-white border border-gray-200 rounded-xl p-5 hover:border-emerald-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between h-full">
+    <div className="group relative bg-white border border-gray-200 rounded-xl p-5 hover:border-emerald-500 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between h-full">
       
       {/* Top Section: Logo, Info & Save */}
       <div>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center p-1.5 flex-shrink-0 group-hover:border-emerald-200 transition-colors">
+            <div className="w-14 h-14 rounded-lg bg-emerald-50 flex items-center justify-center p-1.5 flex-shrink-0 group-hover:border-emerald-200 transition-colors">
               {job.companyLogo ? (
                 <img 
                   src={job.companyLogo} 
@@ -37,8 +37,8 @@ export default function JobCard({ job }) {
               <i className="fas fa-building text-gray-400 text-lg" style={{ display: job.companyLogo ? 'none' : 'block' }}></i>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider line-clamp-1" title={job.companyName}>
-                {job.companyName || t('unknown_company', 'Doanh nghiệp IT')}
+              <p className="text-sm text-gray-600 line-clamp-1" title={job.companyName}>
+                {job.companyName || t('unknown_company', 'Doanh nghiệp')}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-xs text-gray-400 flex items-center gap-1">
@@ -74,15 +74,14 @@ export default function JobCard({ job }) {
 
         {/* Job Title */}
         <Link to={`/jobs/${job.id}`} className="block mb-2">
-          <h3 className="text-base font-bold text-gray-900 group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
+          <h3 className="text-base font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
             {job.title}
           </h3>
         </Link>
 
         {/* Salary or Stiped */}
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100 flex items-center gap-1">
-            <i className="fas fa-dollar-sign text-[10px]"></i>
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
             {job.salary || job.stipend || "Thỏa thuận"}
           </span>
           {job.matchScore !== undefined && (

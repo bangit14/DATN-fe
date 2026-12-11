@@ -1,4 +1,4 @@
-import apiClient from "./apiClient"; 
+import apiClient, { setAccessToken, getAccessToken, refreshAccessToken } from "./apiClient";
 
 const AUTH_URL = "/auth";
 
@@ -19,8 +19,7 @@ const loginWithApi = async (email, password) => {
     avatar: authData.avatar || null,
   };
 
-  localStorage.setItem("accessToken", authData.accessToken);
-  localStorage.setItem("refreshToken", authData.refreshToken);
+  setAccessToken(authData.accessToken);
   localStorage.setItem("user", JSON.stringify(user));
 
   return { user };
@@ -31,8 +30,7 @@ const registerWithApi = async (userData) => {
   const response = await apiClient.post(`${AUTH_URL}/register`, userData);
   const authData = response.data.data;
 
-  localStorage.setItem("accessToken", authData.accessToken);
-  localStorage.setItem("refreshToken", authData.refreshToken);
+  setAccessToken(authData.accessToken);
 
   const user = {
     userId: authData.userId,
@@ -46,7 +44,7 @@ const registerWithApi = async (userData) => {
 };
 
 // Google Auth (Login or Auto-Register)
-const googleLoginWithApi = async (idToken, role = "STUDENT") => {
+const googleLoginWithApi = async (idToken, role = "CANDIDATE") => {
   const response = await apiClient.post(`${AUTH_URL}/google`, {
     idToken,
     role,
@@ -60,8 +58,7 @@ const googleLoginWithApi = async (idToken, role = "STUDENT") => {
     fullName: authData.fullName,
   };
 
-  localStorage.setItem("accessToken", authData.accessToken);
-  localStorage.setItem("refreshToken", authData.refreshToken);
+  setAccessToken(authData.accessToken);
   localStorage.setItem("user", JSON.stringify(user));
 
   return { user };
@@ -69,15 +66,11 @@ const googleLoginWithApi = async (idToken, role = "STUDENT") => {
 
 const logoutWithApi = async () => {
   try {
-    const refreshToken = localStorage.getItem("refreshToken");
-    if (refreshToken) {
-      await apiClient.post(`${AUTH_URL}/logout`, { refreshToken });
-    }
+    await apiClient.post(`${AUTH_URL}/logout`); // the cookie identifies the session to revoke
   } catch (err) {
     console.error("Logout API error:", err);
   } finally {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
+    setAccessToken(null);
     localStorage.removeItem("user");
     window.location.href = "/auth/login";
   }
@@ -108,7 +101,23 @@ const authService = {
   },
 
   isAuthenticated: () => {
-    return !!localStorage.getItem("accessToken");
+    return !!getAccessToken();
+  },
+
+  /** On page load: trade the HttpOnly cookie for a fresh in-memory access token. */
+  restoreSession: async () => {
+    // tokens used to live in localStorage; drop any leftovers from older versions
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    if (!localStorage.getItem("user")) return false;
+    try {
+      await refreshAccessToken();
+      return true;
+    } catch {
+      localStorage.removeItem("user");
+      setAccessToken(null);
+      return false;
+    }
   },
 
   hasRole: (role) => {
@@ -120,6 +129,28 @@ const authService = {
     } catch (e) {
       return false;
     }
+  },
+
+  // 1. Quản lý tài khoản & công ty: Kích hoạt tài khoản qua invitation_tokens
+  verifyInvitationToken: async (token) => {
+    try {
+      const response = await apiClient.get(`${AUTH_URL}/invitations/verify`, {
+        params: { token }
+      });
+      return response.data?.data || response.data;
+    } catch (e) {
+      throw e; // never fabricate an invitation when verification fails
+    }
+  },
+
+  acceptInvitation: async ({ token, password, fullName, phone }) => {
+    const response = await apiClient.post(`${AUTH_URL}/invitations/accept`, {
+      token,
+      password,
+      fullName,
+      phone
+    });
+    return response.data?.data || response.data;
   }
 };
 

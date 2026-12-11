@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import profileService from "services/profileService";
+import { safeUrl } from "utils/safeUrl";
 
 export default function PublicCandidateProfile() {
   const { t } = useTranslation();
@@ -118,7 +119,7 @@ export default function PublicCandidateProfile() {
                       </h3>
                       
                       <a 
-                          href={profile.cvUrl} 
+                          href={safeUrl(profile.cvUrl)} 
                           target="_blank" 
                           rel="noreferrer"
                           className="text-xs font-bold uppercase py-2 px-4 rounded-full text-blueGray-600 bg-white border border-blueGray-200 hover:bg-blueGray-50 hover:text-lightBlue-600 transition-all shadow-sm hover:shadow-md flex items-center"
@@ -147,7 +148,7 @@ export default function PublicCandidateProfile() {
                                    </h4>
                                    <p className="text-blueGray-500 mb-4">{t("download_hint")}</p>
                                    <a 
-                                      href={profile.cvUrl} 
+                                      href={safeUrl(profile.cvUrl)} 
                                       className="bg-lightBlue-600 text-white font-bold py-2 px-6 rounded-full shadow hover:shadow-lg transition-all"
                                       target="_blank" 
                                       rel="noreferrer"

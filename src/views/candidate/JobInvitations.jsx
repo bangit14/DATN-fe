@@ -4,30 +4,43 @@ import { toast } from "react-toastify";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
 import EmptyState from "components/common/EmptyState";
 
+// ponytail: sample data only, this screen has no invitations API yet; wire it before launch.
 const MOCK_INVITATIONS = [
   {
     id: 1,
-    companyName: "FPT Software",
-    companyLogo: "https://ui-avatars.com/api/?name=FPT&background=e8f8ee&color=00b14f&size=100&bold=true",
-    position: "Fresher Java Developer",
+    companyName: "Công ty TNHH Thương mại Ánh Dương",
+    companyLogo: "https://ui-avatars.com/api/?name=AD&background=e3eae2&color=4a644a&size=100&bold=true",
+    position: "Nhân viên kinh doanh",
     salary: "10 - 15 Triệu",
     location: "Cầu Giấy, Hà Nội",
     createdAt: "2026-08-20",
     expiredAt: "2026-09-05",
     status: "PENDING",
-    message: "Chào bạn, chúng tôi rất ấn tượng với hồ sơ và các dự án Spring Boot của bạn. FPT Software đang mở đợt tuyển dụng Fresher Java với lộ trình đào tạo chuyên sâu và phụ cấp hấp dẫn. Trân trọng mời bạn tham gia phỏng vấn!",
+    message: "Chào bạn, chúng tôi ấn tượng với kinh nghiệm bán hàng của bạn. Công ty đang tuyển nhân viên kinh doanh khu vực Hà Nội, lương cứng cộng hoa hồng và có đào tạo sản phẩm. Trân trọng mời bạn tham gia phỏng vấn!",
   },
   {
     id: 2,
-    companyName: "Viettel Telecom",
-    companyLogo: "https://ui-avatars.com/api/?name=VT&background=e8f8ee&color=00b14f&size=100&bold=true",
-    position: "Frontend React Developer (Intern/Fresher)",
-    salary: "8 - 12 Triệu",
-    location: "Nam Từ Liêm, Hà Nội",
+    companyName: "Khách sạn Sông Hàn",
+    companyLogo: "https://ui-avatars.com/api/?name=SH&background=e3eae2&color=4a644a&size=100&bold=true",
+    position: "Lễ tân khách sạn (ca xoay)",
+    salary: "8 - 11 Triệu",
+    location: "Sơn Trà, Đà Nẵng",
     createdAt: "2026-08-18",
     expiredAt: "2026-09-01",
     status: "PENDING",
-    message: "Chào bạn, trung tâm Giải pháp Công nghệ Viettel mong muốn mời bạn kết nối và trao đổi về vị trí Thực tập sinh Frontend ReactJS tiềm năng cho quý 3 này.",
+    message: "Chào bạn, khách sạn mong muốn trao đổi với bạn về vị trí lễ tân cho mùa cao điểm quý 4, ưu tiên ứng viên giao tiếp tiếng Anh tốt.",
+  },
+  {
+    id: 3,
+    companyName: "Công ty CP Logistics Miền Nam",
+    companyLogo: "https://ui-avatars.com/api/?name=LM&background=e3eae2&color=4a644a&size=100&bold=true",
+    position: "Nhân viên chứng từ xuất nhập khẩu",
+    salary: "11 - 14 Triệu",
+    location: "Quận 7, TP. Hồ Chí Minh",
+    createdAt: "2026-08-15",
+    expiredAt: "2026-08-30",
+    status: "PENDING",
+    message: "Chào bạn, hồ sơ của bạn phù hợp với vị trí chứng từ xuất nhập khẩu của chúng tôi. Bạn có thể sắp xếp một buổi trao đổi ngắn trong tuần này không?",
   }
 ];
 

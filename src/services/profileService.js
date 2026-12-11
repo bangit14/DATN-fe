@@ -64,7 +64,8 @@ const profileService = {
     },
 
     deleteEducation: async (id) => {
-        await apiClient.delete(`${CANDIDATES_URL}/me/educations/${id}`);
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/educations/${id}`);
+        return unwrap(response);
     },
 
     // --- EXPERIENCE ---
@@ -84,7 +85,8 @@ const profileService = {
     },
 
     deleteExperience: async (id) => {
-        await apiClient.delete(`${CANDIDATES_URL}/me/experiences/${id}`);
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/experiences/${id}`);
+        return unwrap(response);
     },
 
     // --- PROJECTS ---
@@ -104,7 +106,8 @@ const profileService = {
     },
 
     deleteProject: async (id) => {
-        await apiClient.delete(`${CANDIDATES_URL}/me/projects/${id}`);
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/projects/${id}`);
+        return unwrap(response);
     },
 
     // --- SOCIAL LINKS ---
@@ -124,7 +127,8 @@ const profileService = {
     },
 
     deleteSocialLink: async (id) => {
-        await apiClient.delete(`${CANDIDATES_URL}/me/social-links/${id}`);
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/social-links/${id}`);
+        return unwrap(response);
     },
 
     // --- CANDIDATE SKILLS ---
@@ -133,7 +137,17 @@ const profileService = {
         return unwrap(response) || [];
     },
 
+    getAllSkills: async () => {
+        const response = await apiClient.get(`${CANDIDATES_URL}/me/skills`);
+        return unwrap(response) || [];
+    },
+
     addCandidateSkill: async (skillData) => {
+        const response = await apiClient.post(`${CANDIDATES_URL}/me/skills`, skillData);
+        return unwrap(response);
+    },
+
+    addSkill: async (skillData) => {
         const response = await apiClient.post(`${CANDIDATES_URL}/me/skills`, skillData);
         return unwrap(response);
     },
@@ -144,12 +158,18 @@ const profileService = {
     },
 
     deleteCandidateSkill: async (candidateSkillId) => {
-        await apiClient.delete(`${CANDIDATES_URL}/me/skills/${candidateSkillId}`);
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/skills/${candidateSkillId}`);
+        return unwrap(response);
+    },
+
+    deleteSkill: async (candidateSkillId) => {
+        const response = await apiClient.delete(`${CANDIDATES_URL}/me/skills/${candidateSkillId}`);
+        return unwrap(response);
     },
 
     // --- COMPANIES ---
-    getAllCompanies: async () => {
-        const response = await apiClient.get(COMPANIES_URL);
+    getAllCompanies: async (params = {}) => {
+        const response = await apiClient.get(COMPANIES_URL, { params });
         return unwrap(response) || [];
     },
 
@@ -159,17 +179,12 @@ const profileService = {
     },
 
     getMyCompany: async () => {
-        const response = await apiClient.get(`${COMPANIES_URL}/my-company`);
-        return unwrap(response);
-    },
-
-    createCompany: async (companyData) => {
-        const response = await apiClient.post(COMPANIES_URL, companyData);
+        const response = await apiClient.get(`${COMPANIES_URL}/me`);
         return unwrap(response);
     },
 
     updateCompany: async (companyData) => {
-        const response = await apiClient.put(COMPANIES_URL, companyData);
+        const response = await apiClient.patch(`${COMPANIES_URL}/me`, companyData);
         return unwrap(response);
     },
 
@@ -197,23 +212,66 @@ const profileService = {
         return unwrap(response);
     },
 
+    getMyEmployerProfile: async () => {
+        const response = await apiClient.get(`${EMPLOYERS_URL}/me`);
+        return unwrap(response);
+    },
+
     updateEmployerProfile: async (data) => {
-        const response = await apiClient.put(`${EMPLOYERS_URL}/me`, data);
+        const response = await apiClient.patch(`${EMPLOYERS_URL}/me/profile`, data);
         return unwrap(response);
     },
 
-    getCompanyMembers: async () => {
-        const response = await apiClient.get(`${EMPLOYERS_URL}/members`);
-        return unwrap(response) || [];
+    getCompanyMembers: async (companyId) => {
+        try {
+            const url = companyId ? `${EMPLOYERS_URL}/by-company?companyId=${companyId}` : `${EMPLOYERS_URL}/members`;
+            const response = await apiClient.get(url);
+            return unwrap(response) || [];
+        } catch (e) {
+            return [];
+        }
     },
 
-    joinCompany: async (companyId) => {
-        const response = await apiClient.post(`${EMPLOYERS_URL}/join/${companyId}`);
+    // --- COMPANY OFFICE IMAGES ---
+    uploadCompanyImage: async (file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        const response = await apiClient.post(`${COMPANIES_URL}/me/images`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+        });
         return unwrap(response);
     },
 
-    leaveCompany: async () => {
-        await apiClient.post(`${EMPLOYERS_URL}/leave`);
+    deleteCompanyImage: async (imageId) => {
+        const response = await apiClient.delete(`${COMPANIES_URL}/me/images/${imageId}`);
+        return unwrap(response);
+    },
+
+    // --- COMPANY VERIFICATION REVIEWS ---
+    submitCompanyVerification: async (data) => {
+        const response = await apiClient.post(`${COMPANIES_URL}/verification-reviews`, data);
+        return unwrap(response);
+    },
+
+    getCompanyVerificationReviews: async () => {
+        const response = await apiClient.get(`${COMPANIES_URL}/verification-reviews/me`);
+        return unwrap(response);
+    },
+
+    // --- COMPANY TEAM & INVITATION ---
+    inviteCompanyMember: async (inviteData) => {
+        const response = await apiClient.post(`${EMPLOYERS_URL}/invitations`, inviteData);
+        return unwrap(response);
+    },
+
+    updateMemberRole: async (employerId, role) => {
+        const response = await apiClient.patch(`${EMPLOYERS_URL}/members/${employerId}/role`, { role });
+        return unwrap(response);
+    },
+
+    removeMember: async (employerId) => {
+        const response = await apiClient.delete(`${EMPLOYERS_URL}/members/${employerId}`);
+        return unwrap(response);
     }
 };
 

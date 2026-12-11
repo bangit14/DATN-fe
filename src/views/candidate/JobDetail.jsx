@@ -81,7 +81,7 @@ export default function JobDetail() {
                     {job.workMode || "On-site"}
                   </span>
                   <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
-                    {job.position || "Lập trình viên"}
+                    {job.position || "Nhân viên"}
                   </span>
                   <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-100">
                     <i className="fas fa-dollar-sign mr-1"></i>
@@ -95,7 +95,7 @@ export default function JobDetail() {
 
                 <p className="text-sm font-semibold text-gray-600 flex items-center gap-2">
                   <Link to={`/companies`} className="hover:text-emerald-600 transition-colors">
-                    {job.company?.name || "Doanh nghiệp IT"}
+                    {job.company?.name || "Doanh nghiệp"}
                   </Link>
                   <span className="text-gray-300">•</span>
                   <span className="text-xs text-gray-400 font-normal flex items-center gap-1">
@@ -146,12 +146,23 @@ export default function JobDetail() {
               <div>
                 <h2 className="text-lg font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
                   <i className="fas fa-file-alt text-emerald-600"></i>
-                  Mô tả công việc
+                  {job.jdText ? "Nội dung tin tuyển dụng" : "Mô tả công việc"}
                 </h2>
+                {/* Uploaded JD file: shown as is, since it is exactly what the AI matches CVs against */}
                 <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line mt-4">
-                  {job.description}
+                  {job.jdText || job.description}
                 </div>
               </div>
+
+              {!job.jdText && job.requirements && (
+                <div className="pt-4 border-t border-gray-100">
+                  <h3 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
+                    <i className="fas fa-list-check text-emerald-600"></i>
+                    Yêu cầu ứng viên
+                  </h3>
+                  <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{job.requirements}</div>
+                </div>
+              )}
 
               {/* Requirements & Skills */}
               {job.skills?.length > 0 && (
@@ -184,8 +195,8 @@ export default function JobDetail() {
                 </h3>
                 <ul className="space-y-2 text-sm text-gray-600 list-disc list-inside leading-relaxed">
                   <li>Mức lương và phụ cấp cạnh tranh, xét tăng lương định kỳ.</li>
-                  <li>Cơ hội làm việc trực tiếp với các chuyên gia nhiều năm kinh nghiệm trong ngành IT.</li>
-                  <li>Môi trường làm việc trẻ trung, năng động, khuyến khích sáng tạo và học hỏi công nghệ mới.</li>
+                  <li>Được hướng dẫn bởi những người có nhiều năm kinh nghiệm trong nghề.</li>
+                  <li>Môi trường làm việc trẻ trung, năng động, khuyến khích sáng tạo và học hỏi.</li>
                   <li>Tham gia các hoạt động teambuilding, party, du lịch nghỉ mát hàng năm cùng công ty.</li>
                 </ul>
               </div>
@@ -227,7 +238,7 @@ export default function JobDetail() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="text-sm font-bold text-gray-900 truncate">
-                    {job.company?.name || "Doanh nghiệp IT"}
+                    {job.company?.name || "Doanh nghiệp"}
                   </h4>
                   <p className="text-xs text-gray-400 truncate">
                     {job.company?.industry || "Phát triển phần mềm"}
