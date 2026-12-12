@@ -3,8 +3,9 @@ import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 import { safeUrl } from "utils/safeUrl";
 
-export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0284c7" }) {
-  const { t } = useTranslation();
+export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0284c7", lang }) {
+  const { t: siteT, i18n } = useTranslation();
+  const t = lang ? i18n.getFixedT(lang) : siteT;
   const cv = { ...SAMPLE_CV_DATA, ...data };
   const initial = (cv.fullName || "B").charAt(0).toUpperCase();
 
@@ -113,7 +114,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
               cv.skills.map((skillGroup, idx) => (
                 <div key={idx} className="space-y-1.5">
                   <span className="font-bold text-gray-800 text-[11px] block">
-                    {skillGroup.category || "Core Skills"}
+                    {skillGroup.category || t("cv_core_skills", "Kỹ năng chính")}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {skillGroup.items?.map((item, sIdx) => (
@@ -130,7 +131,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
             ) : (
               <div className="space-y-1.5">
                 <span className="font-bold text-gray-800 text-[11px] block">
-                  Core Skills
+                  {t("cv_core_skills", "Kỹ năng chính")}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(Array.isArray(cv.skills) ? cv.skills : []).map((item, sIdx) => (

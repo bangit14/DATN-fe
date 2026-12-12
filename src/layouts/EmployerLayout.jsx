@@ -2,19 +2,15 @@ import React from "react";
 import { Outlet } from "react-router-dom";
 import AdminNavbar from "components/Navbars/AdminNavbar";
 import EmployerSidebar from "components/Sidebar/EmployerSidebar";
-import MainFooter from "components/Footers/MainFooter";
 
 export default function EmployerLayout() {
   return (
     <>
       <EmployerSidebar />
-      <div className="relative md:ml-64 bg-blueGray-100 min-h-screen">
+      <div className="relative md:ml-64 bg-background min-h-screen">
         <AdminNavbar />
-        <div className="relative bg-blueGray-800 md:pt-32 pb-32 pt-12"></div>
-
-        <div className="px-4 md:px-10 mx-auto w-full -mt-24">
+        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 md:px-8 md:py-8">
           <Outlet />
-          <MainFooter />
         </div>
       </div>
     </>

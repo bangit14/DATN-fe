@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 
-export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#059669" }) {
-  const { t } = useTranslation();
+export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#059669", lang }) {
+  const { t: siteT, i18n } = useTranslation();
+  const t = lang ? i18n.getFixedT(lang) : siteT;
   const cv = { ...SAMPLE_CV_DATA, ...data };
 
   return (

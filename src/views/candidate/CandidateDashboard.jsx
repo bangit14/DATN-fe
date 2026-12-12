@@ -316,7 +316,7 @@ export default function CandidateDashboard() {
                     onClick={() => navigate("/candidate/cv-templates")}
                     className="w-16 h-22 bg-white border border-gray-200 rounded-lg p-1.5 shadow-2xs hover:shadow-md transition-all cursor-pointer overflow-hidden space-y-1"
                   >
-                    <div className="h-1.5 w-8 bg-red-600 rounded-xs"></div>
+                    <div className="h-1.5 w-8 bg-emerald-600 rounded-xs"></div>
                     <div className="h-1 w-full bg-gray-200 rounded-xs"></div>
                     <div className="h-1 w-4/5 bg-gray-200 rounded-xs"></div>
                     <div className="h-2 w-full bg-gray-100 rounded-xs mt-1"></div>
@@ -337,10 +337,10 @@ export default function CandidateDashboard() {
                   {/* Discover Templates Card */}
                   <Link
                     to="/candidate/cv-templates"
-                    className="w-20 h-22 bg-white border border-dashed border-red-300 hover:border-red-500 rounded-lg p-2 flex flex-col items-center justify-center text-center group transition-all cursor-pointer shadow-2xs hover:bg-red-50/50"
+                    className="w-20 h-22 bg-white border border-dashed border-emerald-300 hover:border-emerald-500 rounded-lg p-2 flex flex-col items-center justify-center text-center group transition-all cursor-pointer shadow-2xs hover:bg-red-50/50"
                   >
-                    <i className="fas fa-arrow-circle-right text-red-500 text-sm group-hover:scale-110 transition-transform mb-1"></i>
-                    <span className="text-xs font-bold text-red-600 leading-tight">
+                    <i className="fas fa-arrow-circle-right text-emerald-600 text-sm group-hover:scale-110 transition-transform mb-1"></i>
+                    <span className="text-xs font-bold text-emerald-700 leading-tight">
                       {t("explore_cv_templates", "Khám phá mẫu CV")}
                     </span>
                   </Link>
@@ -376,15 +376,15 @@ export default function CandidateDashboard() {
                 {/* 2. Việc làm đã lưu */}
                 <Link
                   to="/candidate/my-applications"
-                  className="bg-red-50/60 hover:bg-red-50 p-4 rounded-2xl border border-red-100 flex items-center justify-between transition-all group cursor-pointer"
+                  className="bg-emerald-50/60 hover:bg-emerald-50 p-4 rounded-2xl border border-emerald-100 flex items-center justify-between transition-all group cursor-pointer"
                 >
                   <div>
                     <span className="text-xs font-semibold text-gray-600 block">{t("saved_jobs_stat", "Việc làm đã lưu")}</span>
-                    <span className="text-2xl font-black text-red-600 mt-1 block leading-none">
+                    <span className="text-2xl font-black text-emerald-700 mt-1 block leading-none">
                       {stats.savedJobsCount}
                     </span>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg group-hover:scale-105 transition-transform">
                     <i className="fas fa-heart"></i>
                   </div>
                 </Link>

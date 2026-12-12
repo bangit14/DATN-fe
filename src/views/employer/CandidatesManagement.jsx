@@ -256,28 +256,25 @@ export default function CandidatesManagement() {
     <div className="space-y-6 pb-20">
       
       {/* Top Banner & Header */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">
-              Application Tracking System (ATS)
-            </span>
+          <div className="flex items-center gap-2 mb-1 empty:hidden">
             {postId && jobDetail && (
               <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">
                 {t("candidates_management_005", "Vị trí:")} {jobDetail.title}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             {t("candidates_management_006", "Quản lý hồ sơ ứng viên tuyển dụng")}
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             {t("candidates_management_007", "Theo dõi tiến trình phễu tuyển dụng theo 7 bước chuẩn: Mới nộp → Xem xét → Phỏng vấn → Offer → Trúng tuyển")}
           </p>
         </div>
 
         {/* View Mode Toggle & Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-3 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap">
           <div className="bg-gray-100 p-1 rounded-2xl flex items-center gap-1 border border-gray-200">
             <button
               onClick={() => setViewMode("kanban")}
@@ -288,7 +285,7 @@ export default function CandidatesManagement() {
               }`}
             >
               <Kanban className="w-3.5 h-3.5" />
-              <span>Pipeline Kanban</span>
+              <span>{t("cm_view_board", "Bảng tiến trình")}</span>
             </button>
             <button
               onClick={() => setViewMode("table")}
@@ -346,14 +343,14 @@ export default function CandidatesManagement() {
       {/* ================= VIEW 1: KANBAN PIPELINE BOARD ================= */}
       {viewMode === "kanban" && (
         <div className="overflow-x-auto pb-4">
-          <div className="flex gap-4 min-w-[1400px]">
+          <div className="flex gap-4">
             {PIPELINE_COLUMNS.map((column) => {
               const stageCandidates = filteredCandidates.filter(c => c.status === column.key);
 
               return (
                 <div
                   key={column.key}
-                  className="flex-1 bg-gray-100/70 border border-gray-200 rounded-3xl p-4 flex flex-col min-h-[600px]"
+                  className="w-72 flex-shrink-0 bg-gray-100/70 border border-gray-200 rounded-xl p-3 flex flex-col min-h-[480px]"
                 >
                   {/* Column Header */}
                   <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-200/80">
@@ -371,7 +368,7 @@ export default function CandidatesManagement() {
                   {/* Candidate Cards List */}
                   <div className="space-y-3 flex-1 overflow-y-auto pr-1">
                     {stageCandidates.length === 0 ? (
-                      <div className="h-40 flex items-center justify-center text-center text-gray-400 text-xs border-2 border-dashed border-gray-200 rounded-2xl p-4">
+                      <div className="h-24 flex items-center justify-center text-center text-gray-400 text-xs border-2 border-dashed border-gray-200 rounded-lg p-4">
                         {t("candidates_management_012", "Chưa có ứng viên ở giai đoạn này")}
                       </div>
                     ) : (

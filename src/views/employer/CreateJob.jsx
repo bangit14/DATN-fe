@@ -169,12 +169,24 @@ export default function CreateJob() {
       setReadingJd(true);
       const d = await jobService.readJdFile(file);
       setJdFile({ name: file.name, text: d.jdText });
+      // A field the file states replaces the form's; one it does not (null) keeps what the form has.
+      const hasPay = d.minSalary != null || d.maxSalary != null;
       setFormData(prev => ({
         ...prev,
-        title: prev.title || d.title || "",
-        position: prev.position || d.title || "",
+        title: d.title || prev.title,
+        position: d.title || prev.position,
         level: d.level || prev.level,
+        workMode: d.workMode || prev.workMode,
+        location: d.location || prev.location,
+        vacancies: d.vacancies || prev.vacancies,
+        deadline: d.deadline || prev.deadline,
+        description: d.description || prev.description,
         requirements: d.requirements || prev.requirements,
+        benefits: d.benefits || prev.benefits,
+        salaryNegotiable: hasPay ? false : d.salaryNegotiable ?? prev.salaryNegotiable,
+        minSalary: hasPay ? d.minSalary ?? "" : prev.minSalary,
+        maxSalary: hasPay ? d.maxSalary ?? "" : prev.maxSalary,
+        currency: d.currency || prev.currency,
         skills: [
           ...prev.skills,
           ...(d.skills || []).filter(s => !prev.skills.some(p => p.skillId === s.skillId))
@@ -255,18 +267,13 @@ export default function CreateJob() {
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
       
       {/* Top Header Card */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">
-              Recruitment Center
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             {t("create_job_012", "Đăng tin tuyển dụng mới")}
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            {t("create_job_013", "Tiếp cận hàng nghìn sinh viên và kỹ sư công nghệ thông tin tiềm năng từ Học viện PTIT")}
+          <p className="text-sm text-gray-500 mt-1">
+            {t("create_job_013", "Tiếp cận ứng viên ở mọi ngành nghề trên ViecHub")}
           </p>
         </div>
 

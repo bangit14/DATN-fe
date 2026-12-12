@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 
-export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor = "#111827" }) {
-  const { t } = useTranslation();
+export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor = "#111827", lang }) {
+  const { t: siteT, i18n } = useTranslation();
+  const t = lang ? i18n.getFixedT(lang) : siteT;
   const cv = { ...SAMPLE_CV_DATA, ...data };
 
   return (
@@ -64,7 +65,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             <i className="fas fa-wrench"></i>
           </div>
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            SKILL
+            {t("cv_h_skills", "Kỹ năng")}
           </h2>
           <div className="flex-1 border-b border-gray-800"></div>
         </div>
@@ -74,7 +75,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             cv.skills.map((skillGroup, idx) => (
               <div key={idx} className="flex items-start gap-3">
                 <span className="font-bold text-gray-800 text-[11px] w-24 flex-shrink-0 pt-0.5">
-                  {skillGroup.category || "Core Skills"}
+                  {skillGroup.category || t("cv_core_skills", "Kỹ năng chính")}
                 </span>
                 <div className="flex flex-wrap gap-1.5 flex-1">
                   {skillGroup.items?.map((item, sIdx) => (
@@ -91,7 +92,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
           ) : (
             <div className="flex items-start gap-3">
               <span className="font-bold text-gray-800 text-[11px] w-24 flex-shrink-0 pt-0.5">
-                Core Skills
+                {t("cv_core_skills", "Kỹ năng chính")}
               </span>
               <div className="flex flex-wrap gap-1.5 flex-1">
                 {(Array.isArray(cv.skills) ? cv.skills : []).map((item, sIdx) => (
@@ -115,7 +116,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             <i className="fas fa-briefcase"></i>
           </div>
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            WORK EXPERIENCE
+            {t("cv_h_experience", "Kinh nghiệm làm việc")}
           </h2>
           <div className="flex-1 border-b border-gray-800"></div>
         </div>
@@ -158,7 +159,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             <i className="fas fa-file-alt"></i>
           </div>
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            HIGHLIGHT PROJECT
+            {t("cv_h_projects", "Dự án nổi bật")}
           </h2>
           <div className="flex-1 border-b border-gray-800"></div>
         </div>
@@ -188,7 +189,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             <i className="fas fa-globe"></i>
           </div>
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            LANGUAGE
+            {t("cv_h_languages", "Ngoại ngữ")}
           </h2>
           <div className="flex-1 border-b border-gray-800"></div>
         </div>
@@ -212,7 +213,7 @@ export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor
             <i className="fas fa-graduation-cap"></i>
           </div>
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            EDUCATION
+            {t("cv_h_education", "Học vấn")}
           </h2>
           <div className="flex-1 border-b border-gray-800"></div>
         </div>

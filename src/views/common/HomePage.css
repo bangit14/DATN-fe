@@ -177,45 +177,59 @@ a.vh-panel__label:hover { color: var(--green); }
 .vh-job__when { font-size: 0.875rem; color: var(--muted); }
 .vh-jobs__state { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 40px 24px; background: #fff; border-radius: 12px; }
 
-/* From CV to interview: white field, live sheet on grey */
-.vh-made { background: #fff; }
-.vh-made__grid { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: center; }
-.vh-made__picks { margin: 32px 0 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.vh-made__pick {
-  padding: 6px 0; border: 0; background: none; cursor: pointer; text-align: left;
-  font: 600 clamp(1.375rem, 1rem + 1.2vw, 2rem)/1.2 "Be Vietnam Pro", system-ui, sans-serif; letter-spacing: -0.02em; color: #6b7684;
-  transition: color 200ms var(--ease), transform 200ms var(--ease);
-}
-.vh-made__pick:hover { color: var(--ink); transform: translateX(4px); }
-.vh-made__pick[aria-pressed="true"] { color: var(--green); }
-.vh-made__note { max-width: 40ch; margin-bottom: 28px !important; font-size: var(--step-lead); }
-.vh-made__stage { position: relative; height: 640px; background: var(--ground); border-radius: 16px; overflow: hidden; }
-.vh-sheet {
-  position: absolute; top: 56px; left: 56px; background: #fff; color: var(--ink); border-radius: 8px;
-  font-size: var(--step-small); line-height: 1.5; padding: 32px 36px 40px;
-  animation: vh-swap 220ms var(--ease) both;
-}
 @keyframes vh-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.vh-sheet--cv { width: 560px; }
-.vh-sheet--match { width: 440px; }
-.vh-sheet--status { width: 360px; }
-.vh-sheet h3 { font-size: 1.25rem; font-weight: 700; }
-.vh-sheet h4 { margin: 20px 0 6px; font-size: var(--step-small); font-weight: 600; color: var(--green); }
-.vh-sheet .sub { color: var(--muted); }
-.vh-sheet ul { margin: 0; padding: 0; list-style: none; }
-.vh-sheet .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.vh-sheet .chips li { padding: 3px 10px; border-radius: 999px; background: var(--green-soft); }
-.vh-sheet .score { display: flex; align-items: baseline; gap: 12px; margin: 16px 0 6px; }
-.vh-sheet .score b { font-size: 3rem; font-weight: 700; letter-spacing: -0.04em; color: var(--green); line-height: 1; }
-.vh-sheet .bar { height: 8px; background: var(--green-soft); border-radius: 999px; overflow: hidden; }
-.vh-sheet .bar i { display: block; height: 100%; background: var(--green-bright); border-radius: 999px; }
-.vh-sheet .req li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
-.vh-sheet .ok { color: var(--green); font-weight: 600; }
-.vh-sheet .miss { color: #c0392b; font-weight: 600; }
-.vh-sheet .steps li { padding: 10px 0 10px 24px; position: relative; }
-.vh-sheet .steps li::before { content: ""; position: absolute; left: 0; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
-.vh-sheet .steps li.done::before { background: var(--green-bright); }
-.vh-sheet .steps time { display: block; color: var(--muted); }
+
+/* Companies hiring: green banner, industry chips, one featured company beside the rest */
+.vh-brands__box { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 41, 28, 0.06); }
+.vh-brands__banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 28px 32px; background: linear-gradient(110deg, #00602c 0%, var(--green) 55%, var(--green-bright) 100%); color: #fff;
+}
+.vh-brands__banner p { margin-top: 6px !important; color: #d9f3e3; }
+.vh-brands__all {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: #fff; color: var(--green-hover); font-weight: 700; text-decoration: none; transition: background 160ms;
+}
+.vh-brands__all:hover { background: var(--green-soft); }
+.vh-brands__rail { padding: 20px 32px 0; }
+.vh-brands__grid {
+  list-style: none; margin: 0; padding: 20px 32px 8px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.vh-brand__link {
+  height: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 12px 16px;
+  padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none;
+  transition: border-color 160ms, box-shadow 160ms, transform 160ms var(--ease);
+}
+.vh-brand__link:hover { border-color: var(--green-bright); box-shadow: 0 6px 20px rgba(0, 135, 61, 0.1); transform: translateY(-2px); }
+.vh-brand__logo {
+  position: relative; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 1.5rem; font-weight: 700;
+}
+.vh-brand__logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6px; background: #fff; }
+.vh-brand__body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vh-brand__name { font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vh-brand__industry { color: var(--muted); font-size: var(--step-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vh-brand__jobs { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--step-small); }
+.vh-brand__jobs i { color: var(--green); }
+/* The featured company: first of the page, three rows tall, on deep green */
+.vh-brand--top { grid-row: span 3; }
+.vh-brand--top .vh-brand__link {
+  grid-template-columns: 1fr; grid-template-rows: none; justify-items: center; align-content: center; gap: 16px;
+  padding: 32px 24px; text-align: center; border: 0; color: #fff;
+  background: radial-gradient(120% 80% at 50% 0%, #0a8a45 0%, #00602c 60%, #003d1c 100%);
+}
+.vh-brand--top .vh-brand__logo { width: 112px; height: 112px; border: 0; border-radius: 16px; font-size: 2.5rem; background: #fff; }
+.vh-brand--top .vh-brand__body { align-items: center; }
+.vh-brand--top .vh-brand__name { font-size: 1.25rem; -webkit-line-clamp: 3; }
+.vh-brand--top .vh-brand__industry { color: #cdebd9; white-space: normal; }
+.vh-brand--top .vh-brand__jobs { justify-content: center; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; }
+.vh-brand--top .vh-brand__jobs i { color: #fff; }
+.vh-brand__cta {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 24px;
+  border-radius: 999px; background: #fff; color: var(--green-hover); font-weight: 700;
+}
+.vh-brands__pager { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px 32px 28px; font-weight: 600; color: var(--muted); }
 
 /* Employers: a full green field */
 .vh-cta { background: var(--cta); color: var(--hero-ink); padding: 88px 0; }
@@ -235,8 +249,9 @@ a.vh-panel__label:hover { color: var(--green); }
   .vh-trades { grid-template-columns: 1fr; }
   .vh-panel--overview { display: none; } /* phones: the category list alone, its panel opens on tap */
   .vh-panel { position: static; max-height: 70svh; }
-  .vh-made__grid, .vh-cta__grid { grid-template-columns: 1fr; gap: 24px; }
-  .vh-made__stage { height: 600px; }
+  .vh-cta__grid { grid-template-columns: 1fr; gap: 24px; }
+  .vh-brands__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vh-brand--top { grid-row: auto; grid-column: 1 / -1; }
   .vh-section { padding: 72px 0; }
 }
 @media (max-width: 640px) {
@@ -251,14 +266,12 @@ a.vh-panel__label:hover { color: var(--green); }
   .vh-pager__dots { gap: 0; }
   .vh-jobs__grid { grid-template-columns: minmax(0, 1fr); }
   .vh-job__logo { flex-basis: 56px; height: 56px; }
-  .vh-made__picks { flex-direction: row; flex-wrap: wrap; gap: 4px 20px; }
-  .vh-made__stage { height: 560px; margin: 0 -16px; border-radius: 0; }
-  .vh-sheet { top: 16px; left: 16px; right: 16px; width: auto; padding: 24px; }
+  .vh-brands__banner, .vh-brands__rail, .vh-brands__grid { padding-left: 16px; padding-right: 16px; }
+  .vh-brands__grid { grid-template-columns: minmax(0, 1fr); }
   .vh-cta { padding: 64px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vh-sheet { animation: none !important; }
   .vh-anim [data-rise] { opacity: 1; transform: none; transition: none; }
-  .vh-btn, .vh-made__pick, .vh-job { transition: none; }
+  .vh-btn, .vh-job, .vh-brand__link { transition: none; }
 }

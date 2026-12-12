@@ -44,7 +44,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const { user } = await authService.login(email, password);
+      const { user } = await authService.login(email, password, "CANDIDATE");
       handleSuccessfulAuth(user);
     } catch (err) {
       console.error("Login failed:", err);

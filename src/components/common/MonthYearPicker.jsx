@@ -135,7 +135,7 @@ export default function MonthYearPicker({
           <option value="">{t("month_year_picker_003", "Tháng")}</option>
           {MONTHS.map((m) => (
             <option key={m.value} value={m.value}>
-              {m.label}
+              {t("month_n", m.label, { n: Number(m.value) })}
             </option>
           ))}
         </select>

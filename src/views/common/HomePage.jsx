@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import jobService from "services/jobService";
-import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+import profileService from "services/profileService";
 import { CATEGORY_TREE } from "constants/jobDirectoryData";
 import "./HomePage.css";
 
@@ -25,12 +25,6 @@ const FILTERS = {
     options: CATEGORY_TREE.map((c) => ({ value: c.keyword, vi: c.vi, en: c.en })) },
 };
 const WORK_MODE_LABEL = Object.fromEntries(FILTERS.workMode.options.map((o) => [o.value, o]));
-
-// The sample match report: 5 of 6 requirements met, so the score is 5/6 = 83%.
-const MATCH = [
-  ["Facebook Ads", true], ["Google Ads", true], ["Google Analytics", true],
-  ["Viết nội dung (copywriting)", true], ["Từ 1 năm kinh nghiệm", true], ["SEO", false],
-];
 
 // The search summary carries no salary today; show one only when the job has it.
 const formatSalary = (job, t) => {
@@ -62,61 +56,21 @@ const Chevron = ({ dir = "right" }) => (
 
 const jobsLink = (keyword) => `/jobs?keyword=${encodeURIComponent(keyword)}`;
 
-function CvSheet({ isEn }) {
-  const cv = SAMPLE_CV_DATA;
-  const job = cv.experiences[0];
-  return (
-    <article className="vh-sheet vh-sheet--cv" data-ui aria-label={isEn ? "Sample CV" : "CV mẫu"}>
-      <h3>{cv.fullName}</h3>
-      <p className="sub">{cv.title} · {cv.address}</p>
-      <h4>{isEn ? "Summary" : "Giới thiệu"}</h4>
-      <p>{cv.summary}</p>
-      <h4>{isEn ? "Skills" : "Kỹ năng"}</h4>
-      <ul className="chips">{cv.skills[0].items.map((s) => <li key={s}>{s}</li>)}</ul>
-      <h4>{isEn ? "Experience" : "Kinh nghiệm"}</h4>
-      <p><b>{job.role}</b> · {job.company}</p>
-      <p className="sub">{job.duration}</p>
-      <p>{job.desc}</p>
-      <h4>{isEn ? "Education" : "Học vấn"}</h4>
-      <p>{cv.educations[0].school} · {cv.educations[0].major}</p>
-    </article>
-  );
-}
+const COMPANIES_PER_PAGE = 10; // one featured card + 9
+const nameKey = (name) => (name || "").trim().toLowerCase();
 
-function MatchSheet({ isEn }) {
-  const met = MATCH.filter(([, ok]) => ok).length;
-  const score = Math.round((met / MATCH.length) * 100);
-  return (
-    <article className="vh-sheet vh-sheet--match" data-ui aria-label={isEn ? "Sample match report" : "Báo cáo phù hợp mẫu"}>
-      <p className="sub">{SAMPLE_CV_DATA.fullName} × Chuyên viên Digital Marketing</p>
-      <div className="score"><b>{score}%</b><span>{isEn ? "match" : "phù hợp"}</span></div>
-      <div className="bar" role="img" aria-label={`${score}%`}><i style={{ width: `${score}%` }} /></div>
-      <h4>{isEn ? `${met} of ${MATCH.length} requirements met` : `Đáp ứng ${met} trên ${MATCH.length} yêu cầu`}</h4>
-      <ul className="req">
-        {MATCH.map(([req, ok]) => (
-          <li key={req}><span>{req}</span><span className={ok ? "ok" : "miss"}>{ok ? (isEn ? "Has it" : "Đã có") : (isEn ? "Missing" : "Còn thiếu")}</span></li>
-        ))}
-      </ul>
-      <h4>{isEn ? "To raise the score" : "Để tăng điểm"}</h4>
-      <p>{isEn ? "Add an SEO course or a project where you ranked a page." : "Bổ sung khoá học SEO hoặc một dự án bạn từng đưa trang web lên top tìm kiếm."}</p>
-    </article>
-  );
-}
+// Site icons smaller than 32px blur when scaled up, so they fall back to the initial like a missing logo.
+const hideImg = (e) => { e.currentTarget.style.display = "none"; };
 
-function StatusSheet({ isEn }) {
-  const steps = isEn
-    ? [["Applied", "02/12, 21:14", true], ["Employer viewed your CV", "04/12, 09:02", true], ["Invited to interview", "Fri 12/12, 10:00", true], ["Result", "", false]]
-    : [["Đã nộp hồ sơ", "02/12, 21:14", true], ["Nhà tuyển dụng đã xem CV", "04/12, 09:02", true], ["Mời phỏng vấn", "Thứ Sáu 12/12, 10:00", true], ["Kết quả", "", false]];
+function CompanyLogo({ company, className }) {
   return (
-    <article className="vh-sheet vh-sheet--status" data-ui aria-label={isEn ? "Sample application status" : "Trạng thái ứng tuyển mẫu"}>
-      <p className="sub">Chuyên viên Digital Marketing</p>
-      <h3>Công ty TNHH Bán lẻ Ánh Dương</h3>
-      <ul className="steps" style={{ marginTop: 16 }}>
-        {steps.map(([label, when, done]) => (
-          <li key={label} className={done ? "done" : ""}>{label}{when && <time>{when}</time>}</li>
-        ))}
-      </ul>
-    </article>
+    <span className={className} aria-hidden="true">
+      {(company.name || "?").trim().charAt(0)}
+      {company.logoUrl && (
+        <img src={company.logoUrl} alt="" loading="lazy" onError={hideImg}
+          onLoad={(e) => { if (e.currentTarget.naturalWidth < 32) hideImg(e); }} />
+      )}
+    </span>
   );
 }
 
@@ -143,7 +97,11 @@ export default function HomePage() {
   const [totalJobs, setTotalJobs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState("match");
+  const [companies, setCompanies] = useState([]);
+  const [jobCounts, setJobCounts] = useState(null);
+  const [companyIndustry, setCompanyIndustry] = useState("");
+  const [companyPage, setCompanyPage] = useState(0);
+  const companyRailRef = useRef(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -179,6 +137,24 @@ export default function HomePage() {
   }, [t, filterBy, filterValue, page]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Companies on ViecHub, with how many open jobs each has (the company API has no count, so count the public job list).
+  useEffect(() => {
+    let cancelled = false;
+    profileService.getAllCompanies()
+      .then((data) => { if (!cancelled) setCompanies(Array.isArray(data) ? data : data?.content || []); })
+      .catch((err) => console.error("Home: could not load companies", err));
+    // ponytail: counts come from the first 1000 open jobs; add an open-job count to the company API before that is exceeded.
+    jobService.searchJobs("", "ALL", "", "", "", 0, 1000)
+      .then((res) => {
+        if (cancelled) return;
+        const counts = {};
+        (res?.content || []).forEach((j) => { const k = nameKey(j.companyName); if (k) counts[k] = (counts[k] || 0) + 1; });
+        setJobCounts(counts);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   // Entrances: each [data-rise] rises once as it enters. Content stays visible if this never runs.
   useEffect(() => {
@@ -218,11 +194,21 @@ export default function HomePage() {
   const scrollRail = (dir) => railRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
   const dots = Math.min(totalPages, MAX_DOTS);
 
-  const sheets = [
-    ["cv", isEn ? "Your CV" : "CV của bạn"],
-    ["match", isEn ? "Match score" : "Điểm phù hợp"],
-    ["status", isEn ? "Application status" : "Trạng thái ứng tuyển"],
-  ];
+  const jobsOf = (c) => jobCounts?.[nameKey(c.name)] || 0;
+  const industries = [...new Set(companies.map((c) => (c.industry || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+  const shownCompanies = companies
+    .filter((c) => !companyIndustry || (c.industry || "").trim() === companyIndustry)
+    .sort((a, b) => jobsOf(b) - jobsOf(a) || (a.name || "").localeCompare(b.name || "", "vi"));
+  const companyPages = Math.ceil(shownCompanies.length / COMPANIES_PER_PAGE);
+  const pageCompanies = shownCompanies.slice(companyPage * COMPANIES_PER_PAGE, (companyPage + 1) * COMPANIES_PER_PAGE);
+  const chooseIndustry = (v) => { setCompanyIndustry(v); setCompanyPage(0); };
+  const jobsLabel = (c) => {
+    if (!jobCounts) return isEn ? "View jobs" : "Xem việc làm";
+    const n = jobsOf(c);
+    if (n === 0) return isEn ? "No open jobs" : "Chưa có tin tuyển dụng";
+    return isEn ? `${n} open job${n > 1 ? "s" : ""}` : `${n} việc làm`;
+  };
+  const companyJobsUrl = (c) => `/jobs?keyword=${encodeURIComponent(c.name || "")}`;
 
   return (
     <div className="vh-home" ref={rootRef}>
@@ -412,33 +398,69 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* WHAT VIECHUB MAKES: CV, match score, application status */}
-      <section className="vh-section vh-made" aria-labelledby="vh-made-h">
-        <div className="vh-wrap vh-made__grid">
-          <div className="vh-made__index">
-            <h2 id="vh-made-h" className="vh-h2" data-rise>{isEn ? "From CV to interview" : "Từ CV đến buổi phỏng vấn"}</h2>
-            <div className="vh-made__picks" role="group" aria-label={isEn ? "Choose what to see" : "Chọn phần muốn xem"}>
-              {sheets.map(([id, label], i) => (
-                <button key={id} type="button" className="vh-made__pick" aria-pressed={sheet === id}
-                  onClick={() => setSheet(id)} data-rise style={{ "--i": i + 1 }}>{label}</button>
-              ))}
+      {/* COMPANIES: who is hiring on ViecHub, by industry. No [data-rise]: it mounts after the entrance observer ran. */}
+      {companies.length > 0 && (
+        <section className="vh-section vh-brands" aria-labelledby="vh-brands-h">
+          <div className="vh-wrap">
+            <div className="vh-brands__box">
+              <div className="vh-brands__banner">
+                <div>
+                  <h2 id="vh-brands-h" className="vh-h2">{isEn ? "Companies hiring now" : "Công ty đang tuyển dụng"}</h2>
+                  <p>
+                    {isEn ? `${companies.length} companies are on ViecHub` : `${companies.length} công ty đang tuyển dụng trên ViecHub`}
+                  </p>
+                </div>
+                <Link to="/companies" className="vh-brands__all">{isEn ? "All companies" : "Xem tất cả công ty"}</Link>
+              </div>
+
+              {industries.length > 1 && (
+                <div className="vh-rail vh-brands__rail">
+                  <button type="button" className="vh-round" aria-label={isEn ? "Scroll left" : "Cuộn sang trái"}
+                    onClick={() => companyRailRef.current?.scrollBy({ left: -280, behavior: "smooth" })}><Chevron dir="left" /></button>
+                  <div className="vh-rail__track" ref={companyRailRef} role="group" aria-label={isEn ? "Industry" : "Ngành nghề"}>
+                    {["", ...industries].map((v) => (
+                      <button key={v || "all"} type="button" className="vh-chip" aria-pressed={companyIndustry === v} onClick={() => chooseIndustry(v)}>
+                        {v || (isEn ? "All" : "Tất cả")}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="vh-round" aria-label={isEn ? "Scroll right" : "Cuộn sang phải"}
+                    onClick={() => companyRailRef.current?.scrollBy({ left: 280, behavior: "smooth" })}><Chevron /></button>
+                </div>
+              )}
+
+              <ul className="vh-brands__grid">
+                {pageCompanies.map((c, i) => (
+                  <li key={c.id || c.name} className={i === 0 ? "vh-brand vh-brand--top" : "vh-brand"}>
+                    <Link to={companyJobsUrl(c)} className="vh-brand__link">
+                      <CompanyLogo company={c} className="vh-brand__logo" />
+                      <span className="vh-brand__body">
+                        <span className="vh-brand__name">{c.name}</span>
+                        <span className="vh-brand__industry">{c.industry || (isEn ? "Industry not set" : "Chưa cập nhật ngành")}</span>
+                      </span>
+                      <span className="vh-brand__jobs">
+                        <i className="fas fa-briefcase" aria-hidden="true" />
+                        {jobsLabel(c)}
+                      </span>
+                      {i === 0 && <span className="vh-brand__cta">{isEn ? "View jobs" : "Xem việc làm"}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              {companyPages > 1 && (
+                <nav className="vh-brands__pager" aria-label={isEn ? "Company pages" : "Trang danh sách công ty"}>
+                  <button type="button" className="vh-round vh-round--green" aria-label={isEn ? "Previous page" : "Trang trước"}
+                    disabled={companyPage === 0} onClick={() => setCompanyPage(companyPage - 1)}><Chevron dir="left" /></button>
+                  <span>{companyPage + 1} / {companyPages}</span>
+                  <button type="button" className="vh-round vh-round--green" aria-label={isEn ? "Next page" : "Trang sau"}
+                    disabled={companyPage >= companyPages - 1} onClick={() => setCompanyPage(companyPage + 1)}><Chevron /></button>
+                </nav>
+              )}
             </div>
-            <p className="vh-made__note" data-rise style={{ "--i": 4 }}>
-              {sheet === "cv" && (isEn ? "Build a CV from a template and export it as a PDF." : "Tạo CV từ mẫu có sẵn và xuất ra PDF để nộp ở bất cứ đâu.")}
-              {sheet === "match" && (isEn ? "Each job shows how well your CV meets its requirements, and what is missing." : "Mỗi tin tuyển dụng cho biết CV của bạn đáp ứng bao nhiêu yêu cầu, và còn thiếu gì.")}
-              {sheet === "status" && (isEn ? "Follow every application, from sent to interview." : "Theo dõi từng hồ sơ, từ lúc nộp đến khi được mời phỏng vấn.")}
-            </p>
-            <Link className="vh-btn" to={sheet === "cv" ? "/cv-templates" : "/jobs"} data-rise style={{ "--i": 5 }}>
-              {sheet === "cv" ? (isEn ? "Make a CV" : "Tạo CV ngay") : (isEn ? "Browse jobs" : "Xem việc làm")}
-            </Link>
           </div>
-          <div className="vh-made__stage" aria-live="polite">
-            {sheet === "cv" && <CvSheet key="cv" isEn={isEn} />}
-            {sheet === "match" && <MatchSheet key="match" isEn={isEn} />}
-            {sheet === "status" && <StatusSheet key="status" isEn={isEn} />}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* CTA for employers */}
       <section className="vh-cta" aria-labelledby="vh-cta-h">

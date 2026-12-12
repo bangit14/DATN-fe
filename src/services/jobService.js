@@ -64,12 +64,11 @@ const jobService = {
     return unwrap(response);
   },
 
-  getMyPosts: (page = 0, size = 10) => {
+  // filters: { status, keyword }; empty values are left out.
+  getMyPosts: (page = 0, size = 10, filters = {}) => {
+    const extra = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
     return apiClient.get(`${JOB_API_URL}/employer/my-posts`, {
-      params: {
-        page: page,
-        size: size
-      }
+      params: { page, size, ...extra }
     });
   },
 

@@ -280,18 +280,12 @@ export default function TalentPool() {
     <div className="space-y-6 pb-20">
       
       {/* Top Banner & Header */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
-              {t("talent_pool_013", "Chủ động tìm kiếm nhân tài (Talent Sourcing)")}
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             {t("talent_pool_014", "Kho tài năng & Tìm kiếm ứng viên tiềm năng")}
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-sm text-gray-500 mt-1">
             {t("talent_pool_015", "Tiếp cận chủ động hồ sơ CV chất lượng cao của sinh viên và người đi làm ở mọi ngành nghề. Lưu ứng viên vào kho và gửi lời mời ứng tuyển.")}
           </p>
         </div>

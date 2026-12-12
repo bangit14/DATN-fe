@@ -10,13 +10,14 @@ import TemplateFresh from "components/CVTemplates/TemplateFresh";
 import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
 import TemplateCleanATS from "components/CVTemplates/TemplateCleanATS";
 import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+import { displayDuration } from "components/CVTemplates/cvPeriod";
 
 const STUDIO_TEMPLATES = [
   {
     id: "formal",
     name: "Formal",
     badge: "Chuẩn ITviec Pro",
-    accentColor: "#0284c7",
+    accentColor: "#00873d",
     component: TemplateFormal,
     description: "Cấu trúc 2 cột Side-Header kinh điển, phân tách đề mục rõ ràng, tối ưu trải nghiệm đọc của HR."
   },
@@ -53,7 +54,9 @@ export default function CVTemplates() {
   const [activeTemplateId, setActiveTemplateId] = useState("formal");
   const [cvData, setCvData] = useState(SAMPLE_CV_DATA);
   const [showCustomizeDrawer, setShowCustomizeDrawer] = useState(false);
-  const [themeColor, setThemeColor] = useState("#0284c7");
+  const [themeColor, setThemeColor] = useState("#00873d");
+  const withDates = (list) => (list || []).map((item) => ({ ...item, duration: displayDuration(item, t("cv_present", "Hiện tại")) }));
+  const previewData = { ...cvData, experiences: withDates(cvData.experiences), projects: withDates(cvData.projects), educations: withDates(cvData.educations) };
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isRealDataLoaded, setIsRealDataLoaded] = useState(false);
 
@@ -79,14 +82,16 @@ export default function CVTemplates() {
             address: candidateData?.address || prev.address,
             summary: candidateData?.summary || candidateData?.bio || prev.summary,
             skills: Array.isArray(skills) && skills.length > 0 
-              ? [{ category: "Core Skills", items: skills.map(s => s.skillName || s.name || s) }] 
+              ? [{ category: "", items: skills.map(s => s.skillName || s.name || s) }] 
               : prev.skills,
             experiences: Array.isArray(experiences) && experiences.length > 0
               ? experiences.map((exp, idx) => ({
                   id: exp.id || idx + 1,
                   role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
-                  duration: `${exp.startDate || ""} - ${exp.isCurrent ? t("cvtemplates_001", "Hiện tại") : (exp.endDate || "")}`,
+                  start: exp.startDate || "",
+                  end: exp.endDate || "",
+                  current: Boolean(exp.current || exp.isCurrent),
                   desc: exp.description || "",
                   technologies: exp.technologies || "",
                   totalDuration: ""
@@ -97,7 +102,9 @@ export default function CVTemplates() {
                   id: edu.id || idx + 1,
                   school: edu.schoolName || edu.school || "",
                   major: edu.major || edu.fieldOfStudy || "",
-                  duration: `${edu.startDate || ""} - ${edu.endDate || ""}`
+                  start: edu.startDate || "",
+                  end: edu.endDate || "",
+                  current: false
                 }))
               : prev.educations
           }));
@@ -134,17 +141,17 @@ export default function CVTemplates() {
   };
 
   return (
-    <div className="bg-[#18181b] text-white min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
-      <ToastContainer position="top-right" autoClose={2000} theme="dark" />
+    <div className="bg-background text-gray-900 min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
+      <ToastContainer position="top-right" autoClose={2000} />
 
       {/* 1. TOP STUDIO BAR */}
-      <header className="h-14 bg-[#071b12] border-b border-[#0d4a2b] px-4 sm:px-6 flex items-center justify-between z-30 shadow-md flex-shrink-0">
+      <header className="h-14 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between z-30 shadow-md flex-shrink-0">
         
         {/* Left: Back Link & Breadcrumb */}
         <div className="flex items-center gap-3">
           <Link
             to="/cv-templates"
-            className="text-gray-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="text-gray-600 hover:text-gray-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="fas fa-chevron-left text-[10px]"></i>
             <span>{t("back_to_cv_landing", "Quay lại trang tạo CV")}</span>
@@ -156,7 +163,7 @@ export default function CVTemplates() {
             <span className="bg-emerald-600 text-white text-xs font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
               ViecHub
             </span>
-            <h1 className="text-xs sm:text-sm font-bold text-white tracking-tight">
+            <h1 className="text-xs sm:text-sm font-bold text-gray-900 tracking-tight">
               {t("cv_templates_title", "Mẫu CV")}
             </h1>
           </div>
@@ -164,10 +171,10 @@ export default function CVTemplates() {
 
         {/* Right: Zoom & Preview Tools */}
         <div className="flex items-center gap-2">
-          <div className="hidden sm:flex items-center gap-1 bg-[#1c070b] px-2 py-1 rounded-lg border border-[#47121c] text-xs">
+          <div className="hidden sm:flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-lg border border-gray-200 text-xs">
             <button 
               onClick={() => setZoomLevel(Math.max(0.75, zoomLevel - 0.1))} 
-              className="px-1.5 py-0.5 hover:text-emerald-400 text-gray-400 cursor-pointer"
+              className="px-1.5 py-0.5 hover:text-emerald-600 text-gray-500 cursor-pointer"
               title={t("zoom_out", "Thu nhỏ")}
             >
               <i className="fas fa-search-minus"></i>
@@ -175,7 +182,7 @@ export default function CVTemplates() {
             <span className="text-xs font-mono px-1">{Math.round(zoomLevel * 100)}%</span>
             <button 
               onClick={() => setZoomLevel(Math.min(1.25, zoomLevel + 0.1))} 
-              className="px-1.5 py-0.5 hover:text-emerald-400 text-gray-400 cursor-pointer"
+              className="px-1.5 py-0.5 hover:text-emerald-600 text-gray-500 cursor-pointer"
               title={t("zoom_in", "Phóng to")}
             >
               <i className="fas fa-search-plus"></i>
@@ -188,13 +195,13 @@ export default function CVTemplates() {
       <div className="flex-1 flex overflow-hidden relative">
 
         {/* --- LEFT SIDEBAR: TEMPLATE THUMBNAIL GALLERY --- */}
-        <aside className="w-72 sm:w-80 lg:w-96 bg-[#27272a] border-r border-[#3f3f46] flex flex-col flex-shrink-0 z-20">
-          <div className="p-4 border-b border-[#3f3f46] flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-wider text-gray-300 flex items-center gap-2">
+        <aside className="w-72 sm:w-80 lg:w-96 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 z-20">
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 className="text-xs font-black uppercase tracking-wider text-gray-600 flex items-center gap-2">
               <i className="fas fa-th-large text-emerald-400"></i>
               <span>{t("cv_templates_count", "Danh sách Mẫu CV ({{count}})", { count: STUDIO_TEMPLATES.length })}</span>
             </h2>
-            <span className="text-xs text-gray-400 bg-[#3f3f46] px-2 py-0.5 rounded-full font-bold">
+            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full font-bold">
               Auto-fill
             </span>
           </div>
@@ -210,10 +217,10 @@ export default function CVTemplates() {
                     setActiveTemplateId(tpl.id);
                     setThemeColor(tpl.accentColor);
                   }}
-                  className={`group relative bg-[#18181b] rounded-xl border-2 transition-all duration-200 cursor-pointer overflow-hidden p-3 ${
+                  className={`group relative bg-white rounded-xl border-2 transition-all duration-200 cursor-pointer overflow-hidden p-3 ${
                     isSelected
                       ? "border-emerald-500 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-500/20"
-                      : "border-[#3f3f46] hover:border-gray-400"
+                      : "border-gray-200 hover:border-gray-400"
                   }`}
                 >
                   {/* Selected Indicator Badge */}
@@ -301,10 +308,10 @@ export default function CVTemplates() {
                   {/* Title & Description */}
                   <div className="mt-2.5 flex items-center justify-between">
                     <div>
-                      <h3 className={`text-xs font-bold ${isSelected ? "text-white" : "text-gray-300 group-hover:text-white"}`}>
+                      <h3 className={`text-xs font-bold ${isSelected ? "text-gray-900" : "text-gray-600 group-hover:text-gray-900"}`}>
                         {tpl.name}
                       </h3>
-                      <p className="text-xs text-gray-400 mt-0.5 line-clamp-1">
+                      <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">
                         {t(`cv_tpl_desc_${tpl.id}`, tpl.description)}
                       </p>
                     </div>
@@ -316,7 +323,7 @@ export default function CVTemplates() {
         </aside>
 
         {/* --- RIGHT MAIN VIEWPORT: A4 SHEET CANVAS --- */}
-        <main className="flex-1 bg-[#3f3f46] overflow-y-auto flex flex-col items-center p-4 sm:p-8 relative custom-scrollbar">
+        <main className="flex-1 bg-[#e9edf1] overflow-y-auto flex flex-col items-center p-4 sm:p-8 relative custom-scrollbar">
           
           {/* A4 Sheet Container */}
           <div 
@@ -324,22 +331,22 @@ export default function CVTemplates() {
             className="w-full flex justify-center pb-24 transition-transform origin-top"
             style={{ transform: `scale(${zoomLevel})` }}
           >
-            <ActiveComponent data={cvData} themeColor={themeColor} />
+            <ActiveComponent data={previewData} themeColor={themeColor} />
           </div>
 
           {/* --- FLOATING BOTTOM ACTION BAR --- */}
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#18181b]/95 backdrop-blur-md border border-[#52525b] shadow-2xl rounded-2xl px-4 py-2.5 flex items-center gap-3 z-30">
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-gray-200 shadow-2xl rounded-2xl px-4 py-2.5 flex items-center gap-3 z-30">
             {/* Left: Quick Customize Button */}
             <button
               type="button"
               onClick={() => setShowCustomizeDrawer(!showCustomizeDrawer)}
-              className="bg-[#27272a] hover:bg-[#3f3f46] text-gray-200 hover:text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2 cursor-pointer border border-[#52525b]"
+              className="bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-gray-900 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-2 cursor-pointer border border-gray-200"
             >
               <i className="fas fa-sliders-h text-emerald-400"></i>
               <span>{t("customize_cv_btn", "Tuỳ chỉnh CV")}</span>
             </button>
 
-            <span className="h-5 w-px bg-gray-700"></span>
+            <span className="h-5 w-px bg-gray-200"></span>
 
             {/* Right: PDF Export & Use Template Buttons */}
             <button
@@ -368,16 +375,16 @@ export default function CVTemplates() {
       {/* --- QUICK CUSTOMIZATION SLIDE-OVER DRAWER --- */}
       {showCustomizeDrawer && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end animate-fadeIn">
-          <div className="w-full max-w-md bg-[#18181b] border-l border-[#3f3f46] p-6 flex flex-col justify-between shadow-2xl h-full overflow-y-auto">
+          <div className="w-full max-w-md bg-white border-l border-gray-200 p-6 flex flex-col justify-between shadow-2xl h-full overflow-y-auto">
             <div className="space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-800">
-                <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-200">
+                <h3 className="text-sm font-extrabold text-gray-900 flex items-center gap-2">
                   <i className="fas fa-sliders-h text-emerald-400"></i>
                   <span>{t("quick_customize_title", "Tuỳ chỉnh nhanh Mẫu CV")}</span>
                 </h3>
                 <button 
                   onClick={() => setShowCustomizeDrawer(false)}
-                  className="text-gray-400 hover:text-white text-lg font-bold cursor-pointer"
+                  className="text-gray-500 hover:text-gray-900 text-lg font-bold cursor-pointer"
                 >
                   &times;
                 </button>
@@ -385,16 +392,16 @@ export default function CVTemplates() {
 
               {/* Theme Color Picker */}
               <div>
-                <label className="text-xs font-bold text-gray-300 block mb-2">{t("primary_color_label", "Màu chủ đạo:")}</label>
+                <label className="text-xs font-bold text-gray-600 block mb-2">{t("primary_color_label", "Màu chủ đạo:")}</label>
                 <div className="flex items-center gap-2.5">
-                  {["#0284c7", "#059669", "#dc2626", "#7c3aed", "#111827", "#d97706"].map((color) => (
+                  {["#00873d", "#0284c7", "#dc2626", "#7c3aed", "#111827", "#d97706"].map((color) => (
                     <button
                       key={color}
                       type="button"
                       onClick={() => setThemeColor(color)}
                       style={{ backgroundColor: color }}
                       className={`w-7 h-7 rounded-full transition-all cursor-pointer ${
-                        themeColor === color ? "ring-2 ring-offset-2 ring-offset-[#18181b] ring-white scale-110" : "hover:scale-105"
+                        themeColor === color ? "ring-2 ring-offset-2 ring-offset-white ring-gray-900 scale-110" : "hover:scale-105"
                       }`}
                     />
                   ))}
@@ -404,68 +411,68 @@ export default function CVTemplates() {
               {/* Quick Info Form */}
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="text-gray-400 block mb-1">{t("cvtemplates_006", "Họ và Tên")}</label>
+                  <label className="text-gray-500 block mb-1">{t("cvtemplates_006", "Họ và Tên")}</label>
                   <input
                     type="text"
                     value={cvData.fullName}
                     onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">{t("cvtemplates_007", "Vị trí ứng tuyển")}</label>
+                  <label className="text-gray-500 block mb-1">{t("cvtemplates_007", "Vị trí ứng tuyển")}</label>
                   <input
                     type="text"
                     value={cvData.title}
                     onChange={(e) => setCvData({ ...cvData, title: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">{t("cvtemplates_008", "Số điện thoại")}</label>
+                  <label className="text-gray-500 block mb-1">{t("cvtemplates_008", "Số điện thoại")}</label>
                   <input
                     type="text"
                     value={cvData.phone}
                     onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">Email</label>
+                  <label className="text-gray-500 block mb-1">Email</label>
                   <input
                     type="text"
                     value={cvData.email}
                     onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">{t("cvtemplates_009", "Địa chỉ")}</label>
+                  <label className="text-gray-500 block mb-1">{t("cvtemplates_009", "Địa chỉ")}</label>
                   <input
                     type="text"
                     value={cvData.address}
                     onChange={(e) => setCvData({ ...cvData, address: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">{t("cvtemplates_010", "Tóm tắt mục tiêu nghề nghiệp")}</label>
+                  <label className="text-gray-500 block mb-1">{t("cvtemplates_010", "Tóm tắt mục tiêu nghề nghiệp")}</label>
                   <textarea
                     rows="4"
                     value={cvData.summary}
                     onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
-                    className="w-full bg-[#27272a] border border-[#3f3f46] rounded-xl px-3 py-2 text-white outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-900 outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-gray-800 flex gap-2">
+            <div className="pt-4 border-t border-gray-200 flex gap-2">
               <button
                 type="button"
                 onClick={() => setShowCustomizeDrawer(false)}

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
-import UserDropdown from "components/Dropdowns/UserDropdown";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "context/AuthContext";
 import profileService from "services/profileService";
@@ -59,248 +58,76 @@ export default function EmployerSidebar() {
   }, [checkCompanyStatus]);
 
   const isLocked = !loadingProfile && !hasCompany;
+  const blocked = isLocked || loadingProfile;
 
-  const lockedClass = (isLocked || loadingProfile)
-    ? "opacity-50 pointer-events-none select-none filter grayscale cursor-not-allowed" 
-    : "";
-
-  const isActive = (path) => {
-    return location.pathname === path || location.pathname.startsWith(path)
-      ? "text-emerald-500 hover:text-emerald-600"
-      : "text-blueGray-700 hover:text-blueGray-500";
-  };
+  const menu = [
+    { to: "/employer/dashboard", icon: "fa-house", label: t("dashboard", "Tổng quan") },
+    { to: "/employer/create-job", icon: "fa-circle-plus", label: t("post_new_job", "Đăng tin tuyển dụng") },
+    { to: "/employer/my-jobs", icon: "fa-briefcase", label: t("manage_my_jobs", "Quản lý tin đăng"), also: ["/employer/jobs"] },
+    { to: "/employer/candidates", icon: "fa-users", label: t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)"), also: ["/employer/posts"] },
+    { to: "/employer/talent-pool", icon: "fa-star", label: t("employer_sidebar_003", "Kho tài năng & Sourcing") },
+    { to: "/employer/analytics", icon: "fa-chart-line", label: t("employer_sidebar_004", "Báo cáo & Phân tích") },
+    { to: "/employer/company-settings", icon: "fa-building", label: t("employer_sidebar_001", "Hồ sơ & Phân quyền HR"), also: ["/employer/profile"] },
+  ];
+  const isActive = (item) => [item.to, ...(item.also || [])].some((path) => location.pathname.startsWith(path));
 
   return (
-    <>
-      <nav className="md:left-0 md:block md:fixed md:top-0 md:bottom-0 md:overflow-y-auto md:flex-row md:flex-nowrap md:overflow-hidden shadow-xl bg-white flex flex-wrap items-center justify-between relative md:w-64 z-10 py-4 px-6">
-        <div className="md:flex-col md:items-stretch md:min-h-full md:flex-nowrap px-0 flex flex-wrap items-center justify-between w-full mx-auto">
-          {/* Toggler */}
-          <button
-            className="cursor-pointer text-black opacity-50 md:hidden px-3 py-1 text-xl leading-none bg-transparent rounded border border-solid border-transparent"
-            type="button"
-            onClick={() => setCollapseShow("bg-white m-2 py-3 px-6")}
-          >
-            <i className="fas fa-bars"></i>
-          </button>
+    <nav className="relative z-40 flex flex-wrap items-center justify-between border-b border-gray-200 bg-white px-4 py-3 md:fixed md:inset-y-0 md:left-0 md:block md:w-64 md:overflow-y-auto md:border-b-0 md:border-r md:px-4 md:py-5">
+      <div className="flex w-full flex-wrap items-center justify-between md:flex-col md:items-stretch">
+        <button
+          type="button"
+          aria-label={t("open_menu", "Mở menu")}
+          className="px-2 py-1 text-xl text-gray-500 md:hidden"
+          onClick={() => setCollapseShow("bg-white m-2 p-4")}
+        >
+          <i className="fas fa-bars"></i>
+        </button>
 
-          {/* Brand - KHÔNG KHÓA */}
-          <Link
-            className="md:block text-left md:pb-2 text-blueGray-600 mr-0 inline-block whitespace-nowrap text-sm uppercase font-bold p-4 px-0"
-            to="/employer/dashboard"
-          >
-            {t("employer_portal")}
-          </Link>
+        <Link to="/employer/dashboard" className="flex flex-col px-2 md:pb-4 md:border-b md:border-gray-100">
+          <span className="text-2xl font-bold tracking-[-0.04em] leading-none text-emerald-600">viechub</span>
+          <span className="mt-1 text-xs font-semibold text-gray-500">{t("employer_portal", "Cổng nhà tuyển dụng")}</span>
+        </Link>
 
-          {/* User (Mobile) */}
-          <ul className="md:hidden items-center flex flex-wrap list-none">
-            <li className="inline-block relative">
-              <UserDropdown />
-            </li>
-          </ul>
-
-          {/* Collapse */}
-          <div
-            className={
-              "md:flex md:flex-col md:items-stretch md:opacity-100 md:relative md:mt-4 md:shadow-none shadow absolute top-0 left-0 right-0 z-40 overflow-y-auto overflow-x-hidden h-auto items-center flex-1 rounded " +
-              collapseShow
-            }
-          >
-            {/* Collapse header */}
-            <div className="md:min-w-full md:hidden block pb-4 mb-4 border-b border-solid border-blueGray-200">
-              <div className="flex flex-wrap">
-                <div className="w-6/12">
-                  <Link
-                    className="md:block text-left md:pb-2 text-blueGray-600 mr-0 inline-block whitespace-nowrap text-sm uppercase font-bold p-4 px-0"
-                    to="/"
-                  >
-                    {t("site_name")}
-                  </Link>
-                </div>
-                <div className="w-6/12 flex justify-end">
-                  <button
-                    type="button"
-                    className="cursor-pointer text-black opacity-50 md:hidden px-3 py-1 text-xl leading-none bg-transparent rounded border border-solid border-transparent"
-                    onClick={() => setCollapseShow("hidden")}
-                  >
-                    <i className="fas fa-times"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <hr className="my-4 md:min-w-full" />
-
-            {/* --- KHU VỰC MENU BỊ KHÓA --- */}
-            <div className="relative">
-              {/* Tooltip thông báo - Chỉ hiện khi load xong mà vẫn bị khóa */}
-              {isLocked && (
-                <div className="md:block hidden absolute top-0 left-0 right-0 z-50 text-center mt-10">
-                   <span className="text-xs font-bold text-red-500 bg-red-100 px-2 py-1 rounded border border-red-200 shadow-sm whitespace-nowrap">
-                    <i className="fas fa-lock mr-1"></i> {t('complete_profile_first', "Cần tham gia công ty")}
-                  </span>
-                </div>
-              )}
-
-              <ul className={`md:flex-col md:min-w-full flex flex-col list-none transition-all duration-300 ${lockedClass}`}>
-                {/* Menu 0: Dashboard */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/dashboard")
-                    }
-                    to="/employer/dashboard"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-tv mr-2 text-sm " +
-                        (location.pathname === "/employer/dashboard"
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("dashboard", "Tổng quan")}
-                  </Link>
-                </li>
-
-                {/* Module 1: Hồ sơ công ty & Phân quyền */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      (isActive("/employer/company-settings") || isActive("/employer/profile"))
-                    }
-                    to="/employer/company-settings"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-building mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/company-settings") || location.pathname.startsWith("/employer/profile")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("employer_sidebar_001", "Hồ sơ & Phân quyền HR")}
-                  </Link>
-                </li>
-
-                {/* Module 2: Đăng tin mới */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/create-job")
-                    }
-                    to="/employer/create-job"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-plus-circle mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/create-job")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("post_new_job", "Đăng tin tuyển dụng")}
-                  </Link>
-                </li>
-
-                {/* Module 2: Quản lý tin đăng */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/my-jobs")
-                    }
-                    to="/employer/my-jobs"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-list-alt mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/my-jobs")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("manage_my_jobs", "Quản lý tin đăng")}
-                  </Link>
-                </li>
-
-                {/* Module 3: Quản lý ứng viên (Kanban ATS) */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      (isActive("/employer/candidates") || isActive("/employer/posts"))
-                    }
-                    to="/employer/candidates"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-users mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/candidates") || location.pathname.startsWith("/employer/posts")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)")}
-                  </Link>
-                </li>
-
-                {/* Module 3: Tìm kiếm ứng viên chủ động & Talent Pool */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/talent-pool")
-                    }
-                    to="/employer/talent-pool"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-star mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/talent-pool")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("employer_sidebar_003", "Kho tài năng & Sourcing")}
-                  </Link>
-                </li>
-
-
-                {/* Module 4: Báo cáo & Phân tích */}
-                <li className="items-center">
-                  <Link
-                    className={
-                      "text-xs uppercase py-3 font-bold block " +
-                      isActive("/employer/analytics")
-                    }
-                    to="/employer/analytics"
-                    onClick={(e) => (isLocked || loadingProfile) && e.preventDefault()}
-                  >
-                    <i
-                      className={
-                        "fas fa-chart-line mr-2 text-sm " +
-                        (location.pathname.startsWith("/employer/analytics")
-                          ? "opacity-75 text-emerald-500"
-                          : "text-blueGray-400")
-                      }
-                    ></i>{" "}
-                    {t("employer_sidebar_004", "Báo cáo & Phân tích")}
-                  </Link>
-                </li>
-              </ul>
-            </div>
+        <div className={`absolute left-0 right-0 top-0 z-40 h-auto flex-1 overflow-y-auto rounded shadow md:relative md:mt-4 md:flex md:flex-col md:shadow-none md:opacity-100 ${collapseShow}`}>
+          <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 md:hidden">
+            <span className="text-xl font-bold tracking-[-0.04em] text-emerald-600">viechub</span>
+            <button type="button" aria-label={t("close", "Đóng")} className="px-2 text-xl text-gray-500" onClick={() => setCollapseShow("hidden")}>
+              <i className="fas fa-times"></i>
+            </button>
           </div>
+
+          {isLocked && (
+            <p className="mx-2 mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              <i className="fas fa-lock mr-1.5"></i>
+              {t("complete_profile_first", "Cần tham gia công ty")}
+            </p>
+          )}
+
+          <ul className={`flex flex-col gap-1 ${blocked ? "pointer-events-none select-none opacity-50" : ""}`} aria-disabled={blocked || undefined}>
+            {menu.map((item) => {
+              const active = isActive(item);
+              return (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    onClick={(e) => {
+                      if (blocked) e.preventDefault();
+                      else setCollapseShow("hidden");
+                    }}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+                      active ? "bg-emerald-50 text-emerald-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    }`}
+                  >
+                    <i className={`fas ${item.icon} w-4 text-center text-sm ${active ? "text-emerald-600" : "text-gray-400"}`}></i>
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </nav>
-    </>
+      </div>
+    </nav>
   );
 }

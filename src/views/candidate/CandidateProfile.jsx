@@ -21,6 +21,7 @@ import ConfirmModal from "components/Modals/ConfirmModal";
 // Services & Context
 import profileService from "services/profileService";
 import { useAuth } from "context/AuthContext";
+import { formatPeriod } from "components/CVTemplates/cvPeriod";
 
 export default function CandidateProfile() {
   const { t } = useTranslation();
@@ -313,7 +314,7 @@ export default function CandidateProfile() {
               <button
                 type="button"
                 onClick={() => setShowPersonalInfoModal(true)}
-                className="absolute top-6 right-6 text-red-500 hover:text-red-700 hover:bg-red-50 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-6 right-6 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                 title={t("edit_personal_info", "Chỉnh sửa thông tin cá nhân")}
               >
                 <i className="far fa-edit text-sm"></i>
@@ -390,7 +391,7 @@ export default function CandidateProfile() {
                 <button
                   type="button"
                   onClick={() => setShowAboutModal(true)}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                   title={t("about_me_section", "Chỉnh sửa giới thiệu")}
                 >
                   <i className="far fa-edit text-xs"></i>
@@ -425,7 +426,7 @@ export default function CandidateProfile() {
                     setEditingItem(null);
                     setShowEducationModal(true);
                   }}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
                   title={t("add_education", "Thêm học vấn")}
                 >
                   <i className="far fa-plus-square"></i>
@@ -441,7 +442,7 @@ export default function CandidateProfile() {
                   profile.educations.map((edu, idx) => {
                     const schoolName = edu.school || edu.schoolName || "";
                     const majorName = edu.major || edu.fieldOfStudy || "";
-                    const duration = edu.duration || (edu.startDate ? `${edu.startDate} - ${edu.endDate || t("present", "Hiện tại")}` : "");
+                    const duration = edu.duration || (edu.startDate ? formatPeriod({ start: edu.startDate, end: edu.endDate, current: !edu.endDate }, t("present", "Hiện tại")) : "");
                     return (
                       <div key={edu.id || idx} className="space-y-1 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
                         <div className="flex items-start justify-between gap-2">
@@ -468,7 +469,7 @@ export default function CandidateProfile() {
                                 setEditingItem(edu);
                                 setShowEducationModal(true);
                               }}
-                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                              className="text-emerald-600 hover:text-emerald-700 p-1 cursor-pointer"
                             >
                               <i className="far fa-edit text-xs"></i>
                             </button>
@@ -515,7 +516,7 @@ export default function CandidateProfile() {
                     setEditingItem(null);
                     setShowExperienceModal(true);
                   }}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
                   title={t("add_experience", "Thêm kinh nghiệm")}
                 >
                   <i className="far fa-plus-square"></i>
@@ -531,7 +532,7 @@ export default function CandidateProfile() {
                   profile.experiences.map((exp, idx) => {
                     const positionName = exp.position || exp.role || "";
                     const companyName = exp.companyName || exp.company || "";
-                    const duration = exp.duration || (exp.startDate ? `${exp.startDate} - ${exp.endDate || t("present", "Hiện tại")}` : "");
+                    const duration = exp.duration || (exp.startDate ? formatPeriod({ start: exp.startDate, end: exp.endDate, current: !exp.endDate }, t("present", "Hiện tại")) : "");
                     const desc = exp.description || exp.desc || "";
                     return (
                       <div key={exp.id || idx} className="space-y-1.5 pb-4 border-b border-gray-100 last:border-0 last:pb-0">
@@ -557,7 +558,7 @@ export default function CandidateProfile() {
                                 setEditingItem(exp);
                                 setShowExperienceModal(true);
                               }}
-                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                              className="text-emerald-600 hover:text-emerald-700 p-1 cursor-pointer"
                             >
                               <i className="far fa-edit text-xs"></i>
                             </button>
@@ -608,7 +609,7 @@ export default function CandidateProfile() {
                 <button
                   type="button"
                   onClick={() => setShowSkillModal(true)}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
                   title={t("add_skill", "Thêm kỹ năng")}
                 >
                   <i className="far fa-plus-square"></i>
@@ -678,7 +679,7 @@ export default function CandidateProfile() {
                 <button
                   type="button"
                   onClick={() => setShowLanguageModal(true)}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                   title={t("add_language", "Chỉnh sửa ngoại ngữ")}
                 >
                   <i className="far fa-edit text-xs"></i>
@@ -717,7 +718,7 @@ export default function CandidateProfile() {
                     setEditingItem(null);
                     setShowProjectModal(true);
                   }}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
+                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-base font-bold transition-colors cursor-pointer"
                   title={t("add_project", "Thêm dự án")}
                 >
                   <i className="far fa-plus-square"></i>
@@ -733,7 +734,7 @@ export default function CandidateProfile() {
                   profile.projects.map((proj, idx) => {
                     const projName = proj.projectName || proj.name || "";
                     const projRole = proj.role || "";
-                    const duration = proj.duration || (proj.startDate ? `${proj.startDate} - ${proj.endDate || t("present", "Hiện tại")}` : "");
+                    const duration = proj.duration || (proj.startDate ? formatPeriod({ start: proj.startDate, end: proj.endDate, current: !proj.endDate }, t("present", "Hiện tại")) : "");
                     const desc = proj.description || proj.desc || "";
                     return (
                       <div key={proj.id || idx} className="space-y-1 pb-3 border-b border-gray-100 last:border-0 last:pb-0">
@@ -749,7 +750,7 @@ export default function CandidateProfile() {
                                 setEditingItem(proj);
                                 setShowProjectModal(true);
                               }}
-                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                              className="text-emerald-600 hover:text-emerald-700 p-1 cursor-pointer"
                             >
                               <i className="far fa-edit text-xs"></i>
                             </button>
@@ -787,12 +788,12 @@ export default function CandidateProfile() {
           <div className="lg:col-span-3 space-y-5 sticky top-24">
             
             {/* WIDGET 1: ĐỘ HOÀN THIỆN HỒ SƠ */}
-            <div className="bg-gradient-to-b from-red-50/70 to-white rounded-2xl border border-red-100 p-5 shadow-xs space-y-4">
+            <div className="bg-gradient-to-b from-emerald-50/70 to-white rounded-2xl border border-emerald-100 p-5 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-gray-900">
                   {t("profile_completion_title", "Độ hoàn thiện hồ sơ")}
                 </h3>
-                <span className="text-xl font-black text-red-600">
+                <span className="text-xl font-black text-emerald-700">
                   {completionPercent}%
                 </span>
               </div>
@@ -800,7 +801,7 @@ export default function CandidateProfile() {
               {/* Progress Bar */}
               <div className="relative w-full bg-gray-200 h-2 rounded-full overflow-hidden">
                 <div 
-                  className="bg-red-600 h-2 rounded-full transition-all duration-500" 
+                  className="bg-emerald-600 h-2 rounded-full transition-all duration-500" 
                   style={{ width: `${completionPercent}%` }}
                 ></div>
               </div>
@@ -810,14 +811,14 @@ export default function CandidateProfile() {
               </p>
 
               {/* Checklist Items */}
-              <div className="space-y-2 text-xs pt-1 border-t border-red-100/80">
+              <div className="space-y-2 text-xs pt-1 border-t border-emerald-100/80">
                 {/* 1. Basic Info */}
                 <div className="flex items-center justify-between font-semibold text-gray-700">
                   <div className="flex items-center gap-1.5">
                     {profile.fullName && profile.phone ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("personal_info_item", "Thông tin cá nhân")}</span>
                   </div>
@@ -832,7 +833,7 @@ export default function CandidateProfile() {
                     {profile.summary ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("about_me_section", "Giới thiệu bản thân")}</span>
                   </div>
@@ -847,7 +848,7 @@ export default function CandidateProfile() {
                     {profile.educations?.length > 0 ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("education_section", "Học vấn")}</span>
                   </div>
@@ -862,7 +863,7 @@ export default function CandidateProfile() {
                     {profile.experiences?.length > 0 ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("experience_section", "Kinh nghiệm làm việc")}</span>
                   </div>
@@ -877,7 +878,7 @@ export default function CandidateProfile() {
                     {profile.skills?.length > 0 ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("skills_section", "Kỹ năng")}</span>
                   </div>
@@ -892,7 +893,7 @@ export default function CandidateProfile() {
                     {profile.projects?.length > 0 ? (
                       <i className="fas fa-check text-emerald-600"></i>
                     ) : (
-                      <i className="far fa-plus-square text-red-500"></i>
+                      <i className="far fa-plus-square text-emerald-600"></i>
                     )}
                     <span>{t("highlight_projects_section", "Dự án nổi bật")}</span>
                   </div>
@@ -902,11 +903,11 @@ export default function CandidateProfile() {
                 </div>
               </div>
 
-              {/* Big Red Button: Xem và Tải CV */}
+              {/* Primary button: Xem và Tải CV */}
               <button
                 type="button"
                 onClick={() => navigate("/candidate/cv-templates")}
-                className="w-full bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-black text-xs py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-xs py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>{t("view_and_download_cv_btn", "Xem và Tải CV")}</span>
               </button>
@@ -935,7 +936,7 @@ export default function CandidateProfile() {
               <button
                 type="button"
                 onClick={() => navigate("/candidate/cv-management")}
-                className="w-full bg-white hover:bg-red-50 text-red-600 border border-red-500 font-black text-xs py-2 rounded-xl transition-all cursor-pointer"
+                className="w-full bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600 font-black text-xs py-2 rounded-xl transition-all cursor-pointer"
               >
                 {t("auto_fill_profile_btn", "Điền hồ sơ tự động")}
               </button>

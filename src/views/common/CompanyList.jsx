@@ -197,10 +197,17 @@ export default function CompanyList() {
                         <img
                           src={comp.logoUrl || comp.logo}
                           alt={comp.name}
-                          className="w-14 h-14 rounded-xl object-cover border border-gray-100 shadow-xs flex-shrink-0"
+                          className="w-14 h-14 rounded-xl object-contain p-1 bg-white border border-gray-100 shadow-xs flex-shrink-0"
                           onError={(e) => {
                             e.target.style.display = "none";
                             e.target.nextSibling.style.display = "flex";
+                          }}
+                          onLoad={(e) => {
+                            // site icons under 32px blur when scaled up: show the initial instead
+                            if (e.target.naturalWidth < 32) {
+                              e.target.style.display = "none";
+                              e.target.nextSibling.style.display = "flex";
+                            }
                           }}
                         />
                       ) : null}

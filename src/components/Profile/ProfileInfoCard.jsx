@@ -47,7 +47,7 @@ export default function ProfileInfoCard({ profile }) {
 
       {/* Location */}
       <div className="flex items-center justify-center text-sm text-blueGray-500 mb-2">
-        <i className="fas fa-map-marker-alt mr-2 text-red-500"></i>
+        <i className="fas fa-map-marker-alt mr-2 text-emerald-600"></i>
         <span>{profile.address || notUpdatedText}</span>
       </div>
 

@@ -3,8 +3,9 @@ import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 import { safeUrl } from "utils/safeUrl";
 
-export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "#111827" }) {
-  const { t } = useTranslation();
+export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "#111827", lang }) {
+  const { t: siteT, i18n } = useTranslation();
+  const t = lang ? i18n.getFixedT(lang) : siteT;
   const cv = { ...SAMPLE_CV_DATA, ...data };
 
   return (
@@ -55,7 +56,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            ABOUT ME
+            {t("cv_h_about", "Giới thiệu")}
           </h2>
         </div>
         <p className="text-[10.5px] text-gray-700 leading-relaxed text-justify">
@@ -67,7 +68,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            WORK EXPERIENCE
+            {t("cv_h_experience", "Kinh nghiệm làm việc")}
           </h2>
         </div>
 
@@ -103,7 +104,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            EDUCATION
+            {t("cv_h_education", "Học vấn")}
           </h2>
         </div>
 
@@ -126,7 +127,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            SKILL
+            {t("cv_h_skills", "Kỹ năng")}
           </h2>
         </div>
 
@@ -135,7 +136,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
             cv.skills.map((skillGroup, idx) => (
               <div key={idx} className="flex items-start gap-3">
                 <span className="font-bold text-gray-800 text-[11px] w-24 flex-shrink-0 pt-0.5">
-                  {skillGroup.category || "Core Skills"}
+                  {skillGroup.category || t("cv_core_skills", "Kỹ năng chính")}
                 </span>
                 <div className="flex flex-wrap gap-1.5 flex-1">
                   {skillGroup.items?.map((item, sIdx) => (
@@ -152,7 +153,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
           ) : (
             <div className="flex items-start gap-3">
               <span className="font-bold text-gray-800 text-[11px] w-24 flex-shrink-0 pt-0.5">
-                Core Skills
+                {t("cv_core_skills", "Kỹ năng chính")}
               </span>
               <div className="flex flex-wrap gap-1.5 flex-1">
                 {(Array.isArray(cv.skills) ? cv.skills : []).map((item, sIdx) => (
@@ -173,7 +174,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            FOREIGN LANGUAGE
+            {t("cv_h_languages", "Ngoại ngữ")}
           </h2>
         </div>
 
@@ -193,7 +194,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
       <div className="mt-4">
         <div className="border-b border-gray-900 pb-0.5 mb-2">
           <h2 className="text-xs font-black text-gray-900 uppercase tracking-wider">
-            HIGHLIGHT PROJECT
+            {t("cv_h_projects", "Dự án nổi bật")}
           </h2>
         </div>
 
@@ -211,7 +212,7 @@ export default function TemplateCleanATS({ data = SAMPLE_CV_DATA, themeColor = "
                   rel="noopener noreferrer" 
                   className="underline text-gray-800 text-[10.5px] block mt-0.5 hover:text-emerald-700"
                 >
-                  View project
+                  {t("cv_view_project", "Xem dự án")}
                 </a>
               )}
               <p className="text-[10.5px] text-gray-700 mt-1 leading-relaxed text-justify">

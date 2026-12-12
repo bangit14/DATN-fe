@@ -31,7 +31,7 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const { user } = await authService.login(email.trim(), password);
+      const { user } = await authService.login(email.trim(), password, "ADMIN");
       const userRole = user?.role?.toUpperCase();
 
       if (!ADMIN_ROLES.includes(userRole)) {

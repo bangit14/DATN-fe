@@ -95,7 +95,7 @@ export default function CandidateAccountSidebar() {
       <div className="space-y-3 pb-3 border-b border-gray-100">
         <div>
           <span className="text-xs text-gray-500 flex items-center gap-1">
-            <i className="fas fa-sparkles text-red-500"></i>
+            <i className="fas fa-sparkles text-emerald-600"></i>
             {t("hello_greeting", "Xin chào")}
           </span>
           <h2 className="text-sm font-black text-gray-900 truncate">
@@ -136,17 +136,17 @@ export default function CandidateAccountSidebar() {
               to={item.path}
               className={`flex items-center justify-between px-3 py-2.5 rounded-xl font-bold transition-all ${
                 active
-                  ? "bg-red-50 text-red-600 border border-red-100 shadow-2xs"
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-100 shadow-2xs"
                   : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <i className={`${item.icon} text-xs ${active ? "text-red-600" : "text-gray-400"}`}></i>
+                <i className={`${item.icon} text-xs ${active ? "text-emerald-600" : "text-gray-400"}`}></i>
                 <span>{item.name}</span>
               </div>
               {item.badge !== undefined && (
                 <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold ${
-                  active ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600"
+                  active ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-600"
                 }`}>
                   {item.badge}
                 </span>

@@ -2,11 +2,12 @@ import apiClient, { setAccessToken, getAccessToken, refreshAccessToken } from ".
 
 const AUTH_URL = "/auth";
 
-// Login
-const loginWithApi = async (email, password) => {
+// Login. role = the login page's role (CANDIDATE, EMPLOYER, ADMIN): the backend refuses an account of another role.
+const loginWithApi = async (email, password, role = "CANDIDATE") => {
   const response = await apiClient.post(`${AUTH_URL}/login`, {
     email,
     password,
+    role,
   });
 
   const authData = response.data.data;

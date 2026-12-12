@@ -11,9 +11,39 @@ import TemplateFresh from "components/CVTemplates/TemplateFresh";
 import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
 import TemplateCleanATS from "components/CVTemplates/TemplateCleanATS";
 import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
+import MonthYearPicker from "components/common/MonthYearPicker";
+import { getPeriod, displayDuration } from "components/CVTemplates/cvPeriod";
+
+/** Month/year "from" and "to" for one CV item; every field may stay empty. */
+function PeriodFields({ item, onChange, currentLabel, t }) {
+  const period = getPeriod(item);
+  const set = (patch) => onChange({ ...period, ...patch });
+  return (
+    <div className="space-y-2">
+      <div className="space-y-2">
+        <MonthYearPicker label={t("cv_from", "Từ")} value={period.start} onChange={(v) => set({ start: v })} />
+        <MonthYearPicker
+          label={t("cv_to", "Đến")}
+          value={period.current ? "" : period.end}
+          disabled={period.current}
+          onChange={(v) => set({ end: v })}
+        />
+      </div>
+      <label className="inline-flex items-center gap-2 text-xs font-semibold text-gray-600 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={period.current}
+          onChange={(e) => set({ current: e.target.checked })}
+          className="accent-emerald-600 w-4 h-4"
+        />
+        {currentLabel}
+      </label>
+    </div>
+  );
+}
 
 export default function CVBuilder() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTemplate = searchParams.get("template") || "formal";
@@ -52,6 +82,30 @@ export default function CVBuilder() {
 
   const [newSkillInput, setNewSkillInput] = useState("");
 
+  // The CV has its own language, independent of the site's; it is saved with the CV.
+  const cvLang = cvData.lang || ((i18n.resolvedLanguage || i18n.language || "vi").startsWith("en") ? "en" : "vi");
+  const [, setLoadedLangs] = useState(0);
+  useEffect(() => {
+    // the other language's translation file is only fetched on demand; re-render once it is in
+    i18n.loadLanguages(cvLang).then(() => setLoadedLangs((n) => n + 1));
+  }, [cvLang, i18n]);
+  const presentLabel = i18n.getFixedT(cvLang)("cv_present", "Hiện tại");
+  const withDates = (list) => (list || []).map((item) => ({ ...item, duration: displayDuration(item, presentLabel) }));
+  const previewData = {
+    ...cvData,
+    lang: cvLang,
+    // the old default group name; empty lets the template print "Core skills" in the CV's language
+    skills: (cvData.skills || []).map((g) => (g?.category === "Core Skills" ? { ...g, category: "" } : g)),
+    experiences: withDates(cvData.experiences),
+    projects: withDates(cvData.projects),
+    educations: withDates(cvData.educations),
+  };
+  const updateItem = (listKey, idx, patch) => {
+    const updated = [...(cvData[listKey] || [])];
+    updated[idx] = { ...updated[idx], ...patch };
+    setCvData({ ...cvData, [listKey]: updated });
+  };
+
   useEffect(() => {
     const loadRealUserProfile = async () => {
       if (!user || onlineCvId) return;
@@ -78,14 +132,16 @@ export default function CVBuilder() {
               ? candidateData.languages
               : prev.languages,
             skills: Array.isArray(skills) && skills.length > 0 
-              ? [{ category: "Core Skills", items: skills.map(s => s.skillName || s.name || s) }] 
+              ? [{ category: "", items: skills.map(s => s.skillName || s.name || s) }] 
               : prev.skills,
             experiences: Array.isArray(experiences) && experiences.length > 0
               ? experiences.map((exp, idx) => ({
                   id: exp.id || idx + 1,
                   role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
-                  duration: `${exp.startDate || ""} - ${exp.current || exp.isCurrent ? t("cvbuilder_001", "Hiện tại") : (exp.endDate || "")}`,
+                  start: exp.startDate || "",
+                  end: exp.endDate || "",
+                  current: Boolean(exp.current || exp.isCurrent),
                   desc: exp.description || "",
                   technologies: exp.technologies || "",
                   totalDuration: ""
@@ -95,7 +151,9 @@ export default function CVBuilder() {
               ? projects.map((project, idx) => ({
                   id: project.id || idx + 1,
                   name: project.name || project.projectName || "",
-                  duration: `${project.startDate || ""} - ${project.isCurrent ? t("cvbuilder_001", "Hiện tại") : (project.endDate || "")}`,
+                  start: project.startDate || "",
+                  end: project.endDate || "",
+                  current: Boolean(project.isCurrent),
                   desc: project.description || "",
                 }))
               : prev.projects,
@@ -104,7 +162,9 @@ export default function CVBuilder() {
                   id: edu.id || idx + 1,
                   school: edu.schoolName || edu.school || "",
                   major: edu.major || edu.fieldOfStudy || "",
-                  duration: `${edu.startDate || ""} - ${edu.endDate || ""}`
+                  start: edu.startDate || "",
+                  end: edu.endDate || "",
+                  current: false
                 }))
               : prev.educations
           }));
@@ -153,7 +213,7 @@ export default function CVBuilder() {
     } else {
       setCvData({
         ...cvData,
-        skills: [{ category: "Core Skills", items: [...(currentSkills[0]?.items || []), newSkillInput.trim()] }]
+        skills: [{ category: "", items: [...(currentSkills[0]?.items || []), newSkillInput.trim()] }]
       });
     }
     setNewSkillInput("");
@@ -182,7 +242,7 @@ export default function CVBuilder() {
       const payload = {
         cvName: name,
         templateKey: selectedTemplate,
-        contentJson: JSON.stringify(cvData),
+        contentJson: JSON.stringify(previewData),
       };
       const savedCv = onlineCvId
         ? await cvService.updateOnlineCv(onlineCvId, payload)
@@ -250,20 +310,20 @@ export default function CVBuilder() {
   const renderTemplatePreview = () => {
     switch (selectedTemplate) {
       case "formal":
-        return <TemplateFormal data={cvData} />;
+        return <TemplateFormal data={previewData} lang={cvLang} />;
       case "fresh":
-        return <TemplateFresh data={cvData} />;
+        return <TemplateFresh data={previewData} lang={cvLang} />;
       case "minimal-clean":
       case "minimal-ats":
-        return <TemplateCleanATS data={cvData} />;
+        return <TemplateCleanATS data={previewData} lang={cvLang} />;
       case "modern-tech":
       default:
-        return <TemplateModernBanner data={cvData} />;
+        return <TemplateModernBanner data={previewData} lang={cvLang} />;
     }
   };
 
   return (
-    <div className="bg-slate-100 min-h-screen pt-20 pb-20">
+    <div className="bg-background min-h-screen pt-20 pb-20">
       <ToastContainer position="top-right" autoClose={2500} />
       
       {/* Top Fixed Builder Toolbar */}
@@ -297,7 +357,7 @@ export default function CVBuilder() {
                   : "text-gray-500 hover:text-gray-900"
               }`}
             >
-              <i className="fas fa-columns mr-1.5 text-xs text-sky-600"></i>
+              <i className="fas fa-columns mr-1.5 text-xs text-emerald-600"></i>
               {t("cvbuilder_012", "Formal (2 Cột)")}
             </button>
             <button
@@ -333,9 +393,26 @@ export default function CVBuilder() {
                   : "text-gray-500 hover:text-gray-900"
               }`}
             >
-              <i className="fas fa-align-center mr-1.5 text-xs text-blue-600"></i>
+              <i className="fas fa-align-center mr-1.5 text-xs text-emerald-600"></i>
               Minimal ATS
             </button>
+          </div>
+
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl" role="group" aria-label={t("cv_language", "Ngôn ngữ CV")}>
+            <span className="px-2 text-xs font-bold text-gray-600">{t("cv_language", "Ngôn ngữ CV")}</span>
+            {["vi", "en"].map((lng) => (
+              <button
+                key={lng}
+                type="button"
+                aria-pressed={cvLang === lng}
+                onClick={() => setCvData({ ...cvData, lang: lng })}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  cvLang === lng ? "bg-emerald-600 text-white shadow-xs" : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {lng.toUpperCase()}
+              </button>
+            ))}
           </div>
 
           <button
@@ -507,7 +584,7 @@ export default function CVBuilder() {
                 <div key={exp.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_033", "Vị trí")}</label>
+                      <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_033", "Vị trí")}</label>
                       <input 
                         type="text" 
                         value={exp.role} 
@@ -519,23 +596,13 @@ export default function CVBuilder() {
                         className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
                       />
                     </div>
-                    <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_034", "Thời gian")}</label>
-                      <input 
-                        type="text" 
-                        value={exp.duration} 
-                        onChange={(e) => {
-                          const updated = [...cvData.experiences];
-                          updated[idx].duration = e.target.value;
-                          setCvData({ ...cvData, experiences: updated });
-                        }}
-                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
-                      />
+                    <div className="col-span-2">
+                      <PeriodFields item={exp} t={t} currentLabel={t("cv_current_job", "Đang làm")} onChange={(period) => updateItem("experiences", idx, period)} />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_035", "Tên công ty")}</label>
+                    <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_035", "Tên công ty")}</label>
                     <input 
                       type="text" 
                       value={exp.company} 
@@ -549,7 +616,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_036", "Mô tả công việc")}</label>
+                    <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_036", "Mô tả công việc")}</label>
                     <textarea 
                       rows="3" 
                       value={exp.desc} 
@@ -563,7 +630,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_037", "Công nghệ sử dụng")}</label>
+                    <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_037", "Công nghệ sử dụng")}</label>
                     <input 
                       type="text" 
                       value={exp.technologies || ""} 
@@ -591,7 +658,7 @@ export default function CVBuilder() {
                 <div key={proj.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_040", "Tên dự án")}</label>
+                      <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_040", "Tên dự án")}</label>
                       <input 
                         type="text" 
                         value={proj.name} 
@@ -603,23 +670,13 @@ export default function CVBuilder() {
                         className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
                       />
                     </div>
-                    <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_034", "Thời gian")}</label>
-                      <input 
-                        type="text" 
-                        value={proj.duration} 
-                        onChange={(e) => {
-                          const updated = [...cvData.projects];
-                          updated[idx].duration = e.target.value;
-                          setCvData({ ...cvData, projects: updated });
-                        }}
-                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
-                      />
+                    <div className="col-span-2">
+                      <PeriodFields item={proj} t={t} currentLabel={t("cv_ongoing", "Đang thực hiện")} onChange={(period) => updateItem("projects", idx, period)} />
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_041", "Chi tiết dự án")}</label>
+                    <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_041", "Chi tiết dự án")}</label>
                     <textarea 
                       rows="4" 
                       value={proj.desc} 
@@ -645,7 +702,7 @@ export default function CVBuilder() {
               {cvData.educations?.map((edu, idx) => (
                 <div key={edu.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div>
-                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_043", "Trường đại học / Học viện")}</label>
+                    <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_043", "Trường đại học / Học viện")}</label>
                     <input 
                       type="text" 
                       value={edu.school} 
@@ -659,7 +716,7 @@ export default function CVBuilder() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_044", "Chuyên ngành")}</label>
+                      <label className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_044", "Chuyên ngành")}</label>
                       <input 
                         type="text" 
                         value={edu.major} 
@@ -671,18 +728,8 @@ export default function CVBuilder() {
                         className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
                       />
                     </div>
-                    <div>
-                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_045", "Năm tốt nghiệp")}</label>
-                      <input 
-                        type="text" 
-                        value={edu.duration} 
-                        onChange={(e) => {
-                          const updated = [...cvData.educations];
-                          updated[idx].duration = e.target.value;
-                          setCvData({ ...cvData, educations: updated });
-                        }}
-                        className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
-                      />
+                    <div className="col-span-2">
+                      <PeriodFields item={edu} t={t} currentLabel={t("cv_studying", "Đang học")} onChange={(period) => updateItem("educations", idx, period)} />
                     </div>
                   </div>
                 </div>

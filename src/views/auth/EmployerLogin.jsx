@@ -22,7 +22,7 @@ export default function EmployerLogin() {
     setLoading(true);
 
     try {
-      const { user } = await authService.login(email.trim(), password);
+      const { user } = await authService.login(email.trim(), password, "EMPLOYER");
       if (user?.role?.toUpperCase() !== "EMPLOYER") {
         setAccessToken(null);
         localStorage.removeItem("user");

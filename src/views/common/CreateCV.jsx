@@ -15,6 +15,13 @@ const CV_PREVIEWS = [
   { id: "minimal-ats", name: "Minimal ATS", badge: "Tối ưu ATS", accent: "#2563eb", Component: TemplateCleanATS },
 ];
 
+const STEPS = [
+  { icon: "fa-right-to-bracket", title: ["create_cv_015", "Tạo tài khoản hoặc đăng nhập"], text: ["create_cv_016", "Đăng nhập ViecHub để lưu CV và dùng lại mỗi lần ứng tuyển."] },
+  { icon: "fa-user-pen", title: ["create_cv_017", "Hoàn thiện hồ sơ"], text: ["create_cv_018", "Điền thông tin, học vấn, kinh nghiệm và kỹ năng. CV được điền sẵn từ hồ sơ của bạn."] },
+  { icon: "fa-file-arrow-down", title: ["create_cv_019", "Chọn mẫu và tải CV"], text: ["create_cv_020", "Chọn mẫu, màu và ngôn ngữ Việt hoặc Anh, rồi tải CV về dạng PDF."] },
+  { icon: "fa-briefcase", title: ["create_cv_021", "Ứng tuyển"], text: ["create_cv_022", "Nộp CV vào tin tuyển dụng và xem CV khớp bao nhiêu trước khi gửi."] },
+];
+
 export default function CreateCV() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -59,7 +66,6 @@ export default function CreateCV() {
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(74,100,74,0.16),transparent_62%),linear-gradient(112deg,#f8fcf9_15%,#e8f7ed_100%)]" />
-      <div className="pointer-events-none absolute -bottom-48 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-200/50 blur-[100px]" />
 
       <section className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pb-0 pt-16 text-center sm:px-8 sm:pt-20">
         <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 shadow-sm">
@@ -77,7 +83,7 @@ export default function CreateCV() {
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <button type="button" onClick={handleCreateCV} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 via-emerald-600 to-green-400 px-6 py-3 text-sm font-extrabold shadow-[0_12px_30px_rgba(74,100,74,0.32)] transition hover:-translate-y-0.5 hover:brightness-110">
+          <button type="button" onClick={handleCreateCV} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 via-emerald-600 to-green-400 px-6 py-3 text-sm font-extrabold text-white shadow-[0_12px_30px_rgba(74,100,74,0.32)] transition hover:-translate-y-0.5 hover:brightness-110">
             <i className="fas fa-wand-magic-sparkles text-xs" />
             {t("create_cv_005", "Tạo CV ngay")}
           </button>
@@ -95,6 +101,7 @@ export default function CreateCV() {
       </section>
 
       <section className="relative z-10 mx-auto mt-5 max-w-7xl px-0 sm:mt-8 sm:px-6">
+        <div className="pointer-events-none absolute bottom-0 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-200/50 blur-[100px]" />
         <div className="relative h-[650px] overflow-hidden sm:h-[680px]">
           {visibleSlides.map(({ id, name, badge, accent, Component, position }) => {
             const isActive = position === 0;
@@ -138,10 +145,40 @@ export default function CreateCV() {
         <div className="relative z-30 -mt-2 flex flex-col items-center gap-3 pb-12">
           <div className="flex items-center gap-2">
             {CV_PREVIEWS.map((template, index) => (
-              <button key={template.id} type="button" aria-label={t("create_cv_013", "Chọn mẫu {{v0}}", { v0: template.name })} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-8 bg-emerald-400" : "w-2 bg-white/35 hover:bg-white/60"}`} />
+              <button key={template.id} type="button" aria-label={t("create_cv_013", "Chọn mẫu {{v0}}", { v0: template.name })} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-8 bg-emerald-400" : "w-2 bg-emerald-200 hover:bg-emerald-300"}`} />
             ))}
           </div>
           <p className="text-xs font-semibold text-slate-500">{activeTemplate.name} {t("create_cv_014", "· Chọn mẫu để xem trước")}</p>
+        </div>
+      </section>
+
+      <section className="relative z-10 border-t border-emerald-100 bg-white px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-center text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+            {t("create_cv_023", "Tạo CV hoàn chỉnh với")} <span className="text-emerald-600">{t("create_cv_024", "4 bước")}</span>
+          </h2>
+          <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((step, index) => (
+              <li
+                key={step.icon}
+                className={`relative overflow-hidden rounded-2xl border border-emerald-100 bg-gradient-to-b from-emerald-50/70 to-white p-6 pt-24 shadow-sm ${index % 2 ? "lg:mt-16" : ""}`}
+              >
+                <span aria-hidden="true" className="absolute right-4 top-2 text-7xl font-black leading-none text-emerald-100">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-lg text-white shadow-[0_8px_20px_rgba(0,135,61,0.25)]">
+                  <i className={`fas ${step.icon}`} aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-base font-extrabold text-slate-900">{t(...step.title)}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{t(...step.text)}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-12 flex justify-center">
+            <button type="button" onClick={handleCreateCV} className="inline-flex min-w-48 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-8 py-3 text-sm font-extrabold text-white shadow-[0_12px_30px_rgba(0,135,61,0.28)] transition hover:-translate-y-0.5 hover:bg-emerald-700">
+              {t("create_cv_005", "Tạo CV ngay")}
+            </button>
+          </div>
         </div>
       </section>
     </main>

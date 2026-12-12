@@ -267,7 +267,7 @@ export default function JobEdit() {
     <div className="max-w-5xl mx-auto space-y-6 pb-20">
       
       {/* Top Header Card */}
-      <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <Link
             to="/employer/my-jobs"
@@ -276,10 +276,10 @@ export default function JobEdit() {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t("job_edit_011", "Quay lại danh sách tin đăng")}</span>
           </Link>
-          <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             {t("job_edit_012", "Chỉnh sửa tin tuyển dụng")}
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-sm text-gray-500 mt-1">
             {t("job_edit_013", "Cập nhật chi tiết yêu cầu, mức lương, cấp bậc và trạng thái hiển thị")}
           </p>
         </div>

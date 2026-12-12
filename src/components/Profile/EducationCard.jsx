@@ -68,7 +68,7 @@ export default function EducationCard({
                     <button onClick={() => onEdit(edu)} className="text-lightBlue-500 hover:text-lightBlue-700" title={t('edit')}>
                       <i className="fas fa-pencil-alt"></i>
                     </button>
-                    <button onClick={() => onDelete(edu.id)} className="text-red-500 hover:text-red-700" title={t('delete')}>
+                    <button onClick={() => onDelete(edu.id)} className="text-gray-400 hover:text-red-600" title={t('delete')}>
                       <i className="fas fa-trash"></i>
                     </button>
                   </div>
