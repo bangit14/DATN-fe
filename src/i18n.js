@@ -34,6 +34,8 @@ i18n
 
     // Tắt tính năng Suspense của React (cho đơn giản)
     react: { useSuspense: false },
+    // React already escapes text; i18next escaping would show &amp; etc. in interpolated names
+    interpolation: { escapeValue: false },
     });
 
 export default i18n;

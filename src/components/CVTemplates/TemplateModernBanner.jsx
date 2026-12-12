@@ -1,18 +1,20 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 
 export default function TemplateModernBanner({ data = SAMPLE_CV_DATA, themeColor = "#111827" }) {
+  const { t } = useTranslation();
   const cv = { ...SAMPLE_CV_DATA, ...data };
 
   return (
     <div 
       className="bg-white text-gray-900 p-8 sm:p-10 shadow-lg rounded-sm w-full max-w-[700px] min-h-[950px] mx-auto border border-gray-200 text-left selection:bg-gray-200"
-      style={{ fontFamily: "'Noto Sans', sans-serif" }}
+      style={{ fontFamily: "'Roboto', 'Noto Sans', Arial, sans-serif" }}
     >
       {/* 1. Header Name & Subtitle */}
       <div className="mb-3">
         <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
-          {cv.fullName || "Nguyễn Duy Đăng Bảng"}
+          {cv.fullName || t("template_modern_banner_001", "Nguyễn Duy Đăng Bảng")}
         </h1>
         <p className="text-xs sm:text-sm font-bold text-gray-700 tracking-widest uppercase mt-1">
           {cv.title || "FRESHER JAVA"}

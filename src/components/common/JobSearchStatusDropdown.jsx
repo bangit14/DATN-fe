@@ -51,7 +51,7 @@ export default function JobSearchStatusDropdown({ currentStatusId = "ACTIVE_SEAR
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`text-[11px] font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-all cursor-pointer hover:shadow-xs ${activeStatus.badgeColor}`}
+        className={`text-xs font-bold px-3 py-1 rounded-full border flex items-center gap-1.5 transition-all cursor-pointer hover:shadow-xs ${activeStatus.badgeColor}`}
       >
         <i className={`${activeStatus.icon} text-[10px]`}></i>
         <span>{activeStatus.title}</span>
@@ -64,7 +64,7 @@ export default function JobSearchStatusDropdown({ currentStatusId = "ACTIVE_SEAR
           
           {/* Header */}
           <div className="px-4 pb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+            <span className="text-xs font-black uppercase tracking-wider text-gray-400 block">
               {t("job_search_status_header", "TRẠNG THÁI TÌM VIỆC")}
             </span>
           </div>
@@ -92,7 +92,7 @@ export default function JobSearchStatusDropdown({ currentStatusId = "ACTIVE_SEAR
                     <h4 className={`text-xs font-bold leading-tight ${isSelected ? "text-red-700" : "text-gray-900"}`}>
                       {status.title}
                     </h4>
-                    <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                    <p className="text-xs text-gray-500 mt-0.5 leading-snug">
                       {status.desc}
                     </p>
                   </div>

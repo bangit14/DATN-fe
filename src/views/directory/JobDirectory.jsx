@@ -584,7 +584,7 @@ export default function JobDirectory() {
                   <h4 className="text-sm font-bold text-gray-800 group-hover:text-red-600 transition-colors truncate">
                     {isEn ? ind.nameEn : ind.nameVi}
                   </h4>
-                  <p className="text-[11px] text-gray-400 font-medium">
+                  <p className="text-xs text-gray-400 font-medium">
                     {isEn ? "Explore opportunities in every field" : "Cơ hội việc làm mọi ngành"}
                   </p>
                 </div>

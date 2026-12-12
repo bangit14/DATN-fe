@@ -19,7 +19,7 @@ export default function EmployerAuthLayout() {
               </span>
               <span>
                 <span className="block text-2xl font-extrabold tracking-tight">Viec<b className="text-emerald-300">Hub</b></span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-700/60">Business portal</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.3em] text-emerald-700/60">Business portal</span>
               </span>
             </Link>
           </div>
@@ -36,9 +36,9 @@ export default function EmployerAuthLayout() {
             </p>
 
             <div className="mt-10 grid grid-cols-3 gap-3 border-t border-emerald-200/70 pt-6">
-              <div><p className="text-xl font-extrabold text-emerald-700">01</p><p className="mt-1 text-[11px] text-slate-600">{t("employer_auth_stat_post", "Đăng tin nhanh")}</p></div>
-              <div><p className="text-xl font-extrabold text-emerald-700">24/7</p><p className="mt-1 text-[11px] text-slate-600">{t("employer_auth_stat_track", "Theo dõi ứng viên")}</p></div>
-              <div><p className="text-xl font-extrabold text-emerald-700">JD</p><p className="mt-1 text-[11px] text-slate-600">{t("employer_auth_stat_focus", "Mọi ngành nghề")}</p></div>
+              <div><p className="text-xl font-extrabold text-emerald-700">01</p><p className="mt-1 text-xs text-slate-600">{t("employer_auth_stat_post", "Đăng tin nhanh")}</p></div>
+              <div><p className="text-xl font-extrabold text-emerald-700">24/7</p><p className="mt-1 text-xs text-slate-600">{t("employer_auth_stat_track", "Theo dõi ứng viên")}</p></div>
+              <div><p className="text-xl font-extrabold text-emerald-700">JD</p><p className="mt-1 text-xs text-slate-600">{t("employer_auth_stat_focus", "Mọi ngành nghề")}</p></div>
             </div>
           </div>
         </aside>

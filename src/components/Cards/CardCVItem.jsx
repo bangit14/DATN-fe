@@ -58,13 +58,13 @@ export default function CardCVItem({ cv, onSetDefault, onUpdateName }) {
 
       <td className="px-6 py-4 text-xs border-b border-blueGray-100">
         {cv.default ? (
-          <span className="bg-emerald-200 text-emerald-800 px-3 py-1 rounded-full font-bold uppercase text-[10px]">
+          <span className="bg-emerald-200 text-emerald-800 px-3 py-1 rounded-full font-bold uppercase text-xs">
             {t("default", "Mặc định")}
           </span>
         ) : (
           <button
             onClick={() => onSetDefault(cv.id)}
-            className="bg-blueGray-100 text-blueGray-500 hover:bg-emerald-500 hover:text-white px-3 py-1 rounded-full font-bold uppercase text-[10px] transition-all"
+            className="bg-blueGray-100 text-blueGray-500 hover:bg-emerald-500 hover:text-white px-3 py-1 rounded-full font-bold uppercase text-xs transition-all"
           >
             {t("set_default", "Đặt mặc định")}
           </button>

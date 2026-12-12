@@ -317,7 +317,7 @@ export default function EmployerProfile() {
                         disabled
                         className="border-0 px-3 py-3 placeholder-blueGray-300 text-blueGray-500 bg-blueGray-200 rounded text-sm shadow focus:outline-none focus:ring w-full ease-linear transition-all duration-150 cursor-not-allowed"
                         value={userInfo.email}
-                        title="Email được lấy từ tài khoản của bạn"
+                        title={t("employer_profile_001", "Email được lấy từ tài khoản của bạn")}
                     />
                   </div>
                 </div>

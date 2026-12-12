@@ -8,6 +8,11 @@
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 
   /* Stitch IT-Job Brand Color Palette */
   --primary: #00873d;

@@ -34,11 +34,11 @@ export default function Settings() {
     e.preventDefault();
 
     if (passwords.newPassword !== passwords.confirmPassword) {
-      toast.error(t('password_mismatch') || "Mật khẩu xác nhận không khớp");
+      toast.error(t('password_mismatch') || t("settings_001", "Mật khẩu xác nhận không khớp"));
       return;
     }
     if (passwords.newPassword.length < 6) {
-      toast.error(t('password_too_short') || "Mật khẩu phải từ 6 ký tự trở lên");
+      toast.error(t('password_too_short') || t("settings_002", "Mật khẩu phải từ 6 ký tự trở lên"));
       return;
     }
 
@@ -50,7 +50,7 @@ export default function Settings() {
         confirmPassword: passwords.confirmPassword
       });
 
-      toast.success(t('change_password_success') || "Đổi mật khẩu thành công");
+      toast.success(t('change_password_success') || t("settings_003", "Đổi mật khẩu thành công"));
       
       setPasswords({ oldPassword: "", newPassword: "", confirmPassword: "" });
 

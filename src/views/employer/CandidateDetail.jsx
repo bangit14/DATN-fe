@@ -85,14 +85,14 @@ useEffect(() => {
   const openConfirmModal = (actionType) => {
     setModalAction(actionType);
     setNote(actionType === "SHORTLISTED" 
-        ? "Hồ sơ ấn tượng, mời bạn tham gia phỏng vấn." 
-        : "Cảm ơn bạn đã ứng tuyển, nhưng hồ sơ chưa phù hợp.");
+        ? t("candidate_detail_001", "Hồ sơ ấn tượng, mời bạn tham gia phỏng vấn.") 
+        : t("candidate_detail_002", "Cảm ơn bạn đã ứng tuyển, nhưng hồ sơ chưa phù hợp."));
     setShowModal(true);
   };
 
   const handleSubmitStatus = async () => {
     if (!note.trim()) {
-        toast.warning(t('note_required_msg') || "Vui lòng nhập ghi chú");
+        toast.warning(t('note_required_msg') || t("candidate_detail_003", "Vui lòng nhập ghi chú"));
         return;
     }
     try {
@@ -105,7 +105,7 @@ useEffect(() => {
         setShowModal(false);
     } catch (error) {
         console.error(error);
-        toast.error(t('update_error') || "Có lỗi xảy ra");
+        toast.error(t('update_error') || t("candidate_detail_004", "Có lỗi xảy ra"));
     }
   };
 
@@ -194,7 +194,7 @@ useEffect(() => {
                                 </div>
                             </div>
                             <div className="mt-6 py-6 border-t border-blueGray-200 flex flex-col space-y-3">
-                                <InfoRow icon="fas fa-phone" label="SĐT" value={displayPhone} />
+                                <InfoRow icon="fas fa-phone" label={t("candidate_detail_005", "SĐT")} value={displayPhone} />
                             </div>
 
                         </div>
@@ -249,7 +249,7 @@ useEffect(() => {
                             {/* ... Phần nội dung Modal giữ nguyên ... */}
                             <div className="flex items-start justify-between p-5 border-b border-solid border-blueGray-200 rounded-t">
                                 <h3 className="text-2xl font-semibold text-blueGray-700">
-                                    {modalAction === "SHORTLISTED" ? (t('confirm_approve_title') || "Xác nhận duyệt") : (t('confirm_reject_title') || "Xác nhận từ chối")}
+                                    {modalAction === "SHORTLISTED" ? (t('confirm_approve_title') || t("candidate_detail_006", "Xác nhận duyệt")) : (t('confirm_reject_title') || t("candidate_detail_007", "Xác nhận từ chối"))}
                                 </h3>
                                 <button className="p-1 ml-auto bg-transparent border-0 text-black opacity-5 float-right text-3xl leading-none font-semibold outline-none focus:outline-none" onClick={() => setShowModal(false)}>
                                     <span className="text-black opacity-5 h-6 w-6 text-2xl block outline-none focus:outline-none">×</span>
@@ -258,23 +258,23 @@ useEffect(() => {
                             <div className="relative p-6 flex-auto">
                                 <p className="my-2 text-blueGray-500 text-md leading-relaxed">
                                     {modalAction === "SHORTLISTED" 
-                                        ? (t('approve_prompt_msg') || "Bạn có muốn duyệt hồ sơ này? Hãy nhập lời nhắn cho ứng viên:") 
-                                        : (t('reject_prompt_msg') || "Bạn có chắc chắn từ chối? Hãy nhập lý do:")}
+                                        ? (t('approve_prompt_msg') || t("candidate_detail_008", "Bạn có muốn duyệt hồ sơ này? Hãy nhập lời nhắn cho ứng viên:")) 
+                                        : (t('reject_prompt_msg') || t("candidate_detail_009", "Bạn có chắc chắn từ chối? Hãy nhập lý do:"))}
                                 </p>
                                 <textarea
                                     className="w-full mt-2 px-3 py-3 placeholder-blueGray-300 text-blueGray-600 relative bg-white rounded text-sm border border-blueGray-300 outline-none focus:outline-none focus:ring shadow-inner"
                                     rows="4"
-                                    placeholder={t('enter_note_placeholder') || "Nhập nội dung..."}
+                                    placeholder={t('enter_note_placeholder') || t("candidate_detail_010", "Nhập nội dung...")}
                                     value={note}
                                     onChange={(e) => setNote(e.target.value)}
                                 ></textarea>
                             </div>
                             <div className="flex items-center justify-end p-6 border-t border-solid border-blueGray-200 rounded-b">
                                 <button className="text-red-500 background-transparent font-bold uppercase px-6 py-2 text-sm outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150" type="button" onClick={() => setShowModal(false)}>
-                                    {t('close') || "Đóng"}
+                                    {t('close') || t("candidate_detail_011", "Đóng")}
                                 </button>
                                 <button className={`${modalAction === "SHORTLISTED" ? "bg-emerald-500 active:bg-emerald-600" : "bg-red-500 active:bg-red-600"} text-white font-bold uppercase text-sm px-6 py-3 rounded shadow hover:shadow-lg outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150`} type="button" onClick={handleSubmitStatus}>
-                                    {t('confirm') || "Xác nhận"}
+                                    {t('confirm') || t("candidate_detail_012", "Xác nhận")}
                                 </button>
                             </div>
                         </div>

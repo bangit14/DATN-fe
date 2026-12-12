@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -45,17 +46,18 @@ const MOCK_INVITATIONS = [
 ];
 
 export default function JobInvitations() {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("pending");
   const [invitations, setInvitations] = useState(MOCK_INVITATIONS);
 
   const handleAccept = (id) => {
     setInvitations(invitations.map(inv => inv.id === id ? { ...inv, status: "ACCEPTED" } : inv));
-    toast.success("Đã chấp nhận lời mời và chia sẻ CV với Nhà tuyển dụng!");
+    toast.success(t("job_invitations_001", "Đã chấp nhận lời mời và chia sẻ CV với Nhà tuyển dụng!"));
   };
 
   const handleDecline = (id) => {
     setInvitations(invitations.map(inv => inv.id === id ? { ...inv, status: "DECLINED" } : inv));
-    toast.info("Đã từ chối lời mời công việc");
+    toast.info(t("job_invitations_002", "Đã từ chối lời mời công việc"));
   };
 
   const pendingList = invitations.filter(i => i.status === "PENDING");
@@ -81,10 +83,10 @@ export default function JobInvitations() {
             {/* Header Title */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
               <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">
-                Lời mời công việc từ Nhà tuyển dụng
+                {t("job_invitations_003", "Lời mời công việc từ Nhà tuyển dụng")}
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Các doanh nghiệp chủ động tìm thấy hồ sơ của bạn và gửi lời mời phỏng vấn trực tiếp
+                {t("job_invitations_004", "Các doanh nghiệp chủ động tìm thấy hồ sơ của bạn và gửi lời mời phỏng vấn trực tiếp")}
               </p>
 
               {/* Tabs */}
@@ -97,8 +99,8 @@ export default function JobInvitations() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đang chờ phản hồi</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  <span>{t("job_invitations_005", "Đang chờ phản hồi")}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
                     activeTab === "pending" ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
                   }`}>
                     {pendingList.length}
@@ -113,8 +115,8 @@ export default function JobInvitations() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đã chấp nhận</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  <span>{t("job_invitations_006", "Đã chấp nhận")}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
                     activeTab === "accepted" ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
                   }`}>
                     {acceptedList.length}
@@ -129,8 +131,8 @@ export default function JobInvitations() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đã từ chối / Hết hạn</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                  <span>{t("job_invitations_007", "Đã từ chối / Hết hạn")}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                     {declinedList.length}
                   </span>
                 </button>
@@ -138,7 +140,7 @@ export default function JobInvitations() {
 
               <div className="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5 mt-4 flex items-center gap-2.5 text-xs text-emerald-800">
                 <i className="fas fa-shield-alt text-emerald-600 flex-shrink-0"></i>
-                <span>Chế độ ẩn danh bảo vệ thông tin liên hệ của bạn cho đến khi bạn đồng ý chia sẻ CV với Nhà tuyển dụng.</span>
+                <span>{t("job_invitations_008", "Chế độ ẩn danh bảo vệ thông tin liên hệ của bạn cho đến khi bạn đồng ý chia sẻ CV với Nhà tuyển dụng.")}</span>
               </div>
             </div>
 
@@ -165,7 +167,7 @@ export default function JobInvitations() {
                       </div>
 
                       <div className="text-right text-xs text-gray-400">
-                        <p>Hạn phản hồi: <strong className="text-red-600">{new Date(inv.expiredAt).toLocaleDateString("vi-VN")}</strong></p>
+                        <p>{t("job_invitations_009", "Hạn phản hồi:")} <strong className="text-red-600">{new Date(inv.expiredAt).toLocaleDateString("vi-VN")}</strong></p>
                       </div>
                     </div>
 
@@ -183,7 +185,7 @@ export default function JobInvitations() {
                           onClick={() => handleDecline(inv.id)}
                           className="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-colors"
                         >
-                          Từ chối
+                          {t("job_invitations_010", "Từ chối")}
                         </button>
                         <button
                           type="button"
@@ -191,7 +193,7 @@ export default function JobInvitations() {
                           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2"
                         >
                           <i className="fas fa-check"></i>
-                          <span>Chấp nhận & Chia sẻ CV</span>
+                          <span>{t("job_invitations_011", "Chấp nhận & Chia sẻ CV")}</span>
                         </button>
                       </div>
                     )}
@@ -199,7 +201,7 @@ export default function JobInvitations() {
                     {inv.status === "ACCEPTED" && (
                       <div className="pt-2 text-right">
                         <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 inline-flex items-center gap-1.5">
-                          <i className="fas fa-check-circle"></i> Đã kết nối với Nhà tuyển dụng
+                          <i className="fas fa-check-circle"></i> {t("job_invitations_012", "Đã kết nối với Nhà tuyển dụng")}
                         </span>
                       </div>
                     )}
@@ -207,7 +209,7 @@ export default function JobInvitations() {
                     {inv.status === "DECLINED" && (
                       <div className="pt-2 text-right">
                         <span className="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5">
-                          <i className="fas fa-ban"></i> Đã từ chối lời mời
+                          <i className="fas fa-ban"></i> {t("job_invitations_013", "Đã từ chối lời mời")}
                         </span>
                       </div>
                     )}
@@ -218,8 +220,8 @@ export default function JobInvitations() {
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
                   <EmptyState
                     icon="fas fa-envelope-open-text"
-                    title="Chưa có lời mời công việc nào"
-                    description="Hãy bật chế độ 'Cho phép tìm kiếm CV' và hoàn thiện hồ sơ để nhận lời mời từ các nhà tuyển dụng công nghệ hàng đầu."
+                    title={t("job_invitations_014", "Chưa có lời mời công việc nào")}
+                    description={t("job_invitations_015", "Hãy bật chế độ 'Cho phép tìm kiếm CV' và hoàn thiện hồ sơ để nhận lời mời từ các nhà tuyển dụng công nghệ hàng đầu.")}
                   />
                 </div>
               )}

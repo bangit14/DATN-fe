@@ -19,7 +19,7 @@ export default function CompanyList() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
-  const [selectedIndustry, setSelectedIndustry] = useState(searchParams.get("industry") || "Tất cả ngành nghề");
+  const [selectedIndustry, setSelectedIndustry] = useState(searchParams.get("industry") || t("company_list_001", "Tất cả ngành nghề"));
   const [selectedCity, setSelectedCity] = useState("Tất cả địa điểm");
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 6;
@@ -216,7 +216,7 @@ export default function CompanyList() {
                           <h3 className="text-base font-bold text-gray-900 group-hover:text-emerald-600 transition-colors truncate" title={comp.name}>
                             {comp.name}
                           </h3>
-                          <i className="fas fa-check-circle text-emerald-500 text-xs flex-shrink-0" title="Doanh nghiệp xác thực"></i>
+                          <i className="fas fa-check-circle text-emerald-500 text-xs flex-shrink-0" title={t("company_list_002", "Doanh nghiệp xác thực")}></i>
                         </div>
                         <p className="text-xs text-gray-500 mt-0.5 truncate">
                           {comp.industry || (isEn ? "Industry not set" : "Chưa cập nhật ngành")}
@@ -236,7 +236,7 @@ export default function CompanyList() {
                   <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs text-gray-500 truncate">
                       <i className="fas fa-map-marker-alt text-gray-400 text-[11px]"></i>
-                      <span className="truncate">{comp.address?.split(",")[0] || comp.city || "Việt Nam"}</span>
+                      <span className="truncate">{comp.address?.split(",")[0] || comp.city || t("company_list_003", "Việt Nam")}</span>
                     </div>
 
                     <button
@@ -244,7 +244,7 @@ export default function CompanyList() {
                       onClick={() => navigate(`/jobs?keyword=${encodeURIComponent(comp.name)}`)}
                       className="bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <span>{openJobs != null ? `${openJobs} việc làm` : (isEn ? "View jobs" : "Xem việc làm")}</span>
+                      <span>{openJobs != null ? t("company_list_004", "{{v0}} việc làm", { v0: openJobs }) : (isEn ? "View jobs" : "Xem việc làm")}</span>
                       <i className="fas fa-arrow-right text-[10px]"></i>
                     </button>
                   </div>

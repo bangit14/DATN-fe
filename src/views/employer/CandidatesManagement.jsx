@@ -48,14 +48,15 @@ const MATCH_LEVELS = ["Không phù hợp", "Có tiềm năng", "Phù hợp"];
 const MATCH_LEVEL_CLS = ["bg-red-100 text-red-700", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-800"];
 
 function MatchBadge({ app }) {
+  const { t } = useTranslation();
   if (app.matchStatus === "PENDING") {
-    return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">AI đang chấm…</span>;
+    return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">{t("candidates_management_001", "AI đang chấm…")}</span>;
   }
   if (app.matchStatus === "FAILED") {
-    return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-red-600">AI chấm lỗi</span>;
+    return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-red-600">{t("candidates_management_002", "AI chấm lỗi")}</span>;
   }
   if (MATCH_LEVELS[app.matchLevel] == null) return null;
-  return <span className={`text-[10px] font-black px-2 py-0.5 rounded-full whitespace-nowrap ${MATCH_LEVEL_CLS[app.matchLevel]}`}>AI: {MATCH_LEVELS[app.matchLevel]}</span>;
+  return <span className={`text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap ${MATCH_LEVEL_CLS[app.matchLevel]}`}>AI: {t(`match_level_${app.matchLevel}`, MATCH_LEVELS[app.matchLevel])}</span>;
 }
 
 export default function CandidatesManagement() {
@@ -111,7 +112,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Nhân viên kinh doanh B2B • 2 năm ngành thiết bị văn phòng",
             email: "hung.nguyen@example.com",
             phone: "0900 000 101",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "SUBMITTED",
             appliedAt: "2025-06-18T10:30:00Z",
@@ -129,7 +130,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Tư vấn bán hàng bán lẻ • Cửa hàng mỹ phẩm",
             email: "phuong.tran@example.com",
             phone: "0900 000 102",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "VIEWED",
             appliedAt: "2025-06-17T14:15:00Z",
@@ -147,7 +148,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Telesales • Bảo hiểm và tài chính tiêu dùng",
             email: "tuan.le@example.com",
             phone: "0900 000 103",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "INTERVIEW",
             appliedAt: "2025-06-15T09:00:00Z",
@@ -165,7 +166,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Chuyên viên Marketing • Chuyển sang mảng kinh doanh",
             email: "dang.pham@example.com",
             phone: "0900 000 104",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "SUBMITTED",
             appliedAt: "2025-06-14T16:45:00Z",
@@ -183,7 +184,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Trưởng nhóm chăm sóc khách hàng • Thương mại điện tử",
             email: "ngoc.hoang@example.com",
             phone: "0900 000 105",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "OFFERED",
             appliedAt: "2025-06-12T11:20:00Z",
@@ -201,7 +202,7 @@ export default function CandidatesManagement() {
             studentHeadline: "Giám sát bán hàng khu vực • Ngành hàng tiêu dùng",
             email: "bao.do@example.com",
             phone: "0900 000 106",
-            jobTitle: jobDetail?.title || "Nhân viên kinh doanh",
+            jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
             status: "HIRED",
             appliedAt: "2025-06-05T08:30:00Z",
@@ -248,7 +249,7 @@ export default function CandidatesManagement() {
       setSelectedCandidate(prev => ({ ...prev, status: newStatus }));
     }
 
-    toast.success(`Đã chuyển ứng viên ${candidate.studentName} sang trạng thái: ${newStatus}`);
+    toast.success(t("candidates_management_004", "Đã chuyển ứng viên {{v0}} sang trạng thái: {{v1}}", { v0: candidate.studentName, v1: t(`stage_${newStatus}`, newStatus) }));
   };
 
   return (
@@ -258,20 +259,20 @@ export default function CandidatesManagement() {
       <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">
+            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">
               Application Tracking System (ATS)
             </span>
             {postId && jobDetail && (
-              <span className="bg-gray-100 text-gray-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                Vị trí: {jobDetail.title}
+              <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                {t("candidates_management_005", "Vị trí:")} {jobDetail.title}
               </span>
             )}
           </div>
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Quản lý hồ sơ ứng viên tuyển dụng
+            {t("candidates_management_006", "Quản lý hồ sơ ứng viên tuyển dụng")}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Theo dõi tiến trình phễu tuyển dụng theo 7 bước chuẩn: Mới nộp → Xem xét → Phỏng vấn → Offer → Trúng tuyển
+            {t("candidates_management_007", "Theo dõi tiến trình phễu tuyển dụng theo 7 bước chuẩn: Mới nộp → Xem xét → Phỏng vấn → Offer → Trúng tuyển")}
           </p>
         </div>
 
@@ -298,7 +299,7 @@ export default function CandidatesManagement() {
               }`}
             >
               <TableIcon className="w-3.5 h-3.5" />
-              <span>Dạng Bảng</span>
+              <span>{t("candidates_management_008", "Dạng Bảng")}</span>
             </button>
           </div>
 
@@ -307,7 +308,7 @@ export default function CandidatesManagement() {
             className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-1.5"
           >
             <Star className="w-4 h-4 text-amber-500" />
-            <span>Kho ứng viên tiềm năng</span>
+            <span>{t("candidates_management_009", "Kho ứng viên tiềm năng")}</span>
           </Link>
         </div>
       </div>
@@ -320,7 +321,7 @@ export default function CandidatesManagement() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tên ứng viên, email, trường học, kỹ năng..."
+            placeholder={t("candidates_management_010", "Tìm theo tên ứng viên, email, trường học, kỹ năng...")}
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
           />
         </div>
@@ -332,10 +333,10 @@ export default function CandidatesManagement() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           >
-            <option value="ALL">Tất cả giai đoạn ({candidates.length})</option>
+            <option value="ALL">{t("candidates_management_011", "Tất cả giai đoạn (")}{candidates.length})</option>
             {PIPELINE_COLUMNS.map(col => (
               <option key={col.key} value={col.key}>
-                {col.label} ({candidates.filter(c => c.status === col.key).length})
+                {t(`stage_${col.key}`, col.label)} ({candidates.filter(c => c.status === col.key).length})
               </option>
             ))}
           </select>
@@ -359,7 +360,7 @@ export default function CandidatesManagement() {
                     <div className="flex items-center gap-2">
                       <span className={`w-3 h-3 rounded-full ${column.color}`}></span>
                       <h3 className="font-bold text-gray-800 text-xs uppercase tracking-wider">
-                        {column.label}
+                        {t(`stage_${column.key}`, column.label)}
                       </h3>
                     </div>
                     <span className="bg-white text-gray-700 text-xs font-black px-2 py-0.5 rounded-full border border-gray-200 shadow-sm">
@@ -371,7 +372,7 @@ export default function CandidatesManagement() {
                   <div className="space-y-3 flex-1 overflow-y-auto pr-1">
                     {stageCandidates.length === 0 ? (
                       <div className="h-40 flex items-center justify-center text-center text-gray-400 text-xs border-2 border-dashed border-gray-200 rounded-2xl p-4">
-                        Chưa có ứng viên ở giai đoạn này
+                        {t("candidates_management_012", "Chưa có ứng viên ở giai đoạn này")}
                       </div>
                     ) : (
                       stageCandidates.map((candidate) => (
@@ -390,8 +391,8 @@ export default function CandidatesManagement() {
                               <h4 className="font-bold text-gray-900 text-sm group-hover:text-emerald-600 transition truncate">
                                 {candidate.studentName}
                               </h4>
-                              <p className="text-[11px] text-gray-500 truncate">
-                                {candidate.studentHeadline || "Ứng viên"}
+                              <p className="text-xs text-gray-500 truncate">
+                                {candidate.studentHeadline || t("candidates_management_013", "Ứng viên")}
                               </p>
                             </div>
                             <MatchBadge app={candidate} />
@@ -401,12 +402,12 @@ export default function CandidatesManagement() {
                           {candidate.skills && candidate.skills.length > 0 && (
                             <div className="flex flex-wrap gap-1 my-2">
                               {candidate.skills.slice(0, 3).map((sk, idx) => (
-                                <span key={idx} className="bg-gray-100 text-gray-600 text-[10px] font-semibold px-2 py-0.5 rounded-md">
+                                <span key={idx} className="bg-gray-100 text-gray-600 text-xs font-semibold px-2 py-0.5 rounded-md">
                                   {sk}
                                 </span>
                               ))}
                               {candidate.skills.length > 3 && (
-                                <span className="text-[10px] text-gray-400 font-semibold px-1 py-0.5">
+                                <span className="text-xs text-gray-400 font-semibold px-1 py-0.5">
                                   +{candidate.skills.length - 3}
                                 </span>
                               )}
@@ -414,7 +415,7 @@ export default function CandidatesManagement() {
                           )}
 
                           {/* Quick Bottom Info & Stage Selector */}
-                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
                             <span className="flex items-center gap-1">
                               <Clock className="w-3 h-3 text-gray-400" />
                               {new Date(candidate.appliedAt).toLocaleDateString("vi-VN")}
@@ -441,12 +442,12 @@ export default function CandidatesManagement() {
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 text-gray-500 uppercase font-semibold border-b border-gray-100">
                 <tr>
-                  <th className="px-6 py-4">Ứng viên</th>
-                  <th className="px-6 py-4">Vị trí ứng tuyển</th>
-                  <th className="px-6 py-4">Trạng thái tuyển dụng</th>
-                  <th className="px-6 py-4">Kỹ năng & Điểm số</th>
-                  <th className="px-6 py-4">Thời gian nộp</th>
-                  <th className="px-6 py-4 text-right">Thao tác</th>
+                  <th className="px-6 py-4">{t("candidates_management_013", "Ứng viên")}</th>
+                  <th className="px-6 py-4">{t("candidates_management_014", "Vị trí ứng tuyển")}</th>
+                  <th className="px-6 py-4">{t("candidates_management_015", "Trạng thái tuyển dụng")}</th>
+                  <th className="px-6 py-4">{t("candidates_management_016", "Kỹ năng & Điểm số")}</th>
+                  <th className="px-6 py-4">{t("candidates_management_017", "Thời gian nộp")}</th>
+                  <th className="px-6 py-4 text-right">{t("candidates_management_018", "Thao tác")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -486,7 +487,7 @@ export default function CandidatesManagement() {
                         className="bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 text-xs font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
                         {PIPELINE_COLUMNS.map(col => (
-                          <option key={col.key} value={col.key}>{col.label}</option>
+                          <option key={col.key} value={col.key}>{t(`stage_${col.key}`, col.label)}</option>
                         ))}
                       </select>
                     </td>
@@ -496,13 +497,13 @@ export default function CandidatesManagement() {
                       <div className="mb-1"><MatchBadge app={candidate} /></div>
                       <div className="flex flex-wrap gap-1 mb-1">
                         {candidate.skills?.map((sk, idx) => (
-                          <span key={idx} className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded">
+                          <span key={idx} className="bg-emerald-50 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded">
                             {sk}
                           </span>
                         ))}
                       </div>
                       {candidate.gpa && (
-                        <span className="text-[11px] text-gray-500 font-semibold">GPA: {candidate.gpa}</span>
+                        <span className="text-xs text-gray-500 font-semibold">GPA: {candidate.gpa}</span>
                       )}
                     </td>
 
@@ -569,19 +570,19 @@ export default function CandidatesManagement() {
               {/* Contact & Meta */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-2xl text-xs">
                 <div>
-                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-[10px]">Email</span>
+                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-xs">Email</span>
                   <a href={`mailto:${selectedCandidate.email}`} className="font-semibold text-emerald-700 hover:underline flex items-center gap-1">
                     <Mail className="w-3.5 h-3.5" /> {selectedCandidate.email}
                   </a>
                 </div>
                 <div>
-                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-[10px]">Số điện thoại</span>
+                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-xs">{t("candidates_management_019", "Số điện thoại")}</span>
                   <span className="font-semibold text-gray-800 flex items-center gap-1">
                     <Phone className="w-3.5 h-3.5 text-gray-400" /> {selectedCandidate.phone || "0912 345 678"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-[10px]">Ngày nộp đơn</span>
+                  <span className="text-gray-400 block mb-0.5 uppercase tracking-wider font-bold text-xs">{t("candidates_management_020", "Ngày nộp đơn")}</span>
                   <span className="font-semibold text-gray-800 flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-gray-400" /> {new Date(selectedCandidate.appliedAt).toLocaleDateString("vi-VN")}
                   </span>
@@ -591,7 +592,7 @@ export default function CandidatesManagement() {
               {/* Cover letter */}
               {selectedCandidate.coverLetter && (
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Thư giới thiệu (Cover Letter)</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t("candidates_management_021", "Thư giới thiệu (Cover Letter)")}</h4>
                   <div className="p-4 bg-gray-50 rounded-2xl text-xs text-gray-700 leading-relaxed italic border border-gray-100">
                     "{selectedCandidate.coverLetter}"
                   </div>
@@ -602,7 +603,7 @@ export default function CandidatesManagement() {
               {selectedCandidate.matchExplanation && (
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
-                    Đánh giá AI{selectedCandidate.matchLevel != null && ` — ${MATCH_LEVELS[selectedCandidate.matchLevel]}`}
+                    {t("candidates_management_022", "Đánh giá AI")}{selectedCandidate.matchLevel != null && ` — ${t(`match_level_${selectedCandidate.matchLevel}`, MATCH_LEVELS[selectedCandidate.matchLevel])}`}
                   </h4>
                   <pre className="p-4 bg-gray-50 rounded-2xl text-xs text-gray-700 leading-relaxed border border-gray-100 whitespace-pre-wrap font-sans max-h-72 overflow-y-auto">
                     {selectedCandidate.matchExplanation}
@@ -613,7 +614,7 @@ export default function CandidatesManagement() {
               {/* Skills */}
               {selectedCandidate.skills && (
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Kỹ năng nổi bật</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t("candidates_management_023", "Kỹ năng nổi bật")}</h4>
                   <div className="flex flex-wrap gap-2">
                     {selectedCandidate.skills.map((sk, idx) => (
                       <span key={idx} className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs px-3 py-1 rounded-xl">
@@ -629,7 +630,7 @@ export default function CandidatesManagement() {
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
                     <FileText className="w-4 h-4 text-emerald-600" />
-                    Bản CV ứng tuyển đính kèm (CV Preview)
+                    {t("candidates_management_024", "Bản CV ứng tuyển đính kèm (CV Preview)")}
                   </h4>
                   <a
                     href={safeUrl(selectedCandidate.cvUrl)}
@@ -637,14 +638,14 @@ export default function CandidatesManagement() {
                     rel="noreferrer"
                     className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1"
                   >
-                    <Download className="w-3.5 h-3.5" /> Tải về máy
+                    <Download className="w-3.5 h-3.5" /> {t("candidates_management_025", "Tải về máy")}
                   </a>
                 </div>
 
                 <div className="border border-gray-200 rounded-2xl overflow-hidden bg-slate-900 h-96 flex flex-col items-center justify-center text-white relative">
                   <FileText className="w-16 h-16 text-emerald-400 mb-3 opacity-80" />
-                  <p className="text-sm font-bold">Xem trước tài liệu CV của {selectedCandidate.studentName}</p>
-                  <p className="text-xs text-gray-400 mt-1">Định dạng PDF chuẩn hóa từ hệ thống CV Builder PTIT</p>
+                  <p className="text-sm font-bold">{t("candidates_management_026", "Xem trước tài liệu CV của")} {selectedCandidate.studentName}</p>
+                  <p className="text-xs text-gray-400 mt-1">{t("candidates_management_027", "Định dạng PDF chuẩn hóa từ hệ thống CV Builder PTIT")}</p>
                   <a
                     href={safeUrl(selectedCandidate.cvUrl)}
                     target="_blank"
@@ -652,19 +653,19 @@ export default function CandidatesManagement() {
                     className="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center gap-1.5"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    <span>Mở CV trong tab mới</span>
+                    <span>{t("candidates_management_028", "Mở CV trong tab mới")}</span>
                   </a>
                 </div>
               </div>
 
               {/* Internal HR Note */}
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Ghi chú nội bộ tuyển dụng (Internal Note)</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t("candidates_management_029", "Ghi chú nội bộ tuyển dụng (Internal Note)")}</h4>
                 <textarea
                   rows={3}
                   value={internalNote}
                   onChange={(e) => setInternalNote(e.target.value)}
-                  placeholder="Nhập đánh giá nhanh của HR về ứng viên (ví dụ: Phù hợp technical round 1, mong muốn mức lương 25M...)"
+                  placeholder={t("candidates_management_030", "Nhập đánh giá nhanh của HR về ứng viên (ví dụ: Phù hợp technical round 1, mong muốn mức lương 25M...)")}
                   className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
                 />
               </div>
@@ -674,14 +675,14 @@ export default function CandidatesManagement() {
             {/* Modal Footer / Stage Progression */}
             <div className="p-6 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <span className="text-xs font-bold text-gray-700 uppercase">Chuyển sang:</span>
+                <span className="text-xs font-bold text-gray-700 uppercase">{t("candidates_management_031", "Chuyển sang:")}</span>
                 <select
                   value={selectedCandidate.status}
                   onChange={(e) => handleUpdateStatus(selectedCandidate.id, e.target.value)}
                   className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
                   {PIPELINE_COLUMNS.map(col => (
-                    <option key={col.key} value={col.key}>{col.label}</option>
+                    <option key={col.key} value={col.key}>{t(`stage_${col.key}`, col.label)}</option>
                   ))}
                 </select>
               </div>
@@ -692,7 +693,7 @@ export default function CandidatesManagement() {
                   onClick={() => setSelectedCandidate(null)}
                   className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-200 transition"
                 >
-                  Đóng
+                  {t("candidates_management_032", "Đóng")}
                 </button>
               </div>
             </div>

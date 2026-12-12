@@ -71,7 +71,7 @@ const UserDropdown = () => {
           <span className="text-xs font-bold text-gray-800 group-hover:text-emerald-600 transition-colors line-clamp-1 max-w-[120px]">
             {displayName}
           </span>
-          <span className="text-[10px] text-gray-400 font-medium leading-none">
+          <span className="text-xs text-gray-400 font-medium leading-none">
             {roleLabel}
           </span>
         </div>
@@ -93,11 +93,11 @@ const UserDropdown = () => {
                 {displayName}
               </p>
               {userEmail && (
-                <p className="text-[11px] text-gray-400 truncate">
+                <p className="text-xs text-gray-400 truncate">
                   {userEmail}
                 </p>
               )}
-              <span className="inline-block mt-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md">
+              <span className="inline-block mt-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-md">
                 {roleLabel}
               </span>
             </div>

@@ -1,33 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import PropTypes from 'prop-types';
+import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import PropTypes from "prop-types";
+import MonthYearPicker from "components/common/MonthYearPicker";
+import SearchableSelectInput from "components/common/SearchableSelectInput";
+import { VIETNAM_SCHOOLS, COMMON_MAJORS } from "../../data/educationOptions";
 
 const INITIAL_STATE = {
-  school: '',
-  major: '',
-  degree: '',
-  gpa: '',
-  description: '',
-  startDate: '',
-  endDate: '',
+  school: "",
+  major: "",
+  degree: "",
+  gpa: "",
+  description: "",
+  startDate: "",
+  endDate: "",
 };
 
 export default function EducationModal({ isOpen, onClose, onSubmit, initialData }) {
   const { t } = useTranslation();
   const [formData, setFormData] = useState(INITIAL_STATE);
   const [isCurrentlyStudying, setIsCurrentlyStudying] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  const maxYear = new Date().getFullYear() + 6;
 
   useEffect(() => {
     if (isOpen) {
+      setErrors({});
       if (initialData) {
         setFormData({
-          school: initialData.school || '',
-          major: initialData.major || '',
-          degree: initialData.degree || '',
-          gpa: initialData.gpa || '',
-          description: initialData.description || '',
-          startDate: initialData.startDate || '',
-          endDate: initialData.endDate || '',
+          school: initialData.school || "",
+          major: initialData.major || "",
+          degree: initialData.degree || "",
+          gpa: initialData.gpa ?? "",
+          description: initialData.description || "",
+          startDate: initialData.startDate || "",
+          endDate: initialData.endDate || "",
         });
         setIsCurrentlyStudying(!initialData.endDate);
       } else {
@@ -44,177 +51,223 @@ export default function EducationModal({ isOpen, onClose, onSubmit, initialData 
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleStartDateChange = (val) => {
+    setFormData((prev) => ({ ...prev, startDate: val }));
+    setErrors((prev) => ({ ...prev, startDate: "", endDate: "" }));
+  };
+
+  const handleEndDateChange = (val) => {
+    setFormData((prev) => ({ ...prev, endDate: val }));
+    setErrors((prev) => ({ ...prev, endDate: "" }));
+  };
+
   const handleCheckboxChange = (e) => {
     const checked = e.target.checked;
     setIsCurrentlyStudying(checked);
     if (checked) {
-      setFormData((prev) => ({ ...prev, endDate: '' }));
+      setFormData((prev) => ({ ...prev, endDate: "" }));
+      setErrors((prev) => ({ ...prev, endDate: "" }));
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const nextErrors = {};
+    if (!formData.startDate) {
+      nextErrors.startDate = t("start_date_required", "Vui lòng chọn tháng và năm bắt đầu");
+    }
+    if (!isCurrentlyStudying && formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
+      nextErrors.endDate = t("end_after_start", "Thời gian kết thúc phải sau thời gian bắt đầu");
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
     onSubmit({
       ...formData,
-      gpa: formData.gpa ? parseFloat(formData.gpa) : null,
-      endDate: isCurrentlyStudying ? null : formData.endDate,
+      school: formData.school.trim(),
+      major: formData.major.trim(),
+      gpa: formData.gpa !== "" && formData.gpa !== null ? parseFloat(formData.gpa) : null,
+      endDate: isCurrentlyStudying ? null : formData.endDate || null,
     });
   };
 
-  return (
-    <>
-      <div className="fixed inset-0 z-[100] bg-black/50" onClick={onClose}></div>
-      <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4">
-        <div className="relative my-4 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
-          
-          {/* Header */}
-          <div className="flex items-center justify-between p-5 border-b border-blueGray-200">
-            <h3 className="text-xl font-bold text-blueGray-700">
-              {initialData ? t('edit_education') : t('add_education')}
-            </h3>
-            <button onClick={onClose} className="text-black opacity-50 text-2xl font-semibold">×</button>
-          </div>
+  const inputClass =
+    "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100";
 
-          <form onSubmit={handleSubmit}>
-            <div className="p-6 space-y-4">
-              
-              {/* School */}
+  return (
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="my-4 max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-gray-100 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/60 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <i className="fas fa-graduation-cap" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-gray-900">
+                {initialData ? t("edit_education", "Chỉnh sửa học vấn") : t("add_education", "Thêm học vấn")}
+              </h3>
+              <p className="text-xs text-gray-500">
+                {t("education_modal_001", "Thông tin trường học, chuyên ngành và thành tích học tập")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700"
+          >
+            &times;
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4 p-6">
+            {/* School */}
+            <SearchableSelectInput
+              label={t("school", "Trường học")}
+              name="school"
+              value={formData.school}
+              onChange={(val) => setFormData((prev) => ({ ...prev, school: val }))}
+              options={VIETNAM_SCHOOLS}
+              required
+              icon="fas fa-university"
+              placeholder={t("education_modal_002", "Tìm hoặc chọn trường (VD: PTIT, Bách khoa, UET...)")}
+            />
+
+            {/* Major */}
+            <SearchableSelectInput
+              label={t("major", "Chuyên ngành")}
+              name="major"
+              value={formData.major}
+              onChange={(val) => setFormData((prev) => ({ ...prev, major: val }))}
+              options={COMMON_MAJORS}
+              required
+              icon="fas fa-book-open"
+              placeholder={t("education_modal_003", "Tìm hoặc chọn chuyên ngành (VD: CNTT, KTPM, AI...)")}
+            />
+
+            {/* Degree & GPA */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">
-                    {t('school')} <span className="text-red-500">*</span>
+                <label className="mb-1.5 block text-xs font-bold text-gray-700">
+                  {t("degree", "Bằng cấp")} <span className="text-red-500">*</span>
                 </label>
-                <input 
-                    type="text" 
-                    name="school" 
-                    value={formData.school} 
-                    onChange={handleChange} 
-                    required 
-                    placeholder="Ví dụ: Đại học Bách khoa Hà Nội"
-                    className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
+                <select
+                  name="degree"
+                  value={formData.degree}
+                  onChange={handleChange}
+                  required
+                  className={inputClass}
+                >
+                  <option value="">{t("education_modal_004", "Chọn trình độ")}</option>
+                  <option value="HIGH_SCHOOL">{t("degree_high_school", "Trung học phổ thông")}</option>
+                  <option value="COLLEGE">{t("degree_college", "Cao đẳng")}</option>
+                  <option value="BACHELOR">{t("degree_bachelor", "Đại học / Cử nhân")}</option>
+                  <option value="MASTER">{t("degree_master", "Thạc sĩ")}</option>
+                  <option value="PHD">{t("degree_phd", "Tiến sĩ")}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-gray-700">
+                  {t("gpa", "Điểm trung bình (GPA)")}
+                </label>
+                <input
+                  type="number"
+                  name="gpa"
+                  step="0.01"
+                  min="0"
+                  max="10"
+                  value={formData.gpa}
+                  onChange={handleChange}
+                  placeholder={t("education_modal_005", "Ví dụ: 3.5 / 4.0")}
+                  className={inputClass}
                 />
               </div>
-              
-              {/* Major */}
-              <div>
-                 <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('major')}</label>
-                 <input 
-                    type="text" 
-                    name="major" 
-                    value={formData.major} 
-                    onChange={handleChange} 
-                    required
-                    placeholder="Ví dụ: Công nghệ thông tin"
-                    className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
-                 />
-              </div>
+            </div>
 
-              {/* Degree & GPA */}
-              <div className="grid grid-cols-2 gap-4">
-                 <div>
-                   <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('degree')}</label>
-                   <select 
-                      name="degree" 
-                      value={formData.degree} 
-                      onChange={handleChange} 
-                      required
-                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 bg-white focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
-                   >
-                     <option value="">Chọn trình độ</option>
-                     <option value="HIGH_SCHOOL">{t('degree_high_school')}</option>
-                     <option value="COLLEGE">{t('degree_college')}</option>
-                     <option value="BACHELOR">{t('degree_bachelor')}</option>
-                     <option value="MASTER">{t('degree_master')}</option>
-                     <option value="PHD">{t('degree_phd')}</option>
-                   </select>
-                 </div>
-                 <div>
-                   <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('gpa')}</label>
-                   <input 
-                      type="number" 
-                      name="gpa" 
-                      step="0.01" 
-                      min="0" 
-                      max="10" // Tuỳ thang điểm
-                      value={formData.gpa} 
-                      onChange={handleChange} 
-                      placeholder="Ví dụ: 3.5"
-                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
-                   />
-                 </div>
-              </div>
-               
-              {/* Date Range */}
-              <div className="grid grid-cols-2 gap-4">
-                 <div>
-                   <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('start_date')}</label>
-                   <input 
-                      type="date" 
-                      name="startDate" 
-                      value={formData.startDate} 
-                      onChange={handleChange} 
-                      required 
-                      className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500" 
-                   />
-                 </div>
-                 <div>
-                   <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('end_date')}</label>
-                   <input 
-                      type="date" 
-                      name="endDate" 
-                      value={formData.endDate} 
-                      onChange={handleChange} 
-                      disabled={isCurrentlyStudying} 
-                      className={`w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500 ${isCurrentlyStudying ? 'bg-blueGray-100 cursor-not-allowed' : ''}`} 
-                   />
-                 </div>
-              </div>
+            {/* Date Range */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <MonthYearPicker
+                label={t("start_date", "Thời gian bắt đầu")}
+                value={formData.startDate}
+                onChange={handleStartDateChange}
+                required
+                maxYear={maxYear}
+                error={errors.startDate}
+              />
+              <MonthYearPicker
+                label={t("end_date", "Thời gian kết thúc")}
+                value={formData.endDate}
+                onChange={handleEndDateChange}
+                disabled={isCurrentlyStudying}
+                maxYear={maxYear}
+                error={errors.endDate}
+              />
+            </div>
 
-              {/* Checkbox Currently Studying */}
-              <label className="inline-flex items-center mt-2 cursor-pointer">
-                 <input 
-                    type="checkbox" 
-                    checked={isCurrentlyStudying} 
-                    onChange={handleCheckboxChange} 
-                    className="w-5 h-5 rounded border-blueGray-300 text-lightBlue-500 focus:ring-lightBlue-500" 
-                 />
-                 <span className="ml-2 text-sm text-blueGray-600 select-none">{t('currently_studying')}</span>
+            {/* Currently Studying Pill */}
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5 transition-colors hover:bg-emerald-50">
+              <div className="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={isCurrentlyStudying}
+                  onChange={handleCheckboxChange}
+                  className="h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span className="select-none text-xs font-bold text-emerald-800">
+                  {t("currently_studying", "Đang học tại đây")}
+                </span>
+              </div>
+              <span className="text-xs text-emerald-600">
+                {isCurrentlyStudying ? t("education_modal_006", "Hiện tại") : t("education_modal_007", "Đã tốt nghiệp")}
+              </span>
+            </label>
+
+            {/* Description */}
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-gray-700">
+                {t("description", "Mô tả & hoạt động")}
               </label>
-
-              {/* Description */}
-              <div>
-                 <label className="block text-xs font-bold mb-2 uppercase text-blueGray-600">{t('description')}</label>
-                 <textarea 
-                    name="description" 
-                    rows="3" 
-                    value={formData.description} 
-                    onChange={handleChange} 
-                    placeholder="Mô tả trường, thành tích hoặc hoạt động liên quan"
-                    className="w-full px-3 py-3 rounded shadow text-sm border border-blueGray-300 focus:outline-none focus:ring-1 focus:ring-lightBlue-500"
-                 ></textarea>
-              </div>
-
+              <textarea
+                name="description"
+                rows={3}
+                value={formData.description}
+                onChange={handleChange}
+                placeholder={t("education_modal_008", "Mô tả thành tích học tập, học bổng, đồ án hoặc hoạt động câu lạc bộ...")}
+                className={`${inputClass} resize-y`}
+              />
             </div>
+          </div>
 
-            {/* Footer Buttons */}
-            <div className="flex items-center justify-end p-6 border-t border-blueGray-200 bg-blueGray-50 rounded-b-lg">
-              <button 
-                type="button" 
-                onClick={onClose} 
-                className="text-red-500 font-bold uppercase px-6 py-2 text-sm outline-none focus:outline-none mr-1 mb-1 ease-linear transition-all duration-150 hover:bg-red-50 rounded"
-              >
-                {t('cancel')}
-              </button>
-              <button 
-                type="submit" 
-                className="mr-1 mb-1 rounded bg-emerald-600 px-6 py-3 text-sm font-bold uppercase text-white shadow transition-all duration-150 hover:bg-emerald-700 hover:shadow-lg focus:outline-none"
-              >
-                {initialData ? t('save') : t('create')}
-              </button>
-            </div>
-          </form>
-        </div>
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-2.5 border-t border-gray-100 bg-gray-50/60 px-6 py-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl bg-gray-100 px-4 py-2.5 text-xs font-bold text-gray-700 transition-colors hover:bg-gray-200"
+            >
+              {t("cancel", "Hủy")}
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white shadow transition-all hover:bg-emerald-700"
+            >
+              {initialData ? t("save", "Lưu thay đổi") : t("create", "Tạo mới")}
+            </button>
+          </div>
+        </form>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -222,5 +275,5 @@ EducationModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onSubmit: PropTypes.func.isRequired,
-  initialData: PropTypes.object
+  initialData: PropTypes.object,
 };

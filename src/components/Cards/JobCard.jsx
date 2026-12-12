@@ -66,7 +66,8 @@ export default function JobCard({ job }) {
             className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
               saved ? "text-red-500 bg-red-50" : "text-gray-400 hover:text-red-500 hover:bg-gray-50"
             }`}
-            title="Lưu tin"
+            title={t("hp_save_job", "Lưu tin")}
+            aria-label={t("hp_save_job", "Lưu tin")}
           >
             <i className={`${saved ? "fas" : "far"} fa-heart text-sm`}></i>
           </button>
@@ -82,12 +83,12 @@ export default function JobCard({ job }) {
         {/* Salary or Stiped */}
         <div className="flex items-center gap-2 mb-3">
           <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-            {job.salary || job.stipend || "Thỏa thuận"}
+            {job.salary || job.stipend || t("negotiable", "Thỏa thuận")}
           </span>
           {job.matchScore !== undefined && (
             <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-100 flex items-center gap-1">
               <i className="fas fa-bolt text-[10px]"></i>
-              Khớp {Math.round(job.matchScore * 100)}%
+              {t("match_percent", "Khớp {{n}}%", { n: Math.round(job.matchScore * 100) })}
             </span>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
@@ -12,6 +13,7 @@ import TemplateCleanATS from "components/CVTemplates/TemplateCleanATS";
 import { SAMPLE_CV_DATA } from "components/CVTemplates/cvSampleData";
 
 export default function CVBuilder() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTemplate = searchParams.get("template") || "formal";
@@ -72,6 +74,9 @@ export default function CVBuilder() {
             dob: candidateData?.dateOfBirth ? new Date(candidateData.dateOfBirth).toLocaleDateString("vi-VN") : prev.dob,
             address: candidateData?.address || prev.address,
             summary: candidateData?.summary || candidateData?.bio || prev.summary,
+            languages: Array.isArray(candidateData?.languages) && candidateData.languages.length > 0
+              ? candidateData.languages
+              : prev.languages,
             skills: Array.isArray(skills) && skills.length > 0 
               ? [{ category: "Core Skills", items: skills.map(s => s.skillName || s.name || s) }] 
               : prev.skills,
@@ -80,7 +85,7 @@ export default function CVBuilder() {
                   id: exp.id || idx + 1,
                   role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
-                  duration: `${exp.startDate || ""} - ${exp.isCurrent ? "Hiện tại" : (exp.endDate || "")}`,
+                  duration: `${exp.startDate || ""} - ${exp.current || exp.isCurrent ? t("cvbuilder_001", "Hiện tại") : (exp.endDate || "")}`,
                   desc: exp.description || "",
                   technologies: exp.technologies || "",
                   totalDuration: ""
@@ -90,7 +95,7 @@ export default function CVBuilder() {
               ? projects.map((project, idx) => ({
                   id: project.id || idx + 1,
                   name: project.name || project.projectName || "",
-                  duration: `${project.startDate || ""} - ${project.isCurrent ? "Hiện tại" : (project.endDate || "")}`,
+                  duration: `${project.startDate || ""} - ${project.isCurrent ? t("cvbuilder_001", "Hiện tại") : (project.endDate || "")}`,
                   desc: project.description || "",
                 }))
               : prev.projects,
@@ -125,11 +130,11 @@ export default function CVBuilder() {
         if (savedContent && typeof savedContent === "object") {
           setCvData({ ...SAMPLE_CV_DATA, ...savedContent });
         }
-        setCvTitle(cv?.cvName || "CV chưa có tiêu đề");
+        setCvTitle(cv?.cvName || t("cvbuilder_002", "CV chưa có tiêu đề"));
         setSelectedTemplate(cv?.templateKey || initialTemplate);
       } catch (err) {
         console.error("Could not load online CV:", err);
-        toast.error("Không thể tải bản CV để chỉnh sửa.");
+        toast.error(t("cvbuilder_003", "Không thể tải bản CV để chỉnh sửa."));
       }
     };
 
@@ -168,7 +173,7 @@ export default function CVBuilder() {
   const persistOnlineCv = async ({ notify = true } = {}) => {
     const name = cvTitle.trim();
     if (!name) {
-      toast.error("Vui lòng nhập tên CV.");
+      toast.error(t("cvbuilder_004", "Vui lòng nhập tên CV."));
       return null;
     }
 
@@ -187,11 +192,11 @@ export default function CVBuilder() {
         setOnlineCvId(savedCv.id);
         setSearchParams({ template: selectedTemplate, cvId: String(savedCv.id) });
       }
-      if (notify) toast.success("Đã lưu CV online thành công.");
+      if (notify) toast.success(t("cvbuilder_005", "Đã lưu CV online thành công."));
       return savedCv;
     } catch (err) {
       console.error("Could not save online CV:", err);
-      toast.error("Không thể lưu CV. Vui lòng thử lại.");
+      toast.error(t("cvbuilder_006", "Không thể lưu CV. Vui lòng thử lại."));
       return null;
     } finally {
       setIsSaving(false);
@@ -208,17 +213,22 @@ export default function CVBuilder() {
 
     const preview = document.getElementById("cv-printable-area");
     if (!preview) {
-      toast.error("Không tìm thấy phần xem trước CV.");
+      toast.error(t("cvbuilder_007", "Không tìm thấy phần xem trước CV."));
       return;
     }
 
     try {
-      toast.info("Đang xuất PDF và lưu bản mới nhất...");
-      const htmlContent = `<!doctype html><html><head><meta charset="utf-8" /><style>
+      toast.info(t("cvbuilder_008", "Đang xuất PDF và lưu bản mới nhất..."));
+      // The PDF renderer (openhtmltopdf) only parses well-formed XHTML, so serialize the preview as XML
+      // instead of innerHTML (which gives HTML5 like <br> and a lowercase doctype it rejects).
+      const serializer = new XMLSerializer();
+      const previewXhtml = Array.from(preview.childNodes).map((node) => serializer.serializeToString(node)).join("");
+      const htmlContent = `<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8" /><style>
         @page { size: A4; margin: 0; }
-        body { margin: 0; font-family: Arial, sans-serif; color: #111827; }
+        /* Roboto first; the PDF server falls back to its embedded Noto Sans if it has no Roboto */
+        body { margin: 0; font-family: 'Roboto', 'Noto Sans', Arial, sans-serif; color: #111827; }
         #cv-printable-area { width: 794px; margin: 0 auto; }
-      </style></head><body>${preview.innerHTML}</body></html>`;
+      </style></head><body>${previewXhtml}</body></html>`;
       const exportedCv = await cvService.exportOnlineCvPdf(savedCv.id, htmlContent);
       if (exportedCv?.pdfUrl) {
         const link = document.createElement("a");
@@ -227,13 +237,13 @@ export default function CVBuilder() {
         document.body.appendChild(link);
         link.click();
         link.remove();
-        toast.success("Đã xuất PDF và lưu vào hồ sơ CV.");
+        toast.success(t("cvbuilder_009", "Đã xuất PDF và lưu vào hồ sơ CV."));
       } else {
         window.print();
       }
     } catch (err) {
       console.error("Could not export online CV PDF:", err);
-      toast.error("Không thể xuất PDF. Bạn có thể dùng chức năng in của trình duyệt.");
+      toast.error(t("cvbuilder_010", "Không thể xuất PDF. Bạn có thể dùng chức năng in của trình duyệt."));
     }
   };
 
@@ -264,7 +274,7 @@ export default function CVBuilder() {
             className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="fas fa-arrow-left"></i>
-            <span>Kho Mẫu CV</span>
+            <span>{t("cvbuilder_011", "Kho Mẫu CV")}</span>
           </Link>
           <span className="text-gray-300">|</span>
           <input
@@ -288,7 +298,7 @@ export default function CVBuilder() {
               }`}
             >
               <i className="fas fa-columns mr-1.5 text-xs text-sky-600"></i>
-              Formal (2 Cột)
+              {t("cvbuilder_012", "Formal (2 Cột)")}
             </button>
             <button
               type="button"
@@ -335,7 +345,7 @@ export default function CVBuilder() {
             className="bg-emerald-50 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <i className="fas fa-save"></i>
-            <span>{isSaving ? "Đang lưu..." : "Lưu CV"}</span>
+            <span>{isSaving ? t("cvbuilder_013", "Đang lưu...") : t("cvbuilder_014", "Lưu CV")}</span>
           </button>
 
           <button
@@ -344,7 +354,7 @@ export default function CVBuilder() {
             className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <i className="fas fa-file-pdf"></i>
-            <span>Tải / In PDF</span>
+            <span>{t("cvbuilder_015", "Tải / In PDF")}</span>
           </button>
         </div>
       </div>
@@ -360,45 +370,45 @@ export default function CVBuilder() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
                 <i className="fas fa-user-circle text-emerald-600"></i>
-                Thông tin cá nhân & Liên hệ
+                {t("cvbuilder_016", "Thông tin cá nhân & Liên hệ")}
               </h3>
 
               <div className="space-y-2.5 text-xs">
                 <div>
-                  <label className="text-gray-500 font-semibold block mb-1">Họ và Tên</label>
+                  <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_017", "Họ và Tên")}</label>
                   <input
                     type="text"
                     value={cvData.fullName}
                     onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Nhập họ và tên"
+                    placeholder={t("cvbuilder_018", "Nhập họ và tên")}
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-500 font-semibold block mb-1">Vị trí ứng tuyển / Headline</label>
+                  <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_019", "Vị trí ứng tuyển / Headline")}</label>
                   <input
                     type="text"
                     value={cvData.title}
                     onChange={(e) => setCvData({ ...cvData, title: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500 uppercase font-bold"
-                    placeholder="VD: Kế toán viên, Nhân viên kinh doanh"
+                    placeholder={t("cvbuilder_020", "VD: Kế toán viên, Nhân viên kinh doanh")}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-gray-500 font-semibold block mb-1">Số điện thoại</label>
+                    <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_021", "Số điện thoại")}</label>
                     <input
                       type="text"
                       value={cvData.phone}
                       onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
                       className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                      placeholder="Nhập số điện thoại"
+                      placeholder={t("cvbuilder_022", "Nhập số điện thoại")}
                     />
                   </div>
                   <div>
-                    <label className="text-gray-500 font-semibold block mb-1">Ngày sinh (DOB)</label>
+                    <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_023", "Ngày sinh (DOB)")}</label>
                     <input
                       type="text"
                       value={cvData.dob}
@@ -416,29 +426,29 @@ export default function CVBuilder() {
                     value={cvData.email}
                     onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Email tài khoản của bạn"
+                    placeholder={t("cvbuilder_024", "Email tài khoản của bạn")}
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-500 font-semibold block mb-1">Địa chỉ</label>
+                  <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_025", "Địa chỉ")}</label>
                   <input
                     type="text"
                     value={cvData.address}
                     onChange={(e) => setCvData({ ...cvData, address: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Nhập địa chỉ hiện tại"
+                    placeholder={t("cvbuilder_026", "Nhập địa chỉ hiện tại")}
                   />
                 </div>
 
                 <div>
-                  <label className="text-gray-500 font-semibold block mb-1">Mục tiêu nghề nghiệp / Giới thiệu</label>
+                  <label className="text-gray-500 font-semibold block mb-1">{t("cvbuilder_027", "Mục tiêu nghề nghiệp / Giới thiệu")}</label>
                   <textarea
                     rows="4"
                     value={cvData.summary}
                     onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-emerald-500"
-                    placeholder="Viết ngắn gọn về mục tiêu và thế mạnh của bạn..."
+                    placeholder={t("cvbuilder_028", "Viết ngắn gọn về mục tiêu và thế mạnh của bạn...")}
                   />
                 </div>
               </div>
@@ -448,13 +458,13 @@ export default function CVBuilder() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
                 <i className="fas fa-wrench text-emerald-600"></i>
-                Kỹ năng chuyên môn (Skills)
+                {t("cvbuilder_029", "Kỹ năng chuyên môn (Skills)")}
               </h3>
 
               <form onSubmit={handleAddSkill} className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Thêm kỹ năng mới (vd: Docker, Redis, NextJS)..."
+                  placeholder={t("cvbuilder_030", "Thêm kỹ năng mới (vd: Docker, Redis, NextJS)...")}
                   value={newSkillInput}
                   onChange={(e) => setNewSkillInput(e.target.value)}
                   className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:bg-white focus:border-emerald-500"
@@ -463,7 +473,7 @@ export default function CVBuilder() {
                   type="submit" 
                   className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors cursor-pointer"
                 >
-                  Thêm
+                  {t("cvbuilder_031", "Thêm")}
                 </button>
               </form>
 
@@ -490,14 +500,14 @@ export default function CVBuilder() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
                 <i className="fas fa-briefcase text-emerald-600"></i>
-                Kinh nghiệm làm việc (Experience)
+                {t("cvbuilder_032", "Kinh nghiệm làm việc (Experience)")}
               </h3>
 
               {cvData.experiences?.map((exp, idx) => (
                 <div key={exp.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Vị trí</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_033", "Vị trí")}</label>
                       <input 
                         type="text" 
                         value={exp.role} 
@@ -510,7 +520,7 @@ export default function CVBuilder() {
                       />
                     </div>
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Thời gian</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_034", "Thời gian")}</label>
                       <input 
                         type="text" 
                         value={exp.duration} 
@@ -525,7 +535,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-[10px] font-bold">Tên công ty</label>
+                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_035", "Tên công ty")}</label>
                     <input 
                       type="text" 
                       value={exp.company} 
@@ -539,7 +549,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-[10px] font-bold">Mô tả công việc</label>
+                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_036", "Mô tả công việc")}</label>
                     <textarea 
                       rows="3" 
                       value={exp.desc} 
@@ -553,7 +563,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-[10px] font-bold">Công nghệ sử dụng</label>
+                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_037", "Công nghệ sử dụng")}</label>
                     <input 
                       type="text" 
                       value={exp.technologies || ""} 
@@ -563,7 +573,7 @@ export default function CVBuilder() {
                         setCvData({ ...cvData, experiences: updated });
                       }}
                       className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
-                      placeholder="Excel, Giao tiếp, Tiếng Anh..."
+                      placeholder={t("cvbuilder_038", "Excel, Giao tiếp, Tiếng Anh...")}
                     />
                   </div>
                 </div>
@@ -574,14 +584,14 @@ export default function CVBuilder() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
                 <i className="fas fa-file-alt text-emerald-600"></i>
-                Dự án nổi bật (Projects)
+                {t("cvbuilder_039", "Dự án nổi bật (Projects)")}
               </h3>
 
               {cvData.projects?.map((proj, idx) => (
                 <div key={proj.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Tên dự án</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_040", "Tên dự án")}</label>
                       <input 
                         type="text" 
                         value={proj.name} 
@@ -594,7 +604,7 @@ export default function CVBuilder() {
                       />
                     </div>
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Thời gian</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_034", "Thời gian")}</label>
                       <input 
                         type="text" 
                         value={proj.duration} 
@@ -609,7 +619,7 @@ export default function CVBuilder() {
                   </div>
 
                   <div>
-                    <label className="text-gray-400 block text-[10px] font-bold">Chi tiết dự án</label>
+                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_041", "Chi tiết dự án")}</label>
                     <textarea 
                       rows="4" 
                       value={proj.desc} 
@@ -629,13 +639,13 @@ export default function CVBuilder() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
                 <i className="fas fa-graduation-cap text-emerald-600"></i>
-                Học vấn (Education)
+                {t("cvbuilder_042", "Học vấn (Education)")}
               </h3>
 
               {cvData.educations?.map((edu, idx) => (
                 <div key={edu.id || idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2 text-xs">
                   <div>
-                    <label className="text-gray-400 block text-[10px] font-bold">Trường đại học / Học viện</label>
+                    <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_043", "Trường đại học / Học viện")}</label>
                     <input 
                       type="text" 
                       value={edu.school} 
@@ -649,7 +659,7 @@ export default function CVBuilder() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Chuyên ngành</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_044", "Chuyên ngành")}</label>
                       <input 
                         type="text" 
                         value={edu.major} 
@@ -662,7 +672,7 @@ export default function CVBuilder() {
                       />
                     </div>
                     <div>
-                      <label className="text-gray-400 block text-[10px] font-bold">Năm tốt nghiệp</label>
+                      <label className="text-gray-400 block text-xs font-bold">{t("cvbuilder_045", "Năm tốt nghiệp")}</label>
                       <input 
                         type="text" 
                         value={edu.duration} 

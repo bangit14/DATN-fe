@@ -26,7 +26,7 @@ export default function AppliedJobs() {
         if (active) setApplications(data);
       } catch (err) {
         console.error(err);
-        toast.error("Không thể tải lịch sử ứng tuyển");
+        toast.error(t("applied_jobs_001", "Không thể tải lịch sử ứng tuyển"));
       } finally {
         if (active) setLoading(false);
       }
@@ -44,28 +44,28 @@ export default function AppliedJobs() {
         return (
           <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5">
             <i className="fas fa-check-circle text-emerald-500"></i>
-            <span>Đã trúng tuyển / Mời phỏng vấn</span>
+            <span>{t("applied_jobs_002", "Đã trúng tuyển / Mời phỏng vấn")}</span>
           </span>
         );
       case "REJECTED":
         return (
           <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5">
             <i className="fas fa-times-circle text-red-500"></i>
-            <span>Chưa phù hợp</span>
+            <span>{t("applied_jobs_003", "Chưa phù hợp")}</span>
           </span>
         );
       case "VIEWED":
         return (
           <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5">
             <i className="fas fa-eye text-blue-500"></i>
-            <span>NTD đã xem hồ sơ</span>
+            <span>{t("applied_jobs_004", "NTD đã xem hồ sơ")}</span>
           </span>
         );
       default:
         return (
           <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5">
             <i className="fas fa-clock text-amber-500"></i>
-            <span>Đã gửi hồ sơ</span>
+            <span>{t("applied_jobs_005", "Đã gửi hồ sơ")}</span>
           </span>
         );
     }
@@ -88,10 +88,10 @@ export default function AppliedJobs() {
             {/* Header Title */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
               <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">
-                Việc làm của tôi
+                {t("applied_jobs_006", "Việc làm của tôi")}
               </h1>
               <p className="text-xs text-gray-500 mt-1">
-                Theo dõi tiến độ xét duyệt hồ sơ ứng tuyển và danh sách công việc bạn quan tâm
+                {t("applied_jobs_007", "Theo dõi tiến độ xét duyệt hồ sơ ứng tuyển và danh sách công việc bạn quan tâm")}
               </p>
 
               {/* Tabs with badge counts */}
@@ -104,8 +104,8 @@ export default function AppliedJobs() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đã ứng tuyển</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  <span>{t("applied_jobs_008", "Đã ứng tuyển")}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
                     activeTab === "applied" ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
                   }`}>
                     {applications.length}
@@ -120,8 +120,8 @@ export default function AppliedJobs() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đã lưu</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                  <span>{t("applied_jobs_009", "Đã lưu")}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
                     activeTab === "saved" ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"
                   }`}>
                     3
@@ -136,8 +136,8 @@ export default function AppliedJobs() {
                       : "text-gray-500 border-transparent hover:text-gray-800"
                   }`}
                 >
-                  <span>Đã xem gần đây</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                  <span>{t("applied_jobs_010", "Đã xem gần đây")}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                     6
                   </span>
                 </button>
@@ -146,7 +146,7 @@ export default function AppliedJobs() {
               {/* Informational tip banner */}
               <div className="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5 mt-4 flex items-center gap-2.5 text-xs text-emerald-800">
                 <i className="fas fa-info-circle text-emerald-600 flex-shrink-0"></i>
-                <span>Các tin tuyển dụng bạn đã nộp đơn sẽ được lưu trữ và cập nhật trạng thái liên tục trong vòng 12 tháng.</span>
+                <span>{t("applied_jobs_011", "Các tin tuyển dụng bạn đã nộp đơn sẽ được lưu trữ và cập nhật trạng thái liên tục trong vòng 12 tháng.")}</span>
               </div>
             </div>
 
@@ -155,7 +155,7 @@ export default function AppliedJobs() {
               {loading ? (
                 <div className="py-20 text-center text-gray-400">
                   <i className="fas fa-circle-notch fa-spin text-3xl text-emerald-600 mb-3"></i>
-                  <p className="text-sm font-medium">Đang tải danh sách hồ sơ ứng tuyển...</p>
+                  <p className="text-sm font-medium">{t("applied_jobs_012", "Đang tải danh sách hồ sơ ứng tuyển...")}</p>
                 </div>
               ) : activeTab === "applied" ? (
                 applications.length > 0 ? (
@@ -174,15 +174,15 @@ export default function AppliedJobs() {
 
                           <div>
                             <Link to={`/candidate/jobs/${app.jobPostId}`} className="text-base font-bold text-gray-900 hover:text-emerald-600 transition-colors">
-                              {app.jobTitle || "Vị trí tuyển dụng"}
+                              {app.jobTitle || t("applied_jobs_013", "Vị trí tuyển dụng")}
                             </Link>
                             <p className="text-xs font-semibold text-gray-500 mt-0.5">
-                              {app.companyName || "Doanh nghiệp"}
+                              {app.companyName || t("applied_jobs_014", "Doanh nghiệp")}
                             </p>
                             <div className="flex items-center gap-3 text-xs text-gray-400 mt-2">
-                              <span><i className="far fa-calendar-alt mr-1"></i> Ứng tuyển: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString("vi-VN") : "N/A"}</span>
+                              <span><i className="far fa-calendar-alt mr-1"></i> {t("applied_jobs_015", "Ứng tuyển:")} {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString("vi-VN") : "N/A"}</span>
                               <span>•</span>
-                              <span><i className="fas fa-file-pdf mr-1"></i> CV đã nộp</span>
+                              <span><i className="fas fa-file-pdf mr-1"></i> {t("applied_jobs_016", "CV đã nộp")}</span>
                             </div>
                           </div>
                         </div>
@@ -193,7 +193,7 @@ export default function AppliedJobs() {
                             to={`/candidate/jobs/${app.jobPostId}`}
                             className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
                           >
-                            <span>Xem lại JD</span>
+                            <span>{t("applied_jobs_017", "Xem lại JD")}</span>
                             <i className="fas fa-arrow-right text-[9px]"></i>
                           </Link>
                         </div>
@@ -204,18 +204,18 @@ export default function AppliedJobs() {
                 ) : (
                   <EmptyState
                     icon="fas fa-paper-plane"
-                    title="Bạn chưa ứng tuyển vị trí nào"
-                    description="Khám phá ngay hàng trăm cơ hội việc làm hấp dẫn đang mở tuyển."
-                    actionText="Khám phá việc làm"
+                    title={t("applied_jobs_018", "Bạn chưa ứng tuyển vị trí nào")}
+                    description={t("applied_jobs_019", "Khám phá ngay hàng trăm cơ hội việc làm hấp dẫn đang mở tuyển.")}
+                    actionText={t("applied_jobs_020", "Khám phá việc làm")}
                     actionLink="/candidate/jobs"
                   />
                 )
               ) : (
                 <EmptyState
                   icon="fas fa-bookmark"
-                  title="Danh sách đang trống"
-                  description="Hãy lưu các tin tuyển dụng bạn quan tâm để dễ dàng xem lại bất cứ lúc nào."
-                  actionText="Tìm việc làm ngay"
+                  title={t("applied_jobs_021", "Danh sách đang trống")}
+                  description={t("applied_jobs_022", "Hãy lưu các tin tuyển dụng bạn quan tâm để dễ dàng xem lại bất cứ lúc nào.")}
+                  actionText={t("applied_jobs_023", "Tìm việc làm ngay")}
                   actionLink="/candidate/jobs"
                 />
               )}

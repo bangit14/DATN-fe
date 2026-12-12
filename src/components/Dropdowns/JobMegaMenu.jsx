@@ -65,9 +65,9 @@ export default function JobMegaMenu() {
       } else if (item.toLowerCase().includes("hybrid")) {
         searchParam = `workMode=HYBRID`;
       } else {
-        const loc = item.includes("Hanoi") || item.includes("Hà Nội") ? "Hà Nội"
-          : item.includes("Ho Chi Minh") || item.includes("Hồ Chí Minh") ? "Hồ Chí Minh"
-          : item.includes("Da Nang") || item.includes("Đà Nẵng") ? "Đà Nẵng"
+        const loc = item.includes("Hanoi") || item.includes("Hà Nội") ? t("job_mega_menu_001", "Hà Nội")
+          : item.includes("Ho Chi Minh") || item.includes("Hồ Chí Minh") ? t("job_mega_menu_002", "Hồ Chí Minh")
+          : item.includes("Da Nang") || item.includes("Đà Nẵng") ? t("job_mega_menu_003", "Đà Nẵng")
           : item.split(" ")[0];
         searchParam = `location=${encodeURIComponent(loc)}`;
       }

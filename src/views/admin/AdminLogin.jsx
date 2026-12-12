@@ -65,7 +65,7 @@ export default function AdminLogin() {
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-xl font-black text-white shadow-lg shadow-indigo-600/20"><i className="fas fa-shield-halved" /></span>
               <span>
                 <span className="block text-2xl font-extrabold tracking-tight text-slate-950">Viec<b className="text-indigo-600">Hub</b></span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.3em] text-indigo-700/60">Admin console</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.3em] text-indigo-700/60">Admin console</span>
               </span>
             </Link>
           </div>
@@ -78,9 +78,9 @@ export default function AdminLogin() {
             <p className="mt-5 max-w-lg text-sm leading-7 text-slate-600">{t("admin_auth_description", "Quản lý người dùng, việc làm, doanh nghiệp và toàn bộ hoạt động trên nền tảng.")}</p>
 
             <div className="mt-10 grid grid-cols-3 gap-3 border-t border-indigo-200/70 pt-6">
-              <div><p className="text-xl font-extrabold text-indigo-700">24/7</p><p className="mt-1 text-[11px] text-slate-600">{t("admin_auth_stat_security", "Bảo mật")}</p></div>
-              <div><p className="text-xl font-extrabold text-indigo-700">100%</p><p className="mt-1 text-[11px] text-slate-600">{t("admin_auth_stat_control", "Kiểm soát")}</p></div>
-              <div><p className="text-xl font-extrabold text-indigo-700">VH</p><p className="mt-1 text-[11px] text-slate-600">{t("admin_auth_stat_platform", "Nền tảng")}</p></div>
+              <div><p className="text-xl font-extrabold text-indigo-700">24/7</p><p className="mt-1 text-xs text-slate-600">{t("admin_auth_stat_security", "Bảo mật")}</p></div>
+              <div><p className="text-xl font-extrabold text-indigo-700">100%</p><p className="mt-1 text-xs text-slate-600">{t("admin_auth_stat_control", "Kiểm soát")}</p></div>
+              <div><p className="text-xl font-extrabold text-indigo-700">VH</p><p className="mt-1 text-xs text-slate-600">{t("admin_auth_stat_platform", "Nền tảng")}</p></div>
             </div>
           </div>
         </aside>

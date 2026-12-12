@@ -94,7 +94,7 @@ export default function CandidateAccountSidebar() {
       {/* Top Greeting Header */}
       <div className="space-y-3 pb-3 border-b border-gray-100">
         <div>
-          <span className="text-[11px] text-gray-500 flex items-center gap-1">
+          <span className="text-xs text-gray-500 flex items-center gap-1">
             <i className="fas fa-sparkles text-red-500"></i>
             {t("hello_greeting", "Xin chào")}
           </span>
@@ -105,11 +105,11 @@ export default function CandidateAccountSidebar() {
 
         {/* Toggle Search Status */}
         <div className="flex items-center justify-between bg-blue-50/70 p-2.5 rounded-xl border border-blue-100">
-          <span className="text-[11px] font-semibold text-gray-700">{t("allow_cv_search", "Cho phép tìm kiếm CV")}</span>
+          <span className="text-xs font-semibold text-gray-700">{t("allow_cv_search", "Cho phép tìm kiếm CV")}</span>
           <button
             type="button"
             onClick={handleToggleAllowSearch}
-            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
+            className={`text-xs font-bold px-2.5 py-0.5 rounded-md transition-all cursor-pointer ${
               allowSearch ? "bg-blue-600 text-white shadow-xs" : "bg-gray-200 text-gray-600"
             }`}
           >
@@ -118,9 +118,9 @@ export default function CandidateAccountSidebar() {
         </div>
 
         {/* Stat Badge: Nhà tuyển dụng xem CV */}
-        <div className="flex items-center justify-between bg-emerald-50/70 px-2.5 py-2 rounded-xl border border-emerald-100 text-[11px]">
+        <div className="flex items-center justify-between bg-emerald-50/70 px-2.5 py-2 rounded-xl border border-emerald-100 text-xs">
           <span className="font-semibold text-gray-700">{t("employer_views_cv", "Nhà tuyển dụng xem CV")}</span>
-          <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">
+          <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">
             0
           </span>
         </div>
@@ -145,7 +145,7 @@ export default function CandidateAccountSidebar() {
                 <span>{item.name}</span>
               </div>
               {item.badge !== undefined && (
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                <span className={`text-xs px-1.5 py-0.2 rounded-full font-bold ${
                   active ? "bg-red-600 text-white" : "bg-gray-100 text-gray-600"
                 }`}>
                   {item.badge}

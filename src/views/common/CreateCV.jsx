@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "context/AuthContext";
@@ -15,6 +16,7 @@ const CV_PREVIEWS = [
 ];
 
 export default function CreateCV() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const [activeIndex, setActiveIndex] = useState(1);
@@ -60,35 +62,35 @@ export default function CreateCV() {
       <div className="pointer-events-none absolute -bottom-48 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-200/50 blur-[100px]" />
 
       <section className="relative z-10 mx-auto flex max-w-6xl flex-col items-center px-5 pb-0 pt-16 text-center sm:px-8 sm:pt-20">
-        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 shadow-sm">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700 shadow-sm">
           <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(74,100,74,0.45)]" />
-          CV cho mọi ngành nghề
+          {t("create_cv_001", "CV cho mọi ngành nghề")}
         </div>
 
         <h1 className="max-w-4xl text-4xl font-black leading-[1.12] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-          Xây dựng CV
+          {t("create_cv_002", "Xây dựng CV")}
           <br />
-          chuẩn gu nhà tuyển dụng
+          {t("create_cv_003", "chuẩn gu nhà tuyển dụng")}
         </h1>
         <p className="mt-6 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-          Chọn một mẫu CV, điền thông tin của bạn và xuất PDF để ứng tuyển ở bất kỳ ngành nào.
+          {t("create_cv_004", "Chọn một mẫu CV, điền thông tin của bạn và xuất PDF để ứng tuyển ở bất kỳ ngành nào.")}
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <button type="button" onClick={handleCreateCV} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-700 via-emerald-600 to-green-400 px-6 py-3 text-sm font-extrabold shadow-[0_12px_30px_rgba(74,100,74,0.32)] transition hover:-translate-y-0.5 hover:brightness-110">
             <i className="fas fa-wand-magic-sparkles text-xs" />
-            Tạo CV ngay
+            {t("create_cv_005", "Tạo CV ngay")}
           </button>
           <button type="button" onClick={() => navigate("/cv-templates/studio")} className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg border border-emerald-600 px-6 py-3 text-sm font-bold text-emerald-700 transition hover:bg-emerald-50">
             <i className="fas fa-layer-group text-xs" />
-            Xem các mẫu CV
+            {t("create_cv_006", "Xem các mẫu CV")}
           </button>
         </div>
 
-        <div className="mt-10 flex flex-wrap justify-center gap-3 text-[11px] text-slate-600">
-          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Chuẩn ATS</span>
-          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Mọi ngành nghề</span>
-          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> Xuất PDF nhanh</span>
+        <div className="mt-10 flex flex-wrap justify-center gap-3 text-xs text-slate-600">
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> {t("create_cv_007", "Chuẩn ATS")}</span>
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> {t("create_cv_008", "Mọi ngành nghề")}</span>
+          <span className="rounded-full border border-emerald-100 bg-white/80 px-3 py-1.5 shadow-sm"><i className="fas fa-check text-emerald-600" /> {t("create_cv_009", "Xuất PDF nhanh")}</span>
         </div>
       </section>
 
@@ -100,7 +102,7 @@ export default function CreateCV() {
               <button
                 key={id}
                 type="button"
-                aria-label={`Xem mẫu CV ${name}`}
+                aria-label={t("create_cv_010", "Xem mẫu CV {{v0}}", { v0: name })}
                 onClick={() => setActiveIndex(CV_PREVIEWS.findIndex((item) => item.id === id))}
                 className={`absolute top-3 text-left transition-all duration-500 ease-out ${isActive ? "cursor-default" : "cursor-pointer"}`}
                 style={{
@@ -116,8 +118,8 @@ export default function CreateCV() {
                 }}
               >
                 <div className="relative overflow-hidden rounded-xl bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] ring-1 ring-slate-200">
-                  <div className="absolute left-4 top-4 z-10 rounded-full px-3 py-1 text-[10px] font-extrabold text-white shadow-lg" style={{ backgroundColor: accent }}>
-                    {badge}
+                  <div className="absolute left-4 top-4 z-10 rounded-full px-3 py-1 text-xs font-extrabold text-white shadow-lg" style={{ backgroundColor: accent }}>
+                    {t(`cv_badge_${id}`, badge)}
                   </div>
                   <Component data={SAMPLE_CV_DATA} themeColor={accent} />
                 </div>
@@ -125,10 +127,10 @@ export default function CreateCV() {
             );
           })}
 
-          <button type="button" aria-label="Mẫu CV trước" onClick={() => moveSlide("previous")} className="absolute left-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:left-10">
+          <button type="button" aria-label={t("create_cv_011", "Mẫu CV trước")} onClick={() => moveSlide("previous")} className="absolute left-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:left-10">
             <i className="fas fa-chevron-left" />
           </button>
-          <button type="button" aria-label="Mẫu CV tiếp theo" onClick={() => moveSlide("next")} className="absolute right-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:right-10">
+          <button type="button" aria-label={t("create_cv_012", "Mẫu CV tiếp theo")} onClick={() => moveSlide("next")} className="absolute right-4 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-emerald-200 bg-white/90 text-emerald-700 shadow-lg backdrop-blur-md transition hover:bg-emerald-50 sm:right-10">
             <i className="fas fa-chevron-right" />
           </button>
         </div>
@@ -136,10 +138,10 @@ export default function CreateCV() {
         <div className="relative z-30 -mt-2 flex flex-col items-center gap-3 pb-12">
           <div className="flex items-center gap-2">
             {CV_PREVIEWS.map((template, index) => (
-              <button key={template.id} type="button" aria-label={`Chọn mẫu ${template.name}`} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-8 bg-emerald-400" : "w-2 bg-white/35 hover:bg-white/60"}`} />
+              <button key={template.id} type="button" aria-label={t("create_cv_013", "Chọn mẫu {{v0}}", { v0: template.name })} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-8 bg-emerald-400" : "w-2 bg-white/35 hover:bg-white/60"}`} />
             ))}
           </div>
-          <p className="text-xs font-semibold text-slate-500">{activeTemplate.name} · Chọn mẫu để xem trước</p>
+          <p className="text-xs font-semibold text-slate-500">{activeTemplate.name} {t("create_cv_014", "· Chọn mẫu để xem trước")}</p>
         </div>
       </section>
     </main>

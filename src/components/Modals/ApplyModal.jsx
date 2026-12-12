@@ -134,7 +134,7 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
                             <div className="flex-1">
                                 {selectedCvName}
                             </div>
-                            <span className="text-[10px] bg-emerald-500 text-white px-2 py-1 rounded uppercase font-bold">
+                            <span className="text-xs bg-emerald-500 text-white px-2 py-1 rounded uppercase font-bold">
                               {cvs.find(c => c.id === selectedCvId)?.default 
                                 ? t('default_tag', 'Mặc định') 
                                 : t('latest_tag', 'Mới nhất')}

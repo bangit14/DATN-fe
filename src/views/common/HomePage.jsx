@@ -37,7 +37,7 @@ const formatSalary = (job, t) => {
   if (job.salaryNegotiable) return t("hp_salary_negotiable", "Thỏa thuận");
   const min = job.minSalary ? Number(job.minSalary) : 0;
   const max = job.maxSalary ? Number(job.maxSalary) : 0;
-  const fmt = (n) => (job.currency === "VND" || !job.currency ? `${Math.round(n / 1e6)} triệu` : `$${n}`);
+  const fmt = (n) => (job.currency === "VND" || !job.currency ? `${Math.round(n / 1e6)} ${t("hp_million", "triệu")}` : `$${n}`);
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   if (max) return t("hp_salary_up_to", "Tới {{v}}", { v: fmt(max) });
   if (min) return t("hp_salary_from", "Từ {{v}}", { v: fmt(min) });

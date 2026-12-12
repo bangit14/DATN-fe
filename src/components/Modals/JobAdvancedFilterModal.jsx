@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useEffect, useState } from "react";
 
 const LOCATION_OPTIONS = ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Remote"];
@@ -41,6 +42,7 @@ function getField(field) {
 }
 
 export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose, onApply }) {
+  const { t } = useTranslation();
   const [groups, setGroups] = useState([[createJobCondition()]]);
 
   useEffect(() => {
@@ -86,10 +88,10 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
           onChange={(event) => updateCondition(groupIndex, conditionIndex, "value", event.target.value)}
           className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
         >
-          <option value="">Chọn giá trị</option>
+          <option value="">{t("job_advanced_filter_modal_001", "Chọn giá trị")}</option>
           {field.options.map((option) => {
             const value = typeof option === "string" ? option : option.value;
-            const label = typeof option === "string" ? option : option.label;
+            const label = typeof option === "string" ? option : t(`adv_opt_${option.value}`, option.label);
             return <option key={value} value={value}>{label}</option>;
           })}
         </select>
@@ -100,7 +102,7 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
       <input
         value={condition.value}
         onChange={(event) => updateCondition(groupIndex, conditionIndex, "value", event.target.value)}
-        placeholder={field.placeholder}
+        placeholder={field.placeholder && t(`adv_ph_${field.value}`, field.placeholder)}
         className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
       />
     );
@@ -112,26 +114,26 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
         <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5 sm:px-8">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-emerald-600">Job search</p>
-            <h2 className="text-2xl font-extrabold text-slate-900">Lọc nâng cao</h2>
-            <p className="mt-1 text-sm text-slate-500">Kết hợp nhiều điều kiện để tìm đúng cơ hội phù hợp.</p>
+            <h2 className="text-2xl font-extrabold text-slate-900">{t("job_advanced_filter_modal_002", "Lọc nâng cao")}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t("job_advanced_filter_modal_003", "Kết hợp nhiều điều kiện để tìm đúng cơ hội phù hợp.")}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng bộ lọc" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={onClose} aria-label={t("job_advanced_filter_modal_004", "Đóng bộ lọc")} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
             <i className="fas fa-times" />
           </button>
         </div>
 
         <div className="overflow-y-auto px-6 py-5 sm:px-8">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Điều kiện lọc</span>
-            <span className="text-xs text-slate-400">AND trong nhóm · OR giữa các nhóm</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t("job_advanced_filter_modal_005", "Điều kiện lọc")}</span>
+            <span className="text-xs text-slate-400">{t("job_advanced_filter_modal_006", "AND trong nhóm · OR giữa các nhóm")}</span>
           </div>
 
           <div className="space-y-4">
             {groups.map((group, groupIndex) => (
               <div key={`group-${groupIndex}`} className="rounded-xl border border-emerald-100 bg-emerald-50/30 p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800">Nhóm điều kiện {groupIndex + 1}</span>
-                  {groupIndex > 0 && <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 shadow-sm">OR</span>}
+                  <span className="text-xs font-bold text-emerald-800">{t("job_advanced_filter_modal_007", "Nhóm điều kiện")} {groupIndex + 1}</span>
+                  {groupIndex > 0 && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700 shadow-sm">OR</span>}
                 </div>
 
                 <div className="space-y-2">
@@ -142,7 +144,7 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
                         onChange={(event) => updateCondition(groupIndex, conditionIndex, "field", event.target.value)}
                         className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       >
-                        {FIELD_OPTIONS.map((field) => <option key={field.value} value={field.value}>{field.label}</option>)}
+                        {FIELD_OPTIONS.map((field) => <option key={field.value} value={field.value}>{t(`adv_field_${field.value}`, field.label)}</option>)}
                       </select>
 
                       <select
@@ -150,7 +152,7 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
                         onChange={(event) => updateCondition(groupIndex, conditionIndex, "operator", event.target.value)}
                         className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                       >
-                        {OPERATOR_OPTIONS.map((operator) => <option key={operator.value} value={operator.value}>{operator.label}</option>)}
+                        {OPERATOR_OPTIONS.map((operator) => <option key={operator.value} value={operator.value}>{t(`adv_op_${operator.value}`, operator.label)}</option>)}
                       </select>
 
                       {renderValueControl(condition, groupIndex, conditionIndex)}
@@ -159,7 +161,7 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
                         <button type="button" onClick={() => addAndCondition(groupIndex)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-500 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50">
                           <i className="fas fa-plus-circle" /> AND
                         </button>
-                        <button type="button" onClick={() => removeCondition(groupIndex, conditionIndex)} disabled={groups.length === 1 && group.length === 1} aria-label="Xóa điều kiện" className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-30">
+                        <button type="button" onClick={() => removeCondition(groupIndex, conditionIndex)} disabled={groups.length === 1 && group.length === 1} aria-label={t("job_advanced_filter_modal_008", "Xóa điều kiện")} className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-30">
                           <i className="fas fa-times text-xs" />
                         </button>
                       </div>
@@ -171,14 +173,14 @@ export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose,
           </div>
 
           <button type="button" onClick={addOrGroup} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-white text-sm font-bold text-emerald-700 transition hover:bg-emerald-50">
-            <i className="fas fa-plus-circle" /> Thêm điều kiện khác (OR)
+            <i className="fas fa-plus-circle" /> {t("job_advanced_filter_modal_009", "Thêm điều kiện khác (OR)")}
           </button>
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Lọc cơ bản</button>
-          <button type="button" onClick={clearAll} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">Xóa bộ lọc</button>
-          <button type="button" onClick={() => onApply(groups)} className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">Áp dụng bộ lọc</button>
+          <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">{t("job_advanced_filter_modal_010", "Lọc cơ bản")}</button>
+          <button type="button" onClick={clearAll} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">{t("job_advanced_filter_modal_011", "Xóa bộ lọc")}</button>
+          <button type="button" onClick={() => onApply(groups)} className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">{t("job_advanced_filter_modal_012", "Áp dụng bộ lọc")}</button>
         </div>
       </div>
     </div>

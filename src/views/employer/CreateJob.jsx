@@ -128,7 +128,7 @@ export default function CreateJob() {
 
   const handleSelectSkill = (skill) => {
     if (formData.skills.some((s) => s.skillId === skill.id || s.skillName === skill.name)) {
-      toast.info("Kỹ năng này đã được gắn vào bài đăng.");
+      toast.info(t("create_job_001", "Kỹ năng này đã được gắn vào bài đăng."));
       return;
     }
 
@@ -141,7 +141,7 @@ export default function CreateJob() {
           skillName: skill.name,
           importanceLevel: selectedImportance,
           isMustHave: isMustHave,
-          note: isMustHave ? "Bắt buộc" : "Ưu tiên"
+          note: isMustHave ? t("create_job_002", "Bắt buộc") : t("create_job_003", "Ưu tiên")
         }
       ]
     }));
@@ -178,12 +178,12 @@ export default function CreateJob() {
         skills: [
           ...prev.skills,
           ...(d.skills || []).filter(s => !prev.skills.some(p => p.skillId === s.skillId))
-            .map(s => ({ ...s, note: s.isMustHave ? "Bắt buộc" : "Ưu tiên" }))
+            .map(s => ({ ...s, note: s.isMustHave ? t("create_job_002", "Bắt buộc") : t("create_job_003", "Ưu tiên") }))
         ]
       }));
-      toast.success("Đã đọc file JD. Kiểm tra lại thông tin rồi đăng tin.");
+      toast.success(t("create_job_004", "Đã đọc file JD. Kiểm tra lại thông tin rồi đăng tin."));
     } catch (error) {
-      toast.error(getErrorMessage(error, t, "Không đọc được file JD."));
+      toast.error(getErrorMessage(error, t, t("create_job_005", "Không đọc được file JD.")));
     } finally {
       setReadingJd(false);
     }
@@ -191,15 +191,15 @@ export default function CreateJob() {
 
   const handleSubmit = async (statusToSet = "ACTIVE") => {
     if (!formData.title.trim()) {
-      toast.error("Vui lòng nhập tiêu đề tin tuyển dụng.");
+      toast.error(t("create_job_006", "Vui lòng nhập tiêu đề tin tuyển dụng."));
       return;
     }
     if (!formData.position.trim()) {
-      toast.error("Vui lòng nhập vị trí công việc.");
+      toast.error(t("create_job_007", "Vui lòng nhập vị trí công việc."));
       return;
     }
     if (formData.skills.length === 0) {
-      toast.warning("Vui lòng gắn ít nhất một kỹ năng yêu cầu.");
+      toast.warning(t("create_job_008", "Vui lòng gắn ít nhất một kỹ năng yêu cầu."));
       return;
     }
 
@@ -238,11 +238,11 @@ export default function CreateJob() {
       };
 
       await jobService.createJob(payload);
-      toast.success(statusToSet === "DRAFT" ? "Đã lưu bản nháp tin tuyển dụng!" : "Đăng tin tuyển dụng thành công!");
+      toast.success(statusToSet === "DRAFT" ? t("create_job_009", "Đã lưu bản nháp tin tuyển dụng!") : t("create_job_010", "Đăng tin tuyển dụng thành công!"));
       navigate("/employer/my-jobs");
 
     } catch (error) {
-      toast.error(getErrorMessage(error, t, "Không thể tạo bài đăng tuyển dụng."));
+      toast.error(getErrorMessage(error, t, t("create_job_011", "Không thể tạo bài đăng tuyển dụng.")));
     } finally {
       setLoading(false);
       setSubmittingStatus("");
@@ -258,15 +258,15 @@ export default function CreateJob() {
       <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase">
+            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">
               Recruitment Center
             </span>
           </div>
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Đăng tin tuyển dụng mới
+            {t("create_job_012", "Đăng tin tuyển dụng mới")}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Tiếp cận hàng nghìn sinh viên và kỹ sư công nghệ thông tin tiềm năng từ Học viện PTIT
+            {t("create_job_013", "Tiếp cận hàng nghìn sinh viên và kỹ sư công nghệ thông tin tiềm năng từ Học viện PTIT")}
           </p>
         </div>
 
@@ -275,7 +275,7 @@ export default function CreateJob() {
             to="/employer/my-jobs"
             className="px-4 py-2.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 font-bold text-xs transition"
           >
-            Hủy bỏ
+            {t("create_job_014", "Hủy bỏ")}
           </Link>
           <button
             type="button"
@@ -284,7 +284,7 @@ export default function CreateJob() {
             className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>Lưu nháp</span>
+            <span>{t("create_job_015", "Lưu nháp")}</span>
           </button>
           <button
             type="button"
@@ -297,7 +297,7 @@ export default function CreateJob() {
             ) : (
               <Send className="w-4 h-4" />
             )}
-            <span>Đăng tin ngay</span>
+            <span>{t("create_job_016", "Đăng tin ngay")}</span>
           </button>
         </div>
       </div>
@@ -310,17 +310,17 @@ export default function CreateJob() {
           <div>
             <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
               <FileText className="w-5 h-5 text-emerald-600" />
-              Đã có sẵn file JD?
+              {t("create_job_017", "Đã có sẵn file JD?")}
             </h2>
             <p className="text-xs text-gray-500 mt-1">
               {jdFile
-                ? `Đang dùng: ${jdFile.name}. Ứng viên sẽ đọc đúng nội dung file này và AI dùng nó để chấm CV.`
-                : "Tải lên file PDF, Word (.docx) hoặc .txt: hệ thống tự điền tiêu đề, cấp bậc, yêu cầu và kỹ năng."}
+                ? t("create_job_018", "Đang dùng: {{v0}}. Ứng viên sẽ đọc đúng nội dung file này và AI dùng nó để chấm CV.", { v0: jdFile.name })
+                : t("create_job_019", "Tải lên file PDF, Word (.docx) hoặc .txt: hệ thống tự điền tiêu đề, cấp bậc, yêu cầu và kỹ năng.")}
             </p>
           </div>
           <label className={`px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer flex-shrink-0 ${readingJd ? "opacity-50 pointer-events-none" : ""}`}>
             {readingJd ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-upload"></i>}
-            <span>{readingJd ? "AI đang đọc file..." : jdFile ? "Tải file khác" : "Tải file JD"}</span>
+            <span>{readingJd ? t("create_job_020", "AI đang đọc file...") : jdFile ? t("create_job_021", "Tải file khác") : t("create_job_022", "Tải file JD")}</span>
             <input type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={handleJdFile} disabled={readingJd} />
           </label>
         </div>
@@ -329,21 +329,21 @@ export default function CreateJob() {
         <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-6">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2 pb-3 border-b border-gray-100">
             <Briefcase className="w-5 h-5 text-emerald-600" />
-            1. Vị trí & Phân loại chuyên môn
+            {t("create_job_023", "1. Vị trí & Phân loại chuyên môn")}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* Tiêu đề tin */}
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Tiêu đề tin tuyển dụng <span className="text-red-500">*</span>
+                {t("create_job_024", "Tiêu đề tin tuyển dụng")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
-                placeholder="Ví dụ: Nhân viên kinh doanh khu vực Hà Nội"
+                placeholder={t("create_job_025", "Ví dụ: Nhân viên kinh doanh khu vực Hà Nội")}
                 required
                 className={inputClass}
               />
@@ -352,14 +352,14 @@ export default function CreateJob() {
             {/* Vị trí / Role */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Chức danh vị trí <span className="text-red-500">*</span>
+                {t("create_job_026", "Chức danh vị trí")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 name="position"
                 value={formData.position}
                 onChange={handleChange}
-                placeholder="Ví dụ: Backend Developer, Data Engineer..."
+                placeholder={t("create_job_027", "Ví dụ: Backend Developer, Data Engineer...")}
                 required
                 className={inputClass}
               />
@@ -368,33 +368,33 @@ export default function CreateJob() {
             {/* Cấp bậc */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Cấp bậc (Level)
+                {t("create_job_028", "Cấp bậc (Level)")}
               </label>
               <select name="level" value={formData.level} onChange={handleChange} className={inputClass}>
-                <option value="Intern">Intern / Thực tập sinh</option>
-                <option value="Fresher">Fresher / Mới tốt nghiệp</option>
-                <option value="Junior">Junior (1-2 năm kinh nghiệm)</option>
-                <option value="Middle">Middle (2-4 năm kinh nghiệm)</option>
-                <option value="Senior">Senior (4+ năm kinh nghiệm)</option>
+                <option value="Intern">{t("create_job_029", "Intern / Thực tập sinh")}</option>
+                <option value="Fresher">{t("create_job_030", "Fresher / Mới tốt nghiệp")}</option>
+                <option value="Junior">{t("create_job_031", "Junior (1-2 năm kinh nghiệm)")}</option>
+                <option value="Middle">{t("create_job_032", "Middle (2-4 năm kinh nghiệm)")}</option>
+                <option value="Senior">{t("create_job_033", "Senior (4+ năm kinh nghiệm)")}</option>
                 <option value="Lead">Team Lead / Technical Lead</option>
-                <option value="Manager">Manager / Giám đốc kỹ thuật</option>
+                <option value="Manager">{t("create_job_034", "Manager / Giám đốc kỹ thuật")}</option>
               </select>
             </div>
 
             {/* Danh mục (Category) */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Danh mục việc làm (Category)
+                {t("create_job_035", "Danh mục việc làm (Category)")}
               </label>
               <select name="category" value={formData.category} onChange={handleChange} className={inputClass}>
-                <option value="Software Development">Software Development / Kỹ sư phần mềm</option>
+                <option value="Software Development">{t("create_job_036", "Software Development / Kỹ sư phần mềm")}</option>
                 <option value="Frontend Development">Frontend Development (React, Vue, Angular)</option>
                 <option value="Backend Development">Backend Development (Java, Go, Node, .NET)</option>
                 <option value="Mobile App">Mobile Development (iOS, Android, Flutter)</option>
                 <option value="Cloud / DevOps">Cloud / DevOps / SRE</option>
                 <option value="Data / AI / ML">Data Engineering / AI / Machine Learning</option>
                 <option value="QA / QC / Testing">QA / QC / Software Testing</option>
-                <option value="Security / Network">An toàn thông tin / Bảo mật hệ thống</option>
+                <option value="Security / Network">{t("create_job_037", "An toàn thông tin / Bảo mật hệ thống")}</option>
                 <option value="UI/UX Product Design">UI/UX & Product Design</option>
               </select>
             </div>
@@ -402,49 +402,49 @@ export default function CreateJob() {
             {/* Ngành nghề (Industry) */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Lĩnh vực doanh nghiệp (Industry)
+                {t("create_job_038", "Lĩnh vực doanh nghiệp (Industry)")}
               </label>
               <select name="industry" value={formData.industry} onChange={handleChange} className={inputClass}>
-                <option value="Công nghệ thông tin / Phần mềm">Công nghệ thông tin / Phần mềm</option>
-                <option value="Tài chính / Fintech / Banking">Tài chính / Fintech / Banking</option>
-                <option value="Thương mại điện tử (E-commerce)">Thương mại điện tử (E-commerce)</option>
-                <option value="Viễn thông (Telecommunications)">Viễn thông (Telecommunications)</option>
-                <option value="Trí tuệ nhân tạo (AI & Data)">Trí tuệ nhân tạo (AI & Data)</option>
-                <option value="Logistics & Chuỗi cung ứng">Logistics & Chuỗi cung ứng</option>
-                <option value="Trò chơi điện tử (Game Development)">Trò chơi điện tử (Game Development)</option>
+                <option value="Công nghệ thông tin / Phần mềm">{t("create_job_039", "Công nghệ thông tin / Phần mềm")}</option>
+                <option value="Tài chính / Fintech / Banking">{t("create_job_040", "Tài chính / Fintech / Banking")}</option>
+                <option value="Thương mại điện tử (E-commerce)">{t("create_job_041", "Thương mại điện tử (E-commerce)")}</option>
+                <option value="Viễn thông (Telecommunications)">{t("create_job_042", "Viễn thông (Telecommunications)")}</option>
+                <option value="Trí tuệ nhân tạo (AI & Data)">{t("create_job_043", "Trí tuệ nhân tạo (AI & Data)")}</option>
+                <option value="Logistics & Chuỗi cung ứng">{t("create_job_044", "Logistics & Chuỗi cung ứng")}</option>
+                <option value="Trò chơi điện tử (Game Development)">{t("create_job_045", "Trò chơi điện tử (Game Development)")}</option>
               </select>
             </div>
 
             {/* Hình thức làm việc */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Loại hình làm việc (Work Mode)
+                {t("create_job_046", "Loại hình làm việc (Work Mode)")}
               </label>
               <select name="workMode" value={formData.workMode} onChange={handleChange} className={inputClass}>
-                <option value="ONSITE">On-site (Làm việc tại văn phòng)</option>
-                <option value="HYBRID">Hybrid (Linh hoạt văn phòng & từ xa)</option>
-                <option value="REMOTE">Remote (100% làm việc từ xa)</option>
+                <option value="ONSITE">{t("create_job_047", "On-site (Làm việc tại văn phòng)")}</option>
+                <option value="HYBRID">{t("create_job_048", "Hybrid (Linh hoạt văn phòng & từ xa)")}</option>
+                <option value="REMOTE">{t("create_job_049", "Remote (100% làm việc từ xa)")}</option>
               </select>
             </div>
 
             {/* Địa điểm */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Khu vực làm việc
+                {t("create_job_050", "Khu vực làm việc")}
               </label>
               <select name="location" value={formData.location} onChange={handleChange} className={inputClass}>
-                <option value="Hà Nội">Hà Nội</option>
-                <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                <option value="Đà Nẵng">Đà Nẵng</option>
-                <option value="Cần Thơ">Cần Thơ</option>
-                <option value="Toàn quốc / Remote">Toàn quốc / Remote</option>
+                <option value="Hà Nội">{t("create_job_051", "Hà Nội")}</option>
+                <option value="TP. Hồ Chí Minh">{t("create_job_052", "TP. Hồ Chí Minh")}</option>
+                <option value="Đà Nẵng">{t("create_job_053", "Đà Nẵng")}</option>
+                <option value="Cần Thơ">{t("create_job_054", "Cần Thơ")}</option>
+                <option value="Toàn quốc / Remote">{t("create_job_055", "Toàn quốc / Remote")}</option>
               </select>
             </div>
 
             {/* Số lượng tuyển & Hạn nộp */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Số lượng cần tuyển (Vacancies)
+                {t("create_job_056", "Số lượng cần tuyển (Vacancies)")}
               </label>
               <input
                 type="number"
@@ -459,7 +459,7 @@ export default function CreateJob() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Hạn chót nhận hồ sơ (Deadline)
+                {t("create_job_057", "Hạn chót nhận hồ sơ (Deadline)")}
               </label>
               <input
                 type="date"
@@ -477,7 +477,7 @@ export default function CreateJob() {
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-emerald-600" />
-              2. Cấu hình mức lương & Đãi ngộ
+              {t("create_job_058", "2. Cấu hình mức lương & Đãi ngộ")}
             </h2>
             <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
               <input
@@ -487,7 +487,7 @@ export default function CreateJob() {
                 onChange={handleChange}
                 className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300"
               />
-              <span>Mức lương thỏa thuận (Negotiable)</span>
+              <span>{t("create_job_059", "Mức lương thỏa thuận (Negotiable)")}</span>
             </label>
           </div>
 
@@ -495,7 +495,7 @@ export default function CreateJob() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-center">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  Lương tối thiểu (Min)
+                  {t("create_job_060", "Lương tối thiểu (Min)")}
                 </label>
                 <div className="relative">
                   <input
@@ -511,7 +511,7 @@ export default function CreateJob() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  Lương tối đa (Max)
+                  {t("create_job_061", "Lương tối đa (Max)")}
                 </label>
                 <div className="relative">
                   <input
@@ -527,24 +527,24 @@ export default function CreateJob() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  Đơn vị tiền tệ
+                  {t("create_job_062", "Đơn vị tiền tệ")}
                 </label>
                 <select name="currency" value={formData.currency} onChange={handleChange} className={inputClass}>
-                  <option value="VND">VNĐ (Việt Nam Đồng)</option>
-                  <option value="USD">USD (Đô la Mỹ)</option>
+                  <option value="VND">{t("create_job_063", "VNĐ (Việt Nam Đồng)")}</option>
+                  <option value="USD">{t("create_job_064", "USD (Đô la Mỹ)")}</option>
                 </select>
               </div>
 
               <div className="sm:col-span-3 pt-1">
                 <span className="text-xs text-gray-500 bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg inline-flex items-center gap-1 font-semibold">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  Dải lương hiển thị: {Number(formData.minSalary).toLocaleString()} - {Number(formData.maxSalary).toLocaleString()} {formData.currency}
+                  {t("create_job_065", "Dải lương hiển thị:")} {Number(formData.minSalary).toLocaleString()} - {Number(formData.maxSalary).toLocaleString()} {formData.currency}
                 </span>
               </div>
             </div>
           ) : (
             <div className="p-4 bg-gray-50 rounded-2xl text-xs text-gray-600">
-              Tin tuyển dụng sẽ hiển thị nhãn <b>"Mức lương thỏa thuận"</b>. Bạn có thể trao đổi mức lương chính xác dựa trên năng lực của ứng viên trong buổi phỏng vấn.
+              {t("create_job_066", "Tin tuyển dụng sẽ hiển thị nhãn")} <b>{t("create_job_067", "\"Mức lương thỏa thuận\"")}</b>{t("create_job_068", ". Bạn có thể trao đổi mức lương chính xác dựa trên năng lực của ứng viên trong buổi phỏng vấn.")}
             </div>
           )}
         </div>
@@ -555,14 +555,14 @@ export default function CreateJob() {
             <div>
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-emerald-600" />
-                3. Kỹ năng chuyên môn yêu cầu <span className="text-red-500">*</span>
+                {t("create_job_069", "3. Kỹ năng chuyên môn yêu cầu")} <span className="text-red-500">*</span>
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Hệ thống AI sẽ đối chiếu các kỹ năng này để chấm điểm Matching % với CV của ứng viên
+                {t("create_job_070", "Hệ thống AI sẽ đối chiếu các kỹ năng này để chấm điểm Matching % với CV của ứng viên")}
               </p>
             </div>
             <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">
-              Đã chọn: {formData.skills.length} kỹ năng
+              {t("create_job_071", "Đã chọn:")} {formData.skills.length} {t("create_job_072", "kỹ năng")}
             </span>
           </div>
 
@@ -575,7 +575,7 @@ export default function CreateJob() {
                   value={skillSearchTerm}
                   onChange={(e) => setSkillSearchTerm(e.target.value)}
                   onFocus={() => { if (skillResults.length > 0) setShowSkillDropdown(true); }}
-                  placeholder="Gõ tên kỹ năng công nghệ (Java, React, Docker, Spring...)"
+                  placeholder={t("create_job_073", "Gõ tên kỹ năng công nghệ (Java, React, Docker, Spring...)")}
                   className={inputClass}
                 />
 
@@ -590,7 +590,7 @@ export default function CreateJob() {
                       >
                         <span>{skill.name}</span>
                         <span className="text-xs text-emerald-600 font-bold flex items-center gap-1">
-                          <Plus className="w-3.5 h-3.5" /> Gắn vào tin
+                          <Plus className="w-3.5 h-3.5" /> {t("create_job_074", "Gắn vào tin")}
                         </span>
                       </li>
                     ))}
@@ -604,9 +604,9 @@ export default function CreateJob() {
                   onChange={(e) => setSelectedImportance(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="HIGH">Rất quan trọng (High)</option>
-                  <option value="MEDIUM">Trung bình (Medium)</option>
-                  <option value="LOW">Cơ bản (Low)</option>
+                  <option value="HIGH">{t("create_job_075", "Rất quan trọng (High)")}</option>
+                  <option value="MEDIUM">{t("create_job_076", "Trung bình (Medium)")}</option>
+                  <option value="LOW">{t("create_job_077", "Cơ bản (Low)")}</option>
                 </select>
               </div>
 
@@ -618,14 +618,14 @@ export default function CreateJob() {
                     onChange={(e) => setIsMustHave(e.target.checked)}
                     className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300"
                   />
-                  <span>Bắt buộc (Must-have)</span>
+                  <span>{t("create_job_078", "Bắt buộc (Must-have)")}</span>
                 </label>
               </div>
             </div>
 
             {/* Quick Skills Suggestion Chips */}
             <div className="flex items-center gap-2 flex-wrap pt-1">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Gợi ý nhanh:</span>
+              <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t("create_job_079", "Gợi ý nhanh:")}</span>
               {popularSkills.map(skill => (
                 <button
                   key={skill}
@@ -652,7 +652,7 @@ export default function CreateJob() {
                       }`}
                     >
                       <span>{skill.skillName}</span>
-                      <span className="text-[10px] font-normal opacity-75">
+                      <span className="text-xs font-normal opacity-75">
                         ({skill.isMustHave ? "Must-have" : "Nice-to-have"} • {skill.importanceLevel})
                       </span>
                       <button
@@ -667,7 +667,7 @@ export default function CreateJob() {
                 </div>
               ) : (
                 <div className="border border-dashed border-gray-300 rounded-2xl p-4 text-center text-xs text-gray-400">
-                  Chưa có kỹ năng nào được gắn. Vui lòng chọn hoặc tìm kiếm ở trên.
+                  {t("create_job_080", "Chưa có kỹ năng nào được gắn. Vui lòng chọn hoặc tìm kiếm ở trên.")}
                 </div>
               )}
             </div>
@@ -678,7 +678,7 @@ export default function CreateJob() {
         <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-6">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2 pb-3 border-b border-gray-100">
             <FileText className="w-5 h-5 text-emerald-600" />
-            4. Mô tả chi tiết & Yêu cầu công việc
+            {t("create_job_081", "4. Mô tả chi tiết & Yêu cầu công việc")}
           </h2>
 
           <div className="space-y-5">
@@ -686,10 +686,10 @@ export default function CreateJob() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                  Nội dung JD từ file ({jdFile.name})
+                  {t("create_job_082", "Nội dung JD từ file (")}{jdFile.name})
                 </label>
                 <button type="button" onClick={() => setJdFile(null)} className="text-xs font-semibold text-red-600 hover:text-red-700">
-                  Bỏ file, tự nhập mô tả
+                  {t("create_job_083", "Bỏ file, tự nhập mô tả")}
                 </button>
               </div>
               <div className={`${inputClass} whitespace-pre-line max-h-96 overflow-y-auto`}>{jdFile.text}</div>
@@ -697,14 +697,14 @@ export default function CreateJob() {
             ) : (<>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Mô tả công việc (Job Description) <span className="text-red-500">*</span>
+                {t("create_job_084", "Mô tả công việc (Job Description)")} <span className="text-red-500">*</span>
               </label>
               <textarea
                 name="description"
                 rows={5}
                 value={formData.description}
                 onChange={handleChange}
-                placeholder="Mô tả các đầu việc chính, dự án tham gia, trách nhiệm hàng ngày..."
+                placeholder={t("create_job_085", "Mô tả các đầu việc chính, dự án tham gia, trách nhiệm hàng ngày...")}
                 required
                 className={inputClass}
               />
@@ -712,14 +712,14 @@ export default function CreateJob() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Yêu cầu ứng viên (Requirements)
+                {t("create_job_086", "Yêu cầu ứng viên (Requirements)")}
               </label>
               <textarea
                 name="requirements"
                 rows={5}
                 value={formData.requirements}
                 onChange={handleChange}
-                placeholder="Yêu cầu về số năm kinh nghiệm, tư duy lập trình, khả năng làm việc nhóm, tiếng Anh..."
+                placeholder={t("create_job_087", "Yêu cầu về số năm kinh nghiệm, tư duy lập trình, khả năng làm việc nhóm, tiếng Anh...")}
                 className={inputClass}
               />
             </div>
@@ -727,14 +727,14 @@ export default function CreateJob() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                Quyền lợi & Đãi ngộ (Benefits)
+                {t("create_job_088", "Quyền lợi & Đãi ngộ (Benefits)")}
               </label>
               <textarea
                 name="benefits"
                 rows={4}
                 value={formData.benefits}
                 onChange={handleChange}
-                placeholder="Thưởng dự án, bảo hiểm sức khỏe VIP, laptop, du lịch hàng năm, lộ trình thăng tiến..."
+                placeholder={t("create_job_089", "Thưởng dự án, bảo hiểm sức khỏe VIP, laptop, du lịch hàng năm, lộ trình thăng tiến...")}
                 className={inputClass}
               />
             </div>
@@ -747,7 +747,7 @@ export default function CreateJob() {
             to="/employer/my-jobs"
             className="px-5 py-3 rounded-2xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-bold text-xs transition"
           >
-            Hủy bỏ
+            {t("create_job_014", "Hủy bỏ")}
           </Link>
           <button
             type="button"
@@ -756,7 +756,7 @@ export default function CreateJob() {
             className="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-2 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>Lưu dạng bản nháp</span>
+            <span>{t("create_job_090", "Lưu dạng bản nháp")}</span>
           </button>
           <button
             type="button"
@@ -769,7 +769,7 @@ export default function CreateJob() {
             ) : (
               <Send className="w-4 h-4" />
             )}
-            <span>Đăng tin tuyển dụng ngay</span>
+            <span>{t("create_job_091", "Đăng tin tuyển dụng ngay")}</span>
           </button>
         </div>
 

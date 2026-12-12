@@ -182,7 +182,7 @@ export default function EmployerSidebar() {
                           : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    Hồ sơ & Phân quyền HR
+                    {t("employer_sidebar_001", "Hồ sơ & Phân quyền HR")}
                   </Link>
                 </li>
 
@@ -248,7 +248,7 @@ export default function EmployerSidebar() {
                           : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    Hồ sơ ứng viên (ATS)
+                    {t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)")}
                   </Link>
                 </li>
 
@@ -270,7 +270,7 @@ export default function EmployerSidebar() {
                           : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    Kho tài năng & Sourcing
+                    {t("employer_sidebar_003", "Kho tài năng & Sourcing")}
                   </Link>
                 </li>
 
@@ -293,7 +293,7 @@ export default function EmployerSidebar() {
                           : "text-blueGray-400")
                       }
                     ></i>{" "}
-                    Báo cáo & Phân tích
+                    {t("employer_sidebar_004", "Báo cáo & Phân tích")}
                   </Link>
                 </li>
               </ul>

@@ -196,7 +196,7 @@ export default function CandidateDashboard() {
             <div className="bg-white rounded-2xl border border-emerald-500/80 p-5 shadow-xs flex items-center gap-4">
               <div className="bg-emerald-50 text-emerald-800 px-4 py-3 rounded-xl text-center border border-emerald-100 flex-shrink-0">
                 <span className="block text-xl font-black leading-none">{stats.viewCount}</span>
-                <span className="text-[10px] text-emerald-700 font-semibold mt-0.5 block">{t("views_count_unit", "lượt xem")}</span>
+                <span className="text-xs text-emerald-700 font-semibold mt-0.5 block">{t("views_count_unit", "lượt xem")}</span>
               </div>
 
               <div className="flex-1">
@@ -204,7 +204,7 @@ export default function CandidateDashboard() {
                   <h3 className="text-sm font-bold text-gray-900">
                     {t("employer_views_cv", "Nhà tuyển dụng xem CV")}
                   </h3>
-                  <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.2 rounded-full uppercase">
+                  <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-2 py-0.2 rounded-full uppercase">
                     {t("new_badge", "Mới")}
                   </span>
                 </div>
@@ -231,7 +231,7 @@ export default function CandidateDashboard() {
                         <h4 className="text-xs font-bold text-gray-900 hover:text-blue-600 cursor-pointer">
                           {cvFileName}
                         </h4>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-400 mt-0.5">
                           {t("last_updated_date", "Cập nhật lần cuối: {{date}}", { date: cvLastUpdated || t("recently", "Gần đây") })}
                         </p>
                       </>
@@ -240,7 +240,7 @@ export default function CandidateDashboard() {
                         <h4 className="text-xs font-bold text-gray-700">
                           {t("no_cv_uploaded_title", "Chưa có bản CV nào được tải lên")}
                         </h4>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-400 mt-0.5">
                           {t("no_cv_uploaded_desc", "Tải lên CV PDF để nhà tuyển dụng có thể tiếp cận bạn.")}
                         </p>
                       </>
@@ -290,7 +290,7 @@ export default function CandidateDashboard() {
                     </svg>
                     <div className="absolute bottom-1 text-center">
                       <span className="text-sm font-black text-gray-900 block leading-none">{completionPercent}%</span>
-                      <span className="text-[9px] text-gray-400 font-semibold block">{t("profile_completed_pct", "{{percent}}% hoàn thành", { percent: completionPercent })}</span>
+                      <span className="text-xs text-gray-400 font-semibold block">{t("profile_completed_pct", "{{percent}}% hoàn thành", { percent: completionPercent })}</span>
                     </div>
                   </div>
 
@@ -340,7 +340,7 @@ export default function CandidateDashboard() {
                     className="w-20 h-22 bg-white border border-dashed border-red-300 hover:border-red-500 rounded-lg p-2 flex flex-col items-center justify-center text-center group transition-all cursor-pointer shadow-2xs hover:bg-red-50/50"
                   >
                     <i className="fas fa-arrow-circle-right text-red-500 text-sm group-hover:scale-110 transition-transform mb-1"></i>
-                    <span className="text-[10px] font-bold text-red-600 leading-tight">
+                    <span className="text-xs font-bold text-red-600 leading-tight">
                       {t("explore_cv_templates", "Khám phá mẫu CV")}
                     </span>
                   </Link>

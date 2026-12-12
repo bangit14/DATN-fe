@@ -207,7 +207,8 @@ export default function CandidateProfile() {
       if (formData.skillId) {
         await profileService.addCandidateSkill({
           skillId: formData.skillId,
-          level: formData.level || "BEGINNER"
+          level: formData.level || "BEGINNER",
+          yearsOfExperience: formData.yearsOfExperience
         });
       } else {
         await profileService.addSkill(formData);
@@ -221,13 +222,18 @@ export default function CandidateProfile() {
     }
   };
 
-  const handleSaveLanguage = (formData) => {
-    setProfile(prev => ({
-      ...prev,
-      languages: [formData]
-    }));
-    setShowLanguageModal(false);
-    toast.success(t("update_lang_success", "Đã cập nhật ngoại ngữ!"));
+  const handleSaveLanguage = async (formData) => {
+    // the modal edits the first language; keep the rest (e.g. ones imported from a CV)
+    const languages = [formData, ...(profile.languages || []).slice(1)].filter(lang => lang.name);
+    try {
+      await profileService.updateBasicProfile({ languages });
+      setProfile(prev => ({ ...prev, languages }));
+      setShowLanguageModal(false);
+      toast.success(t("update_lang_success", "Đã cập nhật ngoại ngữ!"));
+    } catch (err) {
+      console.error("Update languages error:", err);
+      toast.error(t("update_lang_error", "Cập nhật ngoại ngữ thất bại!"));
+    }
   };
 
   const handleSaveProject = async (formData) => {
@@ -319,10 +325,10 @@ export default function CandidateProfile() {
                   type="button"
                   onClick={() => setShowPersonalInfoModal(true)}
                   className="group relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-[#0f4c81] text-2xl font-black text-white shadow-md"
-                  title="Chỉnh sửa thông tin cá nhân và ảnh đại diện"
+                  title={t("candidate_profile_001", "Chỉnh sửa thông tin cá nhân và ảnh đại diện")}
                 >
                   {profile.avatarUrl ? (
-                    <img src={profile.avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" />
+                    <img src={profile.avatarUrl} alt={t("candidate_profile_002", "Ảnh đại diện")} className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center">{initial}</span>
                   )}
@@ -353,7 +359,14 @@ export default function CandidateProfile() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-calendar-alt text-gray-400 w-3 text-center"></i>
-                      <span>{profile.dateOfBirth || t("not_provided", "Chưa cập nhật")}</span>
+                      <span>
+                        {profile.dateOfBirth
+                          ? (() => {
+                              const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(profile.dateOfBirth));
+                              return m ? `${m[3]}/${m[2]}/${m[1]}` : profile.dateOfBirth;
+                            })()
+                          : t("not_provided", "Chưa cập nhật")}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-user text-gray-400 w-3 text-center"></i>
@@ -402,7 +415,7 @@ export default function CandidateProfile() {
                   <h3 className="text-sm font-extrabold text-gray-900">
                     {t("education_section", "Học vấn")}
                   </h3>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                     <i className="fas fa-arrow-up text-[8px]"></i> 20%
                   </span>
                 </div>
@@ -442,7 +455,7 @@ export default function CandidateProfile() {
                               </p>
                             )}
                             {duration && (
-                              <p className="text-[11px] text-gray-500">
+                              <p className="text-xs text-gray-500">
                                 {duration}
                               </p>
                             )}
@@ -492,7 +505,7 @@ export default function CandidateProfile() {
                   <h3 className="text-sm font-extrabold text-gray-900">
                     {t("experience_section", "Kinh nghiệm làm việc")}
                   </h3>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                     <i className="fas fa-arrow-up text-[8px]"></i> 20%
                   </span>
                 </div>
@@ -531,7 +544,7 @@ export default function CandidateProfile() {
                               {companyName}
                             </p>
                             {duration && (
-                              <p className="text-[11px] text-gray-500">
+                              <p className="text-xs text-gray-500">
                                 {duration}
                               </p>
                             )}
@@ -554,7 +567,7 @@ export default function CandidateProfile() {
                                 isOpen: true,
                                 type: "experience",
                                 id: exp.id,
-                                title: `${positionName} tại ${companyName}`
+                                title: t("candidate_profile_003", "{{v0}} tại {{v1}}", { v0: positionName, v1: companyName })
                               })}
                               className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
                             >
@@ -570,8 +583,8 @@ export default function CandidateProfile() {
                         )}
 
                         {exp.achievement && (
-                          <p className="text-[11px] text-gray-800 font-medium">
-                            <span className="font-bold">Thành tựu:</span> {exp.achievement}
+                          <p className="text-xs text-gray-800 font-medium">
+                            <span className="font-bold">{t("candidate_profile_004", "Thành tựu:")}</span> {exp.achievement}
                           </p>
                         )}
                       </div>
@@ -588,7 +601,7 @@ export default function CandidateProfile() {
                   <h3 className="text-sm font-extrabold text-gray-900">
                     {t("skills_section", "Kỹ năng")}
                   </h3>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                     <i className="fas fa-arrow-up text-[8px]"></i> 10%
                   </span>
                 </div>
@@ -623,19 +636,26 @@ export default function CandidateProfile() {
                       const skillName = typeof skill === "string" ? skill : (skill.skillName || skill.name || "");
                       const skillId = typeof skill === "object" ? (skill.id || skill.skillId) : skill;
                       const level = typeof skill === "object" ? skill.level : "";
+                      const years = typeof skill === "object" ? skill.yearsOfExperience : null;
+                      const badgeDetail =
+                        years !== null && years !== undefined
+                          ? years === 0
+                            ? t("candidate_profile_005", "< 1 năm")
+                            : t("candidate_profile_006", "{{v0}} năm", { v0: years })
+                          : level;
                       return (
                         <span 
                           key={skillId || idx} 
                           className="bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs"
                         >
-                          <span>{skillName} {level ? `(${level})` : ""}</span>
+                          <span>{skillName} {badgeDetail ? `(${badgeDetail})` : ""}</span>
                           <button
                             type="button"
                             onClick={() => setConfirmDelete({
                               isOpen: true,
                               type: "skill",
                               id: skillId,
-                              title: `Kỹ năng ${skillName}`
+                              title: t("candidate_profile_007", "Kỹ năng {{v0}}", { v0: skillName })
                             })}
                             className="text-gray-400 hover:text-red-600 font-bold ml-1 cursor-pointer"
                           >
@@ -687,7 +707,7 @@ export default function CandidateProfile() {
                   <h3 className="text-sm font-extrabold text-gray-900">
                     {t("highlight_projects_section", "Dự án nổi bật")}
                   </h3>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                     <i className="fas fa-arrow-up text-[8px]"></i> 10%
                   </span>
                 </div>
@@ -720,7 +740,7 @@ export default function CandidateProfile() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <h4 className="text-xs font-black text-gray-900">{projName}</h4>
-                            {projRole && <span className="text-[10px] text-gray-500 font-medium">({projRole})</span>}
+                            {projRole && <span className="text-xs text-gray-500 font-medium">({projRole})</span>}
                           </div>
                           <div className="flex items-center gap-1">
                             <button 
@@ -739,7 +759,7 @@ export default function CandidateProfile() {
                                 isOpen: true,
                                 type: "project",
                                 id: proj.id,
-                                title: `Dự án ${projName}`
+                                title: t("candidate_profile_008", "Dự án {{v0}}", { v0: projName })
                               })}
                               className="text-gray-400 hover:text-red-600 p-1 cursor-pointer"
                             >
@@ -747,10 +767,10 @@ export default function CandidateProfile() {
                             </button>
                           </div>
                         </div>
-                        {duration && <p className="text-[11px] text-gray-500">{duration}</p>}
+                        {duration && <p className="text-xs text-gray-500">{duration}</p>}
                         {desc && <p className="text-xs text-gray-700 leading-relaxed text-justify">{desc}</p>}
                         {proj.projectUrl && (
-                          <a href={safeUrl(proj.projectUrl)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-[11px] block mt-1">
+                          <a href={safeUrl(proj.projectUrl)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-xs block mt-1">
                             <i className="fas fa-external-link-alt mr-1"></i> {proj.projectUrl}
                           </a>
                         )}
@@ -898,7 +918,7 @@ export default function CandidateProfile() {
                 <h3 className="text-xs font-bold text-gray-900">
                   {t("quick_update_profile", "Cập nhật nhanh hồ sơ của bạn")}
                 </h3>
-                <span className="bg-emerald-600 text-white text-[9px] font-black px-1.5 py-0.2 rounded uppercase">
+                <span className="bg-emerald-600 text-white text-xs font-black px-1.5 py-0.2 rounded uppercase">
                   {t("new_badge", "NEW")}
                 </span>
               </div>
@@ -988,10 +1008,10 @@ export default function CandidateProfile() {
 
       <ConfirmModal
         isOpen={confirmDelete.isOpen}
-        title={`Xác nhận xóa ${confirmDelete.title}`}
-        message="Bạn có chắc chắn muốn xóa mục này khỏi hồ sơ không? Thao tác này không thể hoàn tác."
-        confirmText="Xóa"
-        cancelText="Hủy"
+        title={t("candidate_profile_009", "Xác nhận xóa {{v0}}", { v0: confirmDelete.title })}
+        message={t("candidate_profile_010", "Bạn có chắc chắn muốn xóa mục này khỏi hồ sơ không? Thao tác này không thể hoàn tác.")}
+        confirmText={t("candidate_profile_011", "Xóa")}
+        cancelText={t("candidate_profile_012", "Hủy")}
         onConfirm={handleConfirmDelete}
         onClose={() => setConfirmDelete({ isOpen: false, type: null, id: null, title: "" })}
       />

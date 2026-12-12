@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import TemplateModernBanner from "./TemplateModernBanner";
 import TemplateCleanATS from "./TemplateCleanATS";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 
 export default function CVPreviewModal({ templateId, isOpen, onClose, onSelectTemplate, customData = null }) {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   const data = customData || SAMPLE_CV_DATA;
@@ -21,10 +23,10 @@ export default function CVPreviewModal({ templateId, isOpen, onClose, onSelectTe
             <div>
               <h3 className="text-base font-extrabold text-gray-900">
                 {templateId === "tech-banner" || templateId === "modern-tech"
-                  ? "Mẫu 1: Modern (Banner & Badges)"
-                  : "Mẫu 2: Minimal Clean ATS (Centered Header & ATS Clean)"}
+                  ? t("cvpreview_modal_001", "Mẫu 1: Modern (Banner & Badges)")
+                  : t("cvpreview_modal_002", "Mẫu 2: Minimal Clean ATS (Centered Header & ATS Clean)")}
               </h3>
-              <p className="text-xs text-gray-400">Xem trước bản hiển thị chuẩn PDF khi in/tải</p>
+              <p className="text-xs text-gray-400">{t("cvpreview_modal_003", "Xem trước bản hiển thị chuẩn PDF khi in/tải")}</p>
             </div>
           </div>
 
@@ -39,7 +41,7 @@ export default function CVPreviewModal({ templateId, isOpen, onClose, onSelectTe
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <i className="fas fa-pen-nib text-xs"></i>
-                <span>Sử dụng mẫu này</span>
+                <span>{t("cvpreview_modal_004", "Sử dụng mẫu này")}</span>
               </button>
             )}
 
@@ -66,13 +68,13 @@ export default function CVPreviewModal({ templateId, isOpen, onClose, onSelectTe
 
         {/* Modal Bottom Bar */}
         <div className="px-6 py-3 bg-white border-t border-gray-200 flex items-center justify-between text-xs text-gray-500 flex-shrink-0">
-          <span>Chuẩn in ấn A4 (595 x 842 pt) • Tương thích mọi hệ thống ATS</span>
+          <span>{t("cvpreview_modal_005", "Chuẩn in ấn A4 (595 x 842 pt) • Tương thích mọi hệ thống ATS")}</span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition-colors cursor-pointer"
           >
-            Đóng
+            {t("cvpreview_modal_006", "Đóng")}
           </button>
         </div>
 

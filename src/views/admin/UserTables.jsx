@@ -5,16 +5,23 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslation } from "react-i18next";
 import { safeUrl } from "utils/safeUrl";
+import AdminPagination from "components/common/AdminPagination";
+import SortableTh from "components/common/SortableTh";
 
 export default function UserTables() {
   const { t } = useTranslation();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [pagination, setPagination] = useState({ page: 0, totalPages: 0, totalElements: 0 });
-  
-  // Filter state
+  const [pagination, setPagination] = useState({ page: 0, totalPages: 1, totalItems: 0 });
+  const [pageSize, setPageSize] = useState(10);
+
+  // Search, Filter & Sort state
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortDir, setSortDir] = useState("desc");
 
   // Lock/Unlock Confirmation Modal State
   const [showModal, setShowModal] = useState(false);
@@ -41,32 +48,46 @@ export default function UserTables() {
     companyLogoUrl: "",
     companyWebsiteUrl: "",
     companyAddress: "",
-    companySize: ""
+    companySize: "",
   });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const fetchUsers = async (page = 0) => {
     setLoading(true);
     try {
       const response = await apiClient.get("/auth/v1/admin/users", {
         params: {
-          page: page,
-          size: 10,
+          q: debouncedSearch.trim() || null,
           role: roleFilter || null,
-          status: statusFilter || null
-        }
+          status: statusFilter || null,
+          page,
+          size: pageSize,
+          sortBy,
+          sortDir,
+        },
       });
 
       if (response.data.success) {
-        setUsers(response.data.data.items || []);
+        const data = response.data.data || {};
+        const items = data.items || [];
+        const totalItems = data.totalItems ?? data.totalElements ?? items.length;
+        const totalPages = Math.max(1, data.totalPages || Math.ceil(totalItems / pageSize) || 1);
+        setUsers(items);
         setPagination({
-          page: response.data.data.page || 0,
-          totalPages: response.data.data.totalPages || 0,
-          totalElements: response.data.data.totalElements || (response.data.data.items || []).length
+          page: data.page || 0,
+          totalPages,
+          totalItems,
         });
       }
     } catch (error) {
       console.error("Lỗi tải danh sách người dùng:", error);
-      toast.error(t('fetch_users_error', 'Lỗi khi tải danh sách người dùng'));
+      toast.error(t("fetch_users_error", "Lỗi khi tải danh sách người dùng"));
     } finally {
       setLoading(false);
     }
@@ -75,7 +96,7 @@ export default function UserTables() {
   useEffect(() => {
     fetchUsers(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleFilter, statusFilter]);
+  }, [debouncedSearch, roleFilter, statusFilter, pageSize, sortBy, sortDir]);
 
   useEffect(() => {
     const loadIndustries = async () => {
@@ -85,12 +106,29 @@ export default function UserTables() {
         setIndustries(items);
       } catch (error) {
         console.error("Không thể tải danh sách lĩnh vực:", error);
-        toast.error("Không thể tải danh sách lĩnh vực công ty.");
       }
     };
 
     loadIndustries();
   }, []);
+
+  const handleSort = (field) => {
+    if (sortBy === field) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(field);
+      setSortDir(field === "createdAt" || field === "id" ? "desc" : "asc");
+    }
+  };
+
+  const handleResetFilters = () => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    setRoleFilter("");
+    setStatusFilter("");
+    setSortBy("createdAt");
+    setSortDir("desc");
+  };
 
   // Mở modal xác nhận khóa/mở khóa
   const handleRequestToggle = (user) => {
@@ -125,24 +163,33 @@ export default function UserTables() {
     const newStatus = currentStatus === "ACTIVE" ? "BANNED" : "ACTIVE";
 
     try {
-      await apiClient.patch(`/auth/v1/admin/users/${selectedUser.id}/status`, { 
-        status: newStatus 
+      await apiClient.patch(`/auth/v1/admin/users/${selectedUser.id}/status`, {
+        status: newStatus,
       });
-      
+
       fetchUsers(pagination.page);
-      
+
       if (detailUser && detailUser.id === selectedUser.id) {
         setDetailUser({ ...detailUser, status: newStatus });
       }
 
       if (newStatus === "ACTIVE") {
-        toast.success(t('unlock_success', { email: selectedUser.email, defaultValue: `Đã mở khóa tài khoản ${selectedUser.email} thành công!` }));
+        toast.success(
+          t("unlock_success", {
+            email: selectedUser.email,
+            defaultValue: `Đã mở khóa tài khoản ${selectedUser.email} thành công!`,
+          })
+        );
       } else {
-        toast.success(t('lock_success', { email: selectedUser.email, defaultValue: `Đã khóa tài khoản ${selectedUser.email} thành công!` }));
+        toast.success(
+          t("lock_success", {
+            email: selectedUser.email,
+            defaultValue: `Đã khóa tài khoản ${selectedUser.email} thành công!`,
+          })
+        );
       }
-
     } catch (error) {
-      const msg = error.response?.data?.message || t('error', 'Có lỗi xảy ra');
+      const msg = error.response?.data?.message || t("error", "Có lỗi xảy ra");
       toast.error(msg);
     } finally {
       setShowModal(false);
@@ -159,23 +206,36 @@ export default function UserTables() {
         const uploadData = new FormData();
         uploadData.append("file", companyLogoFile);
         const uploadResponse = await apiClient.post("/profile/internal/companies/logo-upload", uploadData, {
-          headers: { "Content-Type": "multipart/form-data" }
+          headers: { "Content-Type": "multipart/form-data" },
         });
         logoUrl = uploadResponse.data?.data || "";
       }
 
       await apiClient.post("/auth/v1/admin/users/employers", {
         ...employerForm,
-        companyLogoUrl: logoUrl
+        companyLogoUrl: logoUrl,
       });
-      toast.success("Đã tạo tài khoản nhà tuyển dụng và hồ sơ employer.");
+      toast.success(t("user_tables_001", "Đã tạo tài khoản nhà tuyển dụng và hồ sơ employer."));
       setShowCreateEmployer(false);
-      setEmployerForm({ email: "", password: "", fullName: "", phone: "", companyName: "", companyTaxCode: "", companyIndustry: "", companyDescription: "", companyLogoUrl: "", companyWebsiteUrl: "", companyAddress: "", companySize: "" });
+      setEmployerForm({
+        email: "",
+        password: "",
+        fullName: "",
+        phone: "",
+        companyName: "",
+        companyTaxCode: "",
+        companyIndustry: "",
+        companyDescription: "",
+        companyLogoUrl: "",
+        companyWebsiteUrl: "",
+        companyAddress: "",
+        companySize: "",
+      });
       setCompanyLogoFile(null);
       setCompanyLogoPreview("");
       fetchUsers(pagination.page);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Không thể tạo tài khoản nhà tuyển dụng.");
+      toast.error(error.response?.data?.message || t("user_tables_002", "Không thể tạo tài khoản nhà tuyển dụng."));
     } finally {
       setCreatingEmployer(false);
     }
@@ -185,24 +245,24 @@ export default function UserTables() {
     const r = role?.toUpperCase();
     if (r === "EMPLOYER") {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/60">
-          <i className="fas fa-building text-[10px] text-blue-500"></i>
-          {t('employer', 'Nhà tuyển dụng')}
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200/80 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+          <i className="fas fa-building text-[10px] text-blue-500" />
+          {t("employer", "Nhà tuyển dụng")}
         </span>
       );
     }
     if (r === "SUPER_ADMIN" || r === "SYSTEM_ADMIN" || r === "ADMIN") {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200/60">
-          <i className="fas fa-shield-alt text-[10px] text-purple-500"></i>
-          {t('super_admin', 'Super Admin')}
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200/80 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">
+          <i className="fas fa-shield-alt text-[10px] text-purple-500" />
+          {t("super_admin", "Quản trị viên")}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-        <i className="fas fa-user-graduate text-[10px] text-emerald-500"></i>
-        {t('candidate', 'Ứng viên')}
+      <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+        <i className="fas fa-user-graduate text-[10px] text-emerald-500" />
+        {t("candidate", "Ứng viên")}
       </span>
     );
   };
@@ -210,130 +270,236 @@ export default function UserTables() {
   const getStatusBadge = (status) => {
     if (status === "ACTIVE") {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          {t('active', 'Hoạt động')}
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          {t("active", "Hoạt động")}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-        {t('banned', 'Đã khóa')}
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+        {t("banned", "Đã khóa")}
       </span>
     );
   };
 
+  const formatDate = (iso) => {
+    if (!iso) return "-";
+    try {
+      return new Date(iso).toLocaleDateString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+    } catch {
+      return "-";
+    }
+  };
+
   const isCandidate = detailUser?.role === "CANDIDATE" || detailUser?.role === "STUDENT";
   const isEmployer = detailUser?.role === "EMPLOYER";
+  const hasActiveFilters = Boolean(searchInput || roleFilter || statusFilter);
 
   return (
-    <div className="relative flex flex-col min-w-0 break-words w-full mb-6 shadow-sm rounded-2xl bg-white border border-gray-200/80 overflow-hidden">
-      
+    <div className="relative mb-6 flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm break-words">
       <ToastContainer position="top-right" autoClose={3000} />
 
+      {/* CREATE EMPLOYER MODAL */}
       {showCreateEmployer && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-xs">
           <div className="my-4 max-h-[calc(100vh-2rem)] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <div>
-                <h3 className="text-base font-extrabold text-gray-900">Tạo tài khoản nhà tuyển dụng</h3>
-                <p className="mt-1 text-xs text-gray-500">Chỉ admin hệ thống được tạo tài khoản employer.</p>
+                <h3 className="text-base font-extrabold text-gray-900">{t("user_tables_003", "Tạo tài khoản nhà tuyển dụng")}</h3>
+                <p className="mt-1 text-xs text-gray-500">{t("user_tables_004", "Chỉ admin hệ thống được tạo tài khoản employer.")}</p>
               </div>
-              <button type="button" onClick={() => setShowCreateEmployer(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 hover:bg-gray-100">&times;</button>
+              <button
+                type="button"
+                onClick={() => setShowCreateEmployer(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-gray-400 hover:bg-gray-100"
+              >
+                &times;
+              </button>
             </div>
             <form onSubmit={handleCreateEmployer} className="grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
               <div className="grid grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-gray-700">Họ và tên người đại diện *</label>
-                <input required value={employerForm.fullName} onChange={(e) => setEmployerForm({ ...employerForm, fullName: e.target.value })} placeholder="Ví dụ: Nguyễn Văn A" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-gray-700">Email đăng nhập *</label>
-                  <input type="email" required value={employerForm.email} onChange={(e) => setEmployerForm({ ...employerForm, email: e.target.value })} placeholder="hr@company.com" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_005", "Họ và tên người đại diện *")}</label>
+                  <input
+                    required
+                    value={employerForm.fullName}
+                    onChange={(e) => setEmployerForm({ ...employerForm, fullName: e.target.value })}
+                    placeholder={t("user_tables_006", "Ví dụ: Nguyễn Văn A")}
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_007", "Email đăng nhập *")}</label>
+                    <input
+                      type="email"
+                      required
+                      value={employerForm.email}
+                      onChange={(e) => setEmployerForm({ ...employerForm, email: e.target.value })}
+                      placeholder="hr@company.com"
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_008", "Mật khẩu tạm thời *")}</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={employerForm.password}
+                      onChange={(e) => setEmployerForm({ ...employerForm, password: e.target.value })}
+                      placeholder={t("user_tables_009", "Tối thiểu 8 ký tự")}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-gray-700">Mật khẩu tạm thời *</label>
-                  <input type="password" required minLength={8} value={employerForm.password} onChange={(e) => setEmployerForm({ ...employerForm, password: e.target.value })} placeholder="Tối thiểu 8 ký tự" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                  <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_010", "Số điện thoại")}</label>
+                  <input
+                    value={employerForm.phone}
+                    onChange={(e) => setEmployerForm({ ...employerForm, phone: e.target.value })}
+                    placeholder={t("user_tables_011", "Nhập số điện thoại")}
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                  />
                 </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-gray-700">Số điện thoại</label>
-                <input value={employerForm.phone} onChange={(e) => setEmployerForm({ ...employerForm, phone: e.target.value })} placeholder="Nhập số điện thoại" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
-              </div>
               </div>
               <div className="border-t border-gray-100 pt-4 md:col-span-2">
                 <h4 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-gray-900">
-                  <i className="fas fa-building text-emerald-600" /> Thông tin công ty
+                  <i className="fas fa-building text-emerald-600" /> {t("user_tables_012", "Thông tin công ty")}
                 </h4>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Tên công ty *</label>
-                    <input required value={employerForm.companyName} onChange={(e) => setEmployerForm({ ...employerForm, companyName: e.target.value })} placeholder="Ví dụ: Công ty TNHH Công nghệ ViecHub" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_013", "Tên công ty *")}</label>
+                    <input
+                      required
+                      value={employerForm.companyName}
+                      onChange={(e) => setEmployerForm({ ...employerForm, companyName: e.target.value })}
+                      placeholder={t("user_tables_014", "Ví dụ: Công ty TNHH Công nghệ ViecHub")}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Mã số thuế</label>
-                    <input value={employerForm.companyTaxCode} onChange={(e) => setEmployerForm({ ...employerForm, companyTaxCode: e.target.value })} placeholder="Nhập mã số thuế công ty" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_015", "Mã số thuế")}</label>
+                    <input
+                      value={employerForm.companyTaxCode}
+                      onChange={(e) => setEmployerForm({ ...employerForm, companyTaxCode: e.target.value })}
+                      placeholder={t("user_tables_016", "Nhập mã số thuế công ty")}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-gray-700">Lĩnh vực</label>
-                    <select required value={employerForm.companyIndustry} onChange={(e) => setEmployerForm({ ...employerForm, companyIndustry: e.target.value })} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white">
-                      <option value="">Chọn lĩnh vực</option>
-                      {industries.map((industry) => (
-                        <option key={industry.id || industry.slug || industry.name} value={industry.name}>{industry.name}</option>
-                      ))}
-                    </select>
+                      <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_017", "Lĩnh vực")}</label>
+                      <select
+                        required
+                        value={employerForm.companyIndustry}
+                        onChange={(e) => setEmployerForm({ ...employerForm, companyIndustry: e.target.value })}
+                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                      >
+                        <option value="">{t("user_tables_018", "Chọn lĩnh vực")}</option>
+                        {industries.map((industry) => (
+                          <option key={industry.id || industry.slug || industry.name} value={industry.name}>
+                            {industry.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-gray-700">Quy mô công ty</label>
-                      <select value={employerForm.companySize} onChange={(e) => setEmployerForm({ ...employerForm, companySize: e.target.value })} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white">
-                        <option value="">Chọn quy mô</option>
-                        <option value="1-10 nhân sự">1-10 nhân sự</option>
-                        <option value="11-50 nhân sự">11-50 nhân sự</option>
-                        <option value="51-200 nhân sự">51-200 nhân sự</option>
-                        <option value="201-500 nhân sự">201-500 nhân sự</option>
-                        <option value="500+ nhân sự">500+ nhân sự</option>
+                      <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_019", "Quy mô công ty")}</label>
+                      <select
+                        value={employerForm.companySize}
+                        onChange={(e) => setEmployerForm({ ...employerForm, companySize: e.target.value })}
+                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                      >
+                        <option value="">{t("user_tables_020", "Chọn quy mô")}</option>
+                        <option value="1-10 nhân sự">{t("user_tables_021", "1-10 nhân sự")}</option>
+                        <option value="11-50 nhân sự">{t("user_tables_022", "11-50 nhân sự")}</option>
+                        <option value="51-200 nhân sự">{t("user_tables_023", "51-200 nhân sự")}</option>
+                        <option value="201-500 nhân sự">{t("user_tables_024", "201-500 nhân sự")}</option>
+                        <option value="500+ nhân sự">{t("user_tables_025", "500+ nhân sự")}</option>
                       </select>
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Logo công ty</label>
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_026", "Logo công ty")}</label>
                     <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 transition hover:border-emerald-500 hover:bg-emerald-50">
                       <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white text-emerald-600 shadow-sm">
-                        {companyLogoPreview ? <img src={companyLogoPreview} alt="Logo preview" className="h-full w-full object-contain" /> : <i className="fas fa-cloud-arrow-up" />}
+                        {companyLogoPreview ? (
+                          <img src={companyLogoPreview} alt="Logo preview" className="h-full w-full object-contain" />
+                        ) : (
+                          <i className="fas fa-cloud-arrow-up" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-gray-700">{companyLogoFile?.name || "Chọn ảnh logo công ty"}</span>
-                        <span className="block text-[11px] text-gray-500">PNG, JPG hoặc WEBP</span>
+                        <span className="block truncate text-xs font-bold text-gray-700">
+                          {companyLogoFile?.name || t("user_tables_027", "Chọn ảnh logo công ty")}
+                        </span>
+                        <span className="block text-xs text-gray-500">{t("user_tables_028", "PNG, JPG hoặc WEBP")}</span>
                       </span>
-                      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setCompanyLogoFile(file);
-                        setCompanyLogoPreview(URL.createObjectURL(file));
-                      }} />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setCompanyLogoFile(file);
+                          setCompanyLogoPreview(URL.createObjectURL(file));
+                        }}
+                      />
                     </label>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-gray-700">Website</label>
-                    <input type="url" value={employerForm.companyWebsiteUrl} onChange={(e) => setEmployerForm({ ...employerForm, companyWebsiteUrl: e.target.value })} placeholder="https://congty.vn" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                    <input
+                      type="url"
+                      value={employerForm.companyWebsiteUrl}
+                      onChange={(e) => setEmployerForm({ ...employerForm, companyWebsiteUrl: e.target.value })}
+                      placeholder="https://congty.vn"
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Địa chỉ trụ sở</label>
-                    <input value={employerForm.companyAddress} onChange={(e) => setEmployerForm({ ...employerForm, companyAddress: e.target.value })} placeholder="Địa chỉ công ty" className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_029", "Địa chỉ trụ sở")}</label>
+                    <input
+                      value={employerForm.companyAddress}
+                      onChange={(e) => setEmployerForm({ ...employerForm, companyAddress: e.target.value })}
+                      placeholder={t("user_tables_030", "Địa chỉ công ty")}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Giới thiệu công ty</label>
-                    <textarea rows={3} value={employerForm.companyDescription} onChange={(e) => setEmployerForm({ ...employerForm, companyDescription: e.target.value })} placeholder="Mô tả ngắn về công ty, sản phẩm hoặc môi trường làm việc" className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white" />
+                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_031", "Giới thiệu công ty")}</label>
+                    <textarea
+                      rows={3}
+                      value={employerForm.companyDescription}
+                      onChange={(e) => setEmployerForm({ ...employerForm, companyDescription: e.target.value })}
+                      placeholder={t("user_tables_032", "Mô tả ngắn về công ty, sản phẩm hoặc môi trường làm việc")}
+                      className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                    />
                   </div>
                 </div>
               </div>
               <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 md:col-span-2">
-                <button type="button" onClick={() => setShowCreateEmployer(false)} className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200">Hủy</button>
-                <button type="submit" disabled={creatingEmployer} className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60">
-                  {creatingEmployer ? "Đang tạo..." : "Tạo tài khoản"}
+                <button
+                  type="button"
+                  onClick={() => setShowCreateEmployer(false)}
+                  className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200"
+                >
+                  {t("user_tables_033", "Hủy")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingEmployer}
+                  className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {creatingEmployer ? t("user_tables_034", "Đang tạo...") : t("user_tables_035", "Tạo tài khoản")}
                 </button>
               </div>
             </form>
@@ -341,222 +507,232 @@ export default function UserTables() {
         </div>
       )}
 
-      {/* --- CONFIRMATION MODAL --- */}
+      {/* CONFIRMATION MODAL */}
       {showModal && selectedUser && (
         <>
-          <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none p-4">
-            <div className="relative w-auto my-6 mx-auto max-w-md">
-              <div className="border-0 rounded-2xl shadow-2xl relative flex flex-col w-full bg-white outline-none focus:outline-none overflow-hidden">
-                {/* Header */}
-                <div className="flex items-center justify-between p-5 border-b border-gray-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto p-4 outline-none focus:outline-none">
+            <div className="relative mx-auto my-6 w-auto max-w-md">
+              <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border-0 bg-white shadow-2xl outline-none focus:outline-none">
+                <div className="flex items-center justify-between border-b border-gray-100 p-5">
                   <div className="flex items-center gap-2">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm ${
-                      selectedUser.status === "ACTIVE" ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
-                    }`}>
-                      <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"}`}></i>
+                    <div
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl text-sm ${
+                        selectedUser.status === "ACTIVE" ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+                      }`}
+                    >
+                      <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"}`} />
                     </div>
                     <h3 className="text-base font-bold text-gray-900">
-                      {t('confirm_action', 'Xác nhận thao tác')}
+                      {t("confirm_action", "Xác nhận thao tác")}
                     </h3>
                   </div>
                   <button
-                    className="w-7 h-7 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 text-lg transition-colors cursor-pointer"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
                     onClick={() => setShowModal(false)}
                   >
-                    ×
+                    &times;
                   </button>
                 </div>
-                {/* Body */}
-                <div className="relative p-6 flex-auto">
-                  <p className="text-gray-600 text-sm leading-relaxed">
-                    {t('confirm_lock_user_question', 'Bạn có chắc chắn muốn')}
-                    <span className={`font-bold mx-1 ${selectedUser.status === "ACTIVE" ? "text-red-600" : "text-emerald-600"}`}>
-                      {selectedUser.status === "ACTIVE" ? t('lock_action', 'Khóa') : t('unlock_action', 'Mở khóa')}
+                <div className="relative flex-auto p-6">
+                  <p className="text-sm leading-relaxed text-gray-600">
+                    {t("confirm_lock_user_question", "Bạn có chắc chắn muốn")}
+                    <span
+                      className={`mx-1 font-bold ${
+                        selectedUser.status === "ACTIVE" ? "text-red-600" : "text-emerald-600"
+                      }`}
+                    >
+                      {selectedUser.status === "ACTIVE" ? t("lock_action", "Khóa") : t("unlock_action", "Mở khóa")}
                     </span>
-                    {t('account', 'tài khoản')} <b className="text-gray-900">{selectedUser.email}</b>?
+                    {t("account", "tài khoản")} <b className="text-gray-900">{selectedUser.email}</b>?
                   </p>
                 </div>
-                {/* Footer */}
-                <div className="flex items-center justify-end p-4 border-t border-gray-100 gap-2.5 bg-gray-50/50">
+                <div className="flex items-center justify-end gap-2.5 border-t border-gray-100 bg-gray-50/50 p-4">
                   <button
-                    className="text-gray-600 hover:text-gray-800 font-semibold px-4 py-2 text-xs rounded-xl hover:bg-gray-100 transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
                     type="button"
                     onClick={() => setShowModal(false)}
                   >
-                    {t('cancel', 'Hủy')}
+                    {t("cancel", "Hủy")}
                   </button>
                   <button
                     className={`${
-                      selectedUser.status === "ACTIVE" ? "bg-red-600 hover:bg-red-700 shadow-red-500/20" : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20"
-                    } text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5`}
+                      selectedUser.status === "ACTIVE"
+                        ? "bg-red-600 shadow-red-500/20 hover:bg-red-700"
+                        : "bg-emerald-600 shadow-emerald-500/20 hover:bg-emerald-700"
+                    } flex cursor-pointer items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-md transition-all`}
                     type="button"
                     onClick={handleConfirmToggle}
                   >
-                    <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
-                    <span>{t('confirm', 'Xác nhận')}</span>
+                    <i className={`fas ${selectedUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`} />
+                    <span>{t("confirm", "Xác nhận")}</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
-          <div className="opacity-40 fixed inset-0 z-40 bg-black backdrop-blur-xs"></div>
+          <div className="fixed inset-0 z-40 bg-black opacity-40 backdrop-blur-xs" />
         </>
       )}
 
-      {/* --- ENHANCED ROLE-SPECIFIC USER DETAIL MODAL --- */}
+      {/* USER DETAIL MODAL */}
       {showDetailModal && (
         <>
-          <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none p-4">
-            <div className="relative w-full my-6 mx-auto max-w-2xl">
-              <div className="border-0 rounded-2xl shadow-2xl relative flex flex-col w-full bg-white outline-none focus:outline-none overflow-hidden max-h-[90vh]">
-                {/* Modal Header */}
-                <div className="flex items-center justify-between p-5 border-b border-gray-100 bg-gray-50/70 flex-shrink-0">
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto p-4 outline-none focus:outline-none">
+            <div className="relative mx-auto my-6 w-full max-w-2xl">
+              <div className="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border-0 bg-white shadow-2xl outline-none focus:outline-none">
+                <div className="flex flex-shrink-0 items-center justify-between border-b border-gray-100 bg-gray-50/70 p-5">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg shadow-md shadow-emerald-600/20 overflow-hidden flex-shrink-0">
+                    <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-emerald-600 text-lg font-extrabold text-white shadow-md shadow-emerald-600/20">
                       {detailUser?.avatarUrl ? (
-                        <img src={detailUser.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                        <img src={detailUser.avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
                       ) : (
                         (detailUser?.fullName || detailUser?.email || "U").charAt(0).toUpperCase()
                       )}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-gray-900 leading-tight">
-                          {detailUser?.fullName || detailUser?.email || t('user_detail_title', 'Chi tiết Người dùng')}
+                        <h3 className="text-base font-bold leading-tight text-gray-900">
+                          {detailUser?.fullName || detailUser?.email || t("user_detail_title", "Chi tiết Người dùng")}
                         </h3>
                         {detailUser?.status && getStatusBadge(detailUser.status)}
                       </div>
-                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                        <span><i className="fas fa-envelope text-gray-400 mr-1"></i>{detailUser?.email}</span>
+                      <p className="mt-1 flex items-center gap-2 text-xs text-gray-500">
+                        <span>
+                          <i className="fas fa-envelope mr-1 text-gray-400" />
+                          {detailUser?.email}
+                        </span>
                         {detailUser?.phone && (
-                          <span>• <i className="fas fa-phone text-gray-400 mr-1"></i>{detailUser?.phone}</span>
+                          <span>
+                            • <i className="fas fa-phone mr-1 text-gray-400" />
+                            {detailUser?.phone}
+                          </span>
                         )}
                       </p>
                     </div>
                   </div>
                   <button
-                    className="w-8 h-8 rounded-lg hover:bg-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-600 text-xl transition-colors cursor-pointer"
+                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-xl text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-600"
                     onClick={() => {
                       setShowDetailModal(false);
                       setDetailUser(null);
                     }}
                   >
-                    ×
+                    &times;
                   </button>
                 </div>
 
-                {/* Modal Body - Scrollable */}
-                <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                <div className="flex-1 space-y-5 overflow-y-auto p-6">
                   {loadingDetail ? (
                     <div className="py-12 text-center text-gray-400">
-                      <i className="fas fa-circle-notch fa-spin text-3xl text-emerald-600 mb-2"></i>
-                      <p className="text-xs">{t('loading_user_detail', 'Đang tải toàn bộ thông tin chi tiết...')}</p>
+                      <i className="fas fa-circle-notch fa-spin mb-2 text-3xl text-emerald-600" />
+                      <p className="text-xs">{t("loading_user_detail", "Đang tải toàn bộ thông tin chi tiết...")}</p>
                     </div>
                   ) : detailUser ? (
                     <>
-                      {/* 1. Account Base Info Grid */}
                       <div>
-                        <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                          <i className="fas fa-id-card text-emerald-600"></i>
-                          <span>{t('account_info_section', 'Thông tin Tài khoản')}</span>
+                        <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
+                          <i className="fas fa-id-card text-emerald-600" />
+                          <span>{t("account_info_section", "Thông tin Tài khoản")}</span>
                         </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <span className="text-gray-400 block font-medium mb-1">{t('system_role', 'Vai trò hệ thống')}</span>
+                        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                            <span className="mb-1 block font-medium text-gray-400">{t("system_role", "Vai trò hệ thống")}</span>
                             <div>{getRoleBadge(detailUser.role)}</div>
                           </div>
 
-                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <span className="text-gray-400 block font-medium mb-1">{t('login_type', 'Loại đăng nhập')}</span>
+                          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                            <span className="mb-1 block font-medium text-gray-400">{t("login_type", "Loại đăng nhập")}</span>
                             <span className="font-semibold text-gray-800">
                               {detailUser.accountType === "GOOGLE" ? (
-                                <span className="text-red-600 inline-flex items-center gap-1 font-bold">
-                                  <i className="fab fa-google text-[10px]"></i> {t('google_auth', 'Google Auth')}
+                                <span className="inline-flex items-center gap-1 font-bold text-red-600">
+                                  <i className="fab fa-google text-[10px]" /> {t("google_auth", "Google Auth")}
                                 </span>
-                              ) : t('standard_password', 'Mật khẩu tiêu chuẩn')}
+                              ) : (
+                                t("standard_password", "Mật khẩu tiêu chuẩn")
+                              )}
                             </span>
                           </div>
 
-                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <span className="text-gray-400 block font-medium mb-1">{t('login_sessions', 'Phiên đăng nhập')}</span>
+                          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                            <span className="mb-1 block font-medium text-gray-400">{t("login_sessions", "Phiên đăng nhập")}</span>
                             <span className="font-semibold text-gray-800">
-                              {t('active_sessions_count', { count: detailUser.refreshTokenCount || 0, defaultValue: `${detailUser.refreshTokenCount || 0} phiên active` })}
+                              {t("active_sessions_count", {
+                                count: detailUser.refreshTokenCount || 0,
+                                defaultValue: `${detailUser.refreshTokenCount || 0} phiên active`,
+                              })}
                             </span>
                           </div>
 
-                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
-                            <span className="text-gray-400 block font-medium mb-1">{t('user_uuid', 'User UUID')}</span>
-                            <span className="font-mono text-gray-700 text-[11px] break-all">{detailUser.id}</span>
+                          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 sm:col-span-2">
+                            <span className="mb-1 block font-medium text-gray-400">{t("user_uuid", "User ID")}</span>
+                            <span className="break-all font-mono text-xs text-gray-700">{detailUser.id}</span>
                           </div>
 
-                          <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                            <span className="text-gray-400 block font-medium mb-1">{t('registered_date', 'Ngày đăng ký')}</span>
-                            <span className="font-medium text-gray-700">
-                              {detailUser.createdAt ? new Date(detailUser.createdAt).toLocaleDateString("vi-VN") : "-"}
-                            </span>
+                          <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                            <span className="mb-1 block font-medium text-gray-400">{t("registered_date", "Ngày đăng ký")}</span>
+                            <span className="font-medium text-gray-700">{formatDate(detailUser.createdAt)}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* 2A. CANDIDATE PROFILE DETAILS */}
                       {isCandidate && (
                         <div className="border-t border-gray-100 pt-4">
-                          <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                            <i className="fas fa-user-graduate text-emerald-600"></i>
-                            <span>{t('candidate_profile_section', 'Hồ sơ Ứng viên')}</span>
+                          <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
+                            <i className="fas fa-user-graduate text-emerald-600" />
+                            <span>{t("candidate_profile_section", "Hồ sơ Ứng viên")}</span>
                           </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                             {detailUser.candidateProfile?.headline && (
-                              <div className="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 sm:col-span-2">
-                                <span className="text-emerald-700 block font-bold mb-1">{t('candidate_headline', 'Chuyên môn / Tiêu đề hồ sơ:')}</span>
+                              <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3 sm:col-span-2">
+                                <span className="mb-1 block font-bold text-emerald-700">{t("candidate_headline", "Chuyên môn / Tiêu đề hồ sơ:")}</span>
                                 <span className="font-semibold text-gray-800">{detailUser.candidateProfile.headline}</span>
                               </div>
                             )}
 
-                            <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                              <span className="text-gray-400 block font-medium mb-1">{t('work_experience', 'Kinh nghiệm làm việc:')}</span>
+                            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                              <span className="mb-1 block font-medium text-gray-400">{t("work_experience", "Kinh nghiệm làm việc:")}</span>
                               <span className="font-bold text-gray-800">
-                                {detailUser.candidateProfile?.experienceYears 
-                                  ? t('years_count', { count: detailUser.candidateProfile.experienceYears, defaultValue: `${detailUser.candidateProfile.experienceYears} năm` }) 
-                                  : t('not_updated', 'Chưa cập nhật')}
+                                {detailUser.candidateProfile?.experienceYears
+                                  ? t("user_tables_036", "{{v0}} năm", { v0: detailUser.candidateProfile.experienceYears })
+                                  : t("not_updated", "Chưa cập nhật")}
                               </span>
                             </div>
 
-                            <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                              <span className="text-gray-400 block font-medium mb-1">{t('job_search_status', 'Trạng thái tìm việc:')}</span>
+                            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                              <span className="mb-1 block font-medium text-gray-400">{t("job_search_status", "Trạng thái tìm việc:")}</span>
                               <span className={`font-semibold ${detailUser.candidateProfile?.openToWork ? "text-emerald-600" : "text-gray-500"}`}>
-                                {detailUser.candidateProfile?.openToWork ? t('ready_to_work', '✓ Đang sẵn sàng nhận việc') : t('pause_job_search', 'Tạm dừng tìm việc')}
+                                {detailUser.candidateProfile?.openToWork ? t("user_tables_037", "✓ Đang sẵn sàng nhận việc") : t("user_tables_038", "Tạm dừng tìm việc")}
                               </span>
                             </div>
 
                             {detailUser.address && (
-                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
-                                <span className="text-gray-400 block font-medium mb-1">{t('address_label', 'Địa chỉ:')}</span>
+                              <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 sm:col-span-2">
+                                <span className="mb-1 block font-medium text-gray-400">{t("address_label", "Địa chỉ:")}</span>
                                 <span className="font-semibold text-gray-800">{detailUser.address}</span>
                               </div>
                             )}
 
                             {(detailUser.candidateProfile?.summary || detailUser.bio) && (
-                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2">
-                                <span className="text-gray-400 block font-medium mb-1">{t('bio_label', 'Giới thiệu bản thân:')}</span>
-                                <p className="text-gray-700 leading-relaxed">{detailUser.candidateProfile?.summary || detailUser.bio}</p>
+                              <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 sm:col-span-2">
+                                <span className="mb-1 block font-medium text-gray-400">{t("bio_label", "Giới thiệu bản thân:")}</span>
+                                <p className="leading-relaxed text-gray-700">{detailUser.candidateProfile?.summary || detailUser.bio}</p>
                               </div>
                             )}
 
                             {detailUser.candidateProfile?.cvUrl && (
-                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 sm:col-span-2 flex items-center justify-between">
+                              <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-3 sm:col-span-2">
                                 <div>
-                                  <span className="text-gray-400 block font-medium mb-0.5">{t('attached_cv', 'File CV đính kèm:')}</span>
-                                  <span className="font-medium text-gray-700 truncate max-w-xs block">{detailUser.candidateProfile.cvUrl}</span>
+                                  <span className="mb-0.5 block font-medium text-gray-400">{t("attached_cv", "File CV đính kèm:")}</span>
+                                  <span className="block max-w-xs truncate font-medium text-gray-700">{detailUser.candidateProfile.cvUrl}</span>
                                 </div>
-                                <a 
-                                  href={safeUrl(detailUser.candidateProfile.cvUrl)} 
-                                  target="_blank" 
+                                <a
+                                  href={safeUrl(detailUser.candidateProfile.cvUrl)}
+                                  target="_blank"
                                   rel="noopener noreferrer"
-                                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5"
+                                  className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
                                 >
-                                  <i className="fas fa-file-pdf"></i>
-                                  <span>{t('view_cv', 'Xem CV')}</span>
+                                  <i className="fas fa-file-pdf" />
+                                  <span>{t("view_cv", "Xem CV")}</span>
                                 </a>
                               </div>
                             )}
@@ -564,93 +740,84 @@ export default function UserTables() {
                         </div>
                       )}
 
-                      {/* 2B. EMPLOYER & COMPANY PROFILE DETAILS */}
                       {isEmployer && (
-                        <div className="border-t border-gray-100 pt-4 space-y-4">
-                          {/* Employer Position & Role */}
+                        <div className="space-y-4 border-t border-gray-100 pt-4">
                           <div>
-                            <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                              <i className="fas fa-user-tie text-blue-600"></i>
-                              <span>{t('employer_info_section', 'Thông tin Nhà tuyển dụng')}</span>
+                            <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
+                              <i className="fas fa-user-tie text-blue-600" />
+                              <span>{t("employer_info_section", "Thông tin Nhà tuyển dụng")}</span>
                             </h4>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                                <span className="text-gray-400 block font-medium mb-1">{t('representative_position', 'Chức vụ đại diện:')}</span>
-                                <span className="font-bold text-gray-800">{detailUser.employerProfile?.position || t('hr_recruitment', 'HR / Tuyển dụng')}</span>
+                            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                              <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                                <span className="mb-1 block font-medium text-gray-400">{t("representative_position", "Chức vụ đại diện:")}</span>
+                                <span className="font-bold text-gray-800">{detailUser.employerProfile?.position || t("user_tables_039", "HR / Tuyển dụng")}</span>
                               </div>
-
-                              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                                <span className="text-gray-400 block font-medium mb-1">{t('company_permissions', 'Quyền hạn trong công ty:')}</span>
+                              <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+                                <span className="mb-1 block font-medium text-gray-400">{t("company_permissions", "Quyền hạn trong công ty:")}</span>
                                 <span className="font-semibold text-blue-700">
-                                  {detailUser.employerProfile?.admin ? t('company_admin', '★ Quản trị viên công ty (Admin)') : t('hr_member', 'Thành viên nhân sự (HR)')}
+                                  {detailUser.employerProfile?.admin ? t("user_tables_040", "★ Quản trị viên công ty (Admin)") : t("user_tables_041", "Thành viên nhân sự (HR)")}
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          {/* Company Details Card */}
-                          <div className="bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-4 rounded-2xl border border-blue-100 space-y-3">
+                          <div className="space-y-3 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-4">
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-xl bg-white border border-blue-200 p-1 flex items-center justify-center shadow-xs overflow-hidden">
+                                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-blue-200 bg-white p-1 shadow-xs">
                                   {detailUser.company?.logoUrl ? (
-                                    <img src={detailUser.company.logoUrl} alt="Logo" className="w-full h-full object-contain" />
+                                    <img src={detailUser.company.logoUrl} alt="Logo" className="h-full w-full object-contain" />
                                   ) : (
-                                    <i className="fas fa-building text-blue-500 text-xl"></i>
+                                    <i className="fas fa-building text-xl text-blue-500" />
                                   )}
                                 </div>
                                 <div>
                                   <h5 className="text-sm font-extrabold text-gray-900">
-                                    {detailUser.company?.name || detailUser.companyName || t('unlinked_company', 'Chưa liên kết công ty')}
+                                    {detailUser.company?.name || detailUser.companyName || t("user_tables_042", "Chưa liên kết công ty")}
                                   </h5>
-                                  <span className="text-xs text-blue-600 font-semibold">{detailUser.company?.industry || t('it_industry', 'Công nghệ thông tin')}</span>
+                                  <span className="text-xs font-semibold text-blue-600">{detailUser.company?.industry || t("user_tables_043", "Công nghệ thông tin")}</span>
                                 </div>
                               </div>
 
                               {detailUser.company?.verificationStatus && (
-                                <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
-                                  detailUser.company.verificationStatus === "VERIFIED"
-                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                    : "bg-amber-100 text-amber-800 border border-amber-200"
-                                }`}>
-                                  {detailUser.company.verificationStatus === "VERIFIED" ? t('verified_status', '✓ Đã xác thực') : t('pending_verification_status', 'Chờ xác thực')}
+                                <span
+                                  className={`rounded-lg px-2.5 py-1 text-xs font-bold uppercase ${
+                                    detailUser.company.verificationStatus === "VERIFIED"
+                                      ? "border border-emerald-200 bg-emerald-100 text-emerald-800"
+                                      : "border border-amber-200 bg-amber-100 text-amber-800"
+                                  }`}
+                                >
+                                  {detailUser.company.verificationStatus === "VERIFIED" ? t("user_tables_044", "✓ Đã xác thực") : t("user_tables_045", "Chờ xác thực")}
                                 </span>
                               )}
                             </div>
 
                             {detailUser.company && (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t border-blue-100/80">
+                              <div className="grid grid-cols-1 gap-2.5 border-t border-blue-100/80 pt-2 text-xs sm:grid-cols-2">
                                 <div>
-                                  <span className="text-gray-400 block text-[11px]">{t('company_size_label', 'Quy mô công ty:')}</span>
-                                  <span className="font-semibold text-gray-800">{detailUser.company.companySize || t('not_updated', 'Chưa cập nhật')}</span>
+                                  <span className="block text-xs text-gray-400">{t("user_tables_046", "Quy mô công ty:")}</span>
+                                  <span className="font-semibold text-gray-800">{detailUser.company.companySize || t("user_tables_047", "Chưa cập nhật")}</span>
                                 </div>
-
                                 <div>
-                                  <span className="text-gray-400 block text-[11px]">{t('website_label', 'Trang web:')}</span>
+                                  <span className="block text-xs text-gray-400">Trang web:</span>
                                   {detailUser.company.websiteUrl ? (
-                                    <a 
-                                      href={detailUser.company.websiteUrl.startsWith("http") ? detailUser.company.websiteUrl : `https://${detailUser.company.websiteUrl}`} 
-                                      target="_blank" 
+                                    <a
+                                      href={detailUser.company.websiteUrl.startsWith("http") ? detailUser.company.websiteUrl : `https://${detailUser.company.websiteUrl}`}
+                                      target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-blue-600 hover:underline font-semibold flex items-center gap-1 truncate"
+                                      className="flex items-center gap-1 truncate font-semibold text-blue-600 hover:underline"
                                     >
                                       <span>{detailUser.company.websiteUrl}</span>
-                                      <i className="fas fa-external-link-alt text-[10px]"></i>
+                                      <i className="fas fa-external-link-alt text-[10px]" />
                                     </a>
-                                  ) : <span className="text-gray-500">-</span>}
+                                  ) : (
+                                    <span className="text-gray-500">-</span>
+                                  )}
                                 </div>
-
                                 <div className="sm:col-span-2">
-                                  <span className="text-gray-400 block text-[11px]">{t('headquarters_address', 'Địa chỉ trụ sở:')}</span>
-                                  <span className="font-semibold text-gray-800">{detailUser.company.address || detailUser.address || t('not_updated', 'Chưa cập nhật')}</span>
+                                  <span className="block text-xs text-gray-400">{t("user_tables_048", "Địa chỉ trụ sở:")}</span>
+                                  <span className="font-semibold text-gray-800">{detailUser.company.address || detailUser.address || t("user_tables_047", "Chưa cập nhật")}</span>
                                 </div>
-
-                                {detailUser.company.description && (
-                                  <div className="sm:col-span-2">
-                                    <span className="text-gray-400 block text-[11px]">{t('company_description_label', 'Giới thiệu doanh nghiệp:')}</span>
-                                    <p className="text-gray-700 text-xs leading-relaxed mt-0.5">{detailUser.company.description}</p>
-                                  </div>
-                                )}
                               </div>
                             )}
                           </div>
@@ -660,8 +827,7 @@ export default function UserTables() {
                   ) : null}
                 </div>
 
-                {/* Modal Footer */}
-                <div className="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50/50 flex-shrink-0">
+                <div className="flex flex-shrink-0 items-center justify-between border-t border-gray-100 bg-gray-50/50 p-4">
                   {detailUser && detailUser.role !== "ADMIN" ? (
                     <button
                       type="button"
@@ -671,109 +837,129 @@ export default function UserTables() {
                       }}
                       className={`${
                         detailUser.status === "ACTIVE" ? "text-red-600 hover:bg-red-50" : "text-emerald-600 hover:bg-emerald-50"
-                      } text-xs font-bold px-4 py-2 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5`}
+                      } inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors`}
                     >
-                      <i className={`fas ${detailUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
-                      <span>{detailUser.status === "ACTIVE" ? t('lock_account_btn', 'Khóa tài khoản') : t('unlock_account_btn', 'Mở khóa tài khoản')}</span>
+                      <i className={`fas ${detailUser.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`} />
+                      <span>{detailUser.status === "ACTIVE" ? t("user_tables_049", "Khóa tài khoản") : t("user_tables_050", "Mở khóa tài khoản")}</span>
                     </button>
-                  ) : <div />}
+                  ) : (
+                    <div />
+                  )}
 
                   <button
-                    className="bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer"
+                    className="cursor-pointer rounded-xl bg-gray-800 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-gray-900"
                     type="button"
                     onClick={() => {
                       setShowDetailModal(false);
                       setDetailUser(null);
                     }}
                   >
-                    {t('close', 'Đóng')}
+                    {t("close", "Đóng")}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-          <div className="opacity-40 fixed inset-0 z-40 bg-black backdrop-blur-xs"></div>
+          <div className="fixed inset-0 z-40 bg-black opacity-40 backdrop-blur-xs" />
         </>
       )}
 
-      {/* Filter Toolbar */}
-      <div className="px-6 py-4 border-b border-gray-100 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs font-semibold text-gray-500 flex items-center gap-2">
-            <i className="fas fa-filter text-emerald-600"></i>
-            <span>{t('filter_list', 'Bộ lọc danh sách')}</span>
+      {/* COMPACT TOOLBAR */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-3.5">
+        <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-[260px]">
+          <div className="relative w-full sm:w-64">
+            <i className="fas fa-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t("user_tables_051", "Tìm email...")}
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-7 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                title={t("user_tables_052", "Xóa")}
+              >
+                <i className="fas fa-times text-xs" />
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <select
+            className="h-9 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+          >
+            <option value="">{t("all_roles", "Tất cả vai trò")}</option>
+            <option value="CANDIDATE">{t("candidate", "Ứng viên")}</option>
+            <option value="EMPLOYER">{t("employer", "Nhà tuyển dụng")}</option>
+            <option value="ADMIN">{t("admin", "Quản trị viên")}</option>
+          </select>
+
+          <select
+            className="h-9 cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="">{t("all_statuses", "Tất cả trạng thái")}</option>
+            <option value="ACTIVE">{t("active", "Hoạt động")}</option>
+            <option value="BANNED">{t("banned", "Đã khóa")}</option>
+          </select>
+
+          {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => setShowCreateEmployer(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
+              onClick={handleResetFilters}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              title={t("user_tables_053", "Đặt lại bộ lọc")}
             >
-              <i className="fas fa-user-plus" />
-              Tạo nhà tuyển dụng
+              <i className="fas fa-rotate-left text-[10px]" />
             </button>
-            {/* Role Filter */}
-            <select 
-              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-            >
-              <option value="">{t('all_roles', 'Tất cả vai trò')}</option>
-              <option value="CANDIDATE">{t('candidate', 'Ứng viên')}</option>
-              <option value="EMPLOYER">{t('employer', 'Nhà tuyển dụng')}</option>
-              <option value="ADMIN">{t('admin', 'Quản trị viên')}</option>
-            </select>
-            
-            {/* Status Filter */}
-            <select 
-              className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all cursor-pointer"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">{t('all_statuses', 'Tất cả trạng thái')}</option>
-              <option value="ACTIVE">{t('active', 'Hoạt động')}</option>
-              <option value="BANNED">{t('banned', 'Đã khóa')}</option>
-            </select>
-          </div>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCreateEmployer(true)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+        >
+          <i className="fas fa-user-plus text-[11px]" />
+          <span>{t("user_tables_054", "Tạo NTD")}</span>
+        </button>
       </div>
 
-      {/* Table Content */}
+      {/* TABLE CONTENT */}
       <div className="block w-full overflow-x-auto">
-        <table className="items-center w-full bg-transparent border-collapse">
+        <table className="w-full border-collapse bg-transparent text-left">
           <thead>
-            <tr className="bg-gray-50/80 border-b border-gray-100 text-gray-500 uppercase text-[11px] font-bold tracking-wider text-left">
-              <th className="px-6 py-3.5">
-                {t('email_label', 'Địa chỉ Email')}
-              </th>
-              <th className="px-6 py-3.5">
-                {t('account_type', 'Loại tài khoản')}
-              </th>
-              <th className="px-6 py-3.5">
-                {t('role', 'Vai trò')}
-              </th>
-              <th className="px-6 py-3.5">
-                {t('profile_status', 'Trạng thái')}
-              </th>
-              <th className="px-6 py-3.5 text-right">
-                {t('action_header', 'Hành động')}
+            <tr className="border-b border-slate-200/80 bg-slate-50/90">
+              <SortableTh label="ID" field="id" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} className="w-20" />
+              <SortableTh label="Email" field="email" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label={t("account_type", "Loại TK")} field="accountType" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label={t("role", "Vai trò")} field="role" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label={t("profile_status", "Trạng thái")} field="status" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label={t("user_tables_055", "Ngày tạo")} field="createdAt" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <th className="px-5 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-500">
+                {t("action_header", "Hành động")}
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan="5" className="text-center py-12 text-gray-400">
-                  <i className="fas fa-circle-notch fa-spin text-2xl text-emerald-600 mb-2"></i>
-                  <p className="text-xs">{t('loading', 'Đang tải...')}</p>
+                <td colSpan={7} className="py-14 text-center text-slate-400">
+                  <i className="fas fa-circle-notch fa-spin mb-2 text-2xl text-emerald-600" />
+                  <p className="text-xs font-medium">{t("loading", "Đang tải danh sách người dùng...")}</p>
                 </td>
               </tr>
             ) : users.length === 0 ? (
               <tr>
-                <td colSpan="5" className="text-center py-12 text-gray-400">
-                  <i className="fas fa-user-slash text-2xl text-gray-300 mb-2"></i>
-                  <p className="text-xs">{t('no_users_found', 'Không tìm thấy người dùng nào')}</p>
+                <td colSpan={7} className="py-14 text-center text-slate-400">
+                  <i className="fas fa-user-slash mb-2 text-2xl text-slate-300" />
+                  <p className="text-xs font-medium">{t("no_users_found", "Không tìm thấy người dùng nào phù hợp")}</p>
                 </td>
               </tr>
             ) : (
@@ -782,67 +968,70 @@ export default function UserTables() {
                 const initial = (user.email || "U").charAt(0).toUpperCase();
 
                 return (
-                  <tr key={user.id} className="hover:bg-gray-50/60 transition-colors">
-                    {/* Email with avatar */}
-                    <td className="px-6 py-4 whitespace-nowrap">
+                  <tr key={user.id} className="transition-colors hover:bg-emerald-50/30">
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-600">
+                        #{user.id}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center flex-shrink-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 text-xs font-extrabold text-slate-700">
                           {initial}
                         </div>
-                        <span className="font-bold text-xs text-gray-900">{user.email}</span>
+                        <span className="text-xs font-bold text-slate-900">{user.email}</span>
                       </div>
                     </td>
 
-                    {/* Account Type */}
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-5 py-3.5 whitespace-nowrap">
                       {user.accountType === "GOOGLE" ? (
-                        <span className="bg-red-50 text-red-600 border border-red-200/80 px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5">
-                          <i className="fab fa-google text-[10px]"></i> Google
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-red-200/80 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600">
+                          <i className="fab fa-google text-[10px]" /> Google
                         </span>
                       ) : (
-                        <span className="bg-gray-100 text-gray-700 border border-gray-200 px-2.5 py-1 rounded-lg text-[11px] font-medium">
-                          {t('default_account', 'Mặc định')}
+                        <span className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                          {t("default_account", "Mặc định")}
                         </span>
                       )}
                     </td>
 
-                    {/* Role */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getRoleBadge(user.role)}
+                    <td className="px-5 py-3.5 whitespace-nowrap">{getRoleBadge(user.role)}</td>
+
+                    <td className="px-5 py-3.5 whitespace-nowrap">{getStatusBadge(user.status)}</td>
+
+                    <td className="px-5 py-3.5 whitespace-nowrap text-xs font-medium text-slate-500">
+                      {formatDate(user.createdAt)}
                     </td>
 
-                    {/* Status */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getStatusBadge(user.status)}
-                    </td>
-
-                    {/* Action Button */}
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <td className="px-5 py-3.5 whitespace-nowrap text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => handleViewDetail(user)}
-                          title="Xem chi tiết người dùng"
-                          className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 inline-flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                          title={t("user_tables_056", "Xem chi tiết người dùng")}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 shadow-2xs transition-all hover:bg-blue-100 hover:text-blue-700"
                         >
-                          <i className="fas fa-eye text-xs"></i>
+                          <i className="fas fa-eye text-xs" />
                         </button>
 
                         {!isAdmin ? (
                           <button
+                            type="button"
                             onClick={() => handleRequestToggle(user)}
                             className={`${
-                              user.status === "ACTIVE" 
-                                ? "bg-red-50 text-red-700 hover:bg-red-600 hover:text-white border border-red-200 hover:border-transparent" 
-                                : "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 hover:border-transparent"
-                            } text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer`}
+                              user.status === "ACTIVE"
+                                ? "border border-red-200 bg-red-50 text-red-700 hover:border-transparent hover:bg-red-600 hover:text-white"
+                                : "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-transparent hover:bg-emerald-600 hover:text-white"
+                            } inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all`}
                           >
-                            <i className={`fas ${user.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`}></i>
-                            <span>{user.status === "ACTIVE" ? t('lock', 'Khóa') : t('unlock', 'Mở khóa')}</span>
+                            <i className={`fas ${user.status === "ACTIVE" ? "fa-lock" : "fa-unlock"} text-[10px]`} />
+                            <span>{user.status === "ACTIVE" ? t("lock", "Khóa") : t("unlock", "Mở khóa")}</span>
                           </button>
                         ) : (
-                          <span className="text-gray-400 font-semibold text-xs inline-flex items-center gap-1.5 px-2">
-                            <i className="fas fa-user-shield text-gray-400"></i>
-                            <span>{t('super_admin', 'Super Admin')}</span>
+                          <span className="inline-flex items-center gap-1.5 px-2 text-xs font-semibold text-slate-400">
+                            <i className="fas fa-user-shield text-slate-400" />
+                            <span>{t("user_tables_057", "Bảo vệ")}</span>
                           </span>
                         )}
                       </div>
@@ -854,38 +1043,16 @@ export default function UserTables() {
           </tbody>
         </table>
       </div>
-      
-      {/* Modern Pagination Toolbar */}
-      <div className="py-3.5 px-6 flex justify-between items-center border-t border-gray-100 bg-gray-50/40">
-        <div className="text-xs text-gray-500 font-medium">
-          {t('showing_users_count', { count: users.length, defaultValue: `Hiển thị ${users.length} người dùng` })}
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button 
-            disabled={pagination.page === 0}
-            onClick={() => fetchUsers(pagination.page - 1)}
-            className="bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-all cursor-pointer flex items-center gap-1"
-          >
-            <i className="fas fa-chevron-left text-[10px]"></i>
-            <span>{t('prev', 'Trước')}</span>
-          </button>
-          
-          <span className="text-xs font-bold text-gray-700 px-2.5 py-1 bg-white border border-gray-200 rounded-lg">
-            {t('page_info', { page: pagination.page + 1, total: pagination.totalPages || 1, defaultValue: `Trang ${pagination.page + 1} / ${pagination.totalPages || 1}` })}
-          </span>
-
-          <button 
-            disabled={pagination.page >= (pagination.totalPages || 1) - 1}
-            onClick={() => fetchUsers(pagination.page + 1)}
-            className="bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-xl text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 transition-all cursor-pointer flex items-center gap-1"
-          >
-            <span>{t('next', 'Sau')}</span>
-            <i className="fas fa-chevron-right text-[10px]"></i>
-          </button>
-        </div>
-      </div>
-
+      <AdminPagination
+        page={pagination.page + 1}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        visibleCount={users.length}
+        pageSize={pageSize}
+        onPageChange={(nextPage) => fetchUsers(nextPage - 1)}
+        onPageSizeChange={(newSize) => setPageSize(newSize)}
+      />
     </div>
   );
 }

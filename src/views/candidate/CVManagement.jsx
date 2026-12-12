@@ -16,7 +16,7 @@ export default function CVManagement() {
   const [uploading, setUploading] = useState(false);
   const [coverLetter, setCoverLetter] = useState(
     localStorage.getItem("candidate_cover_letter") ||
-    "Kính gửi nhà tuyển dụng, tôi là sinh viên chuyên ngành Công nghệ Thông tin tại PTIT. Với nền tảng kiến thức vững chắc và tinh thần học hỏi cao, tôi rất mong muốn được thử sức và đóng góp cho quý công ty..."
+    t("cvmanagement_001", "Kính gửi nhà tuyển dụng, tôi là sinh viên chuyên ngành Công nghệ Thông tin tại PTIT. Với nền tảng kiến thức vững chắc và tinh thần học hỏi cao, tôi rất mong muốn được thử sức và đóng góp cho quý công ty...")
   );
   const [isEditingCoverLetter, setIsEditingCoverLetter] = useState(false);
 
@@ -193,15 +193,15 @@ export default function CVManagement() {
                         <div>
                           <div className="flex items-center gap-2">
                             <h4 className="text-sm font-bold text-gray-900 line-clamp-1">
-                              {cv.cvName || cv.name || "Bản CV đính kèm"}
+                              {cv.cvName || cv.name || t("cvmanagement_002", "Bản CV đính kèm")}
                             </h4>
                             {(cv.default || cv.isDefault) && (
-                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                              <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
                                 {t("default_badge", "Mặc định")}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-gray-400 mt-0.5">
+                          <p className="text-xs text-gray-400 mt-0.5">
                             {t("last_updated_date", "Cập nhật lúc: {{date}}", { date: cv.createdAt ? new Date(cv.createdAt).toLocaleDateString("vi-VN") : t("recently", "Gần đây") })}
                           </p>
                         </div>
@@ -231,7 +231,7 @@ export default function CVManagement() {
 
                         <button
                           type="button"
-                          onClick={() => setDeleteConfirm({ isOpen: true, id: cv.id, name: cv.cvName || cv.name || "bản CV này" })}
+                          onClick={() => setDeleteConfirm({ isOpen: true, id: cv.id, name: cv.cvName || cv.name || t("cvmanagement_003", "bản CV này") })}
                           className="p-2 text-xs font-semibold text-gray-400 hover:text-red-600 hover:bg-white rounded-lg transition-colors cursor-pointer"
                           title={t("delete_cv", "Xóa CV")}
                         >

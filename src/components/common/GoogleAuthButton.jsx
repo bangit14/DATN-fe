@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 export default function GoogleAuthButton({ onGoogleToken, text, loading, role = "CANDIDATE" }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
   const initializedRef = useRef(false);
   const googleBtnContainerRef = useRef(null);
@@ -47,7 +47,9 @@ export default function GoogleAuthButton({ onGoogleToken, text, loading, role = 
               width: 380,
               text: "continue_with",
               shape: "rectangular",
-              logo_alignment: "left"
+              logo_alignment: "left",
+              // ponytail: Google's button takes its language once, at render; a switch applies on the next visit to this page.
+              locale: (i18n.resolvedLanguage || i18n.language || "vi").startsWith("en") ? "en" : "vi",
             });
           }
         } catch (e) {
@@ -62,7 +64,7 @@ export default function GoogleAuthButton({ onGoogleToken, text, loading, role = 
 
     if (!clientId) {
       const token = prompt(
-        "Google OAuth2 Client ID chưa được cấu hình trong .env (VITE_GOOGLE_CLIENT_ID).\n\nNếu bạn có Google ID Token thử nghiệm (hoặc nhập 'dev-mock-google-token' để test debug BE), hãy dán vào đây:"
+        t("google_auth_button_001", "Google OAuth2 Client ID chưa được cấu hình trong .env (VITE_GOOGLE_CLIENT_ID).\n\nNếu bạn có Google ID Token thử nghiệm (hoặc nhập 'dev-mock-google-token' để test debug BE), hãy dán vào đây:")
       );
       if (token && token.trim()) {
         onGoogleToken(token.trim(), role);

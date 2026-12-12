@@ -20,9 +20,9 @@ const POPULAR_SKILLS = [
 const CITIES = ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Remote"];
 
 const LEVELS = [
-  { label: "Tất cả cấp bậc", value: "" },
-  { label: "Intern / Thực tập", value: "INTERN" },
-  { label: "Fresher / Mới tốt nghiệp", value: "FRESHER" },
+  { label: "Tất cả cấp bậc", key: "jl_all_levels", value: "" },
+  { label: "Intern / Thực tập", key: "jl_level_intern", value: "INTERN" },
+  { label: "Fresher / Mới tốt nghiệp", key: "jl_level_fresher", value: "FRESHER" },
   { label: "Junior", value: "JUNIOR" },
   { label: "Middle", value: "MIDDLE" },
   { label: "Senior", value: "SENIOR" },
@@ -177,7 +177,7 @@ export default function JobList() {
           }
           return {
             ...job,
-            companyName: job.companyName || "Doanh nghiệp",
+            companyName: job.companyName || t("unknown_company", "Doanh nghiệp"),
           };
         });
 
@@ -236,7 +236,7 @@ export default function JobList() {
               <i className="fas fa-search text-gray-400 mr-3 text-sm"></i>
               <input
                 type="text"
-                placeholder="Tìm việc làm theo chức danh, kỹ năng, công ty..."
+                placeholder={t("jl_search_placeholder", "Tìm việc làm theo chức danh, kỹ năng, công ty...")}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 className="w-full bg-transparent border-none outline-none text-sm text-gray-800 placeholder:text-gray-400 font-medium"
@@ -248,7 +248,7 @@ export default function JobList() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm hover:shadow transition-all flex items-center justify-center gap-2"
             >
               <i className="fas fa-search text-xs"></i>
-              <span>Tìm kiếm</span>
+              <span>{t("jl_search", "Tìm kiếm")}</span>
             </button>
 
             <button
@@ -257,9 +257,9 @@ export default function JobList() {
               className="flex items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition-all hover:bg-emerald-50"
             >
               <i className="fas fa-sliders-h text-xs"></i>
-              <span>Lọc nâng cao</span>
+              <span>{t("jl_advanced_filter", "Lọc nâng cao")}</span>
               {advancedGroups.length > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-[10px] text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 text-xs text-white">
                   {advancedGroups.flatMap((group) => group).filter((condition) => condition.value?.trim()).length}
                 </span>
               )}
@@ -276,7 +276,7 @@ export default function JobList() {
                 }`}
               >
                 <i className="fas fa-magic text-xs"></i>
-                <span>Gợi ý theo CV (AI)</span>
+                <span>{t("jl_suggest_by_cv", "Gợi ý theo CV (AI)")}</span>
               </button>
             )}
           </form>
@@ -292,19 +292,19 @@ export default function JobList() {
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                 <i className="fas fa-sliders-h text-emerald-600"></i>
-                Bộ lọc tìm kiếm
+                {t("jl_filters", "Bộ lọc tìm kiếm")}
               </h3>
               <button
                 onClick={clearFilters}
                 className="text-xs text-gray-400 hover:text-red-500 transition-colors"
               >
-                Xóa tất cả
+                {t("jl_clear_all", "Xóa tất cả")}
               </button>
             </div>
 
             {/* City Filter */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">Địa điểm</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">{t("jl_location", "Địa điểm")}</label>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 <label className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-emerald-600">
                   <input
@@ -314,7 +314,7 @@ export default function JobList() {
                     onChange={() => setSelectedCity("")}
                     className="accent-emerald-600"
                   />
-                  <span>Tất cả địa điểm</span>
+                  <span>{t("jl_all_locations", "Tất cả địa điểm")}</span>
                 </label>
                 {CITIES.map((city) => (
                   <label key={city} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-emerald-600">
@@ -333,13 +333,13 @@ export default function JobList() {
 
             {/* Work Mode Filter */}
             <div className="space-y-2 pt-3 border-t border-gray-100">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">Hình thức làm việc</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">{t("jl_work_mode", "Hình thức làm việc")}</label>
               <div className="space-y-1.5">
                 {[
-                  { label: "Tất cả", value: "ALL" },
-                  { label: "On-site (Tại văn phòng)", value: "ONSITE" },
-                  { label: "Remote (Từ xa)", value: "REMOTE" },
-                  { label: "Hybrid (Linh hoạt)", value: "HYBRID" },
+                  { label: t("jl_all", "Tất cả"), value: "ALL" },
+                  { label: t("jl_mode_onsite", "On-site (Tại văn phòng)"), value: "ONSITE" },
+                  { label: t("jl_mode_remote", "Remote (Từ xa)"), value: "REMOTE" },
+                  { label: t("jl_mode_hybrid", "Hybrid (Linh hoạt)"), value: "HYBRID" },
                 ].map((mode) => (
                   <label key={mode.value} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-emerald-600">
                     <input
@@ -357,7 +357,7 @@ export default function JobList() {
 
             {/* Level / Experience Filter */}
             <div className="space-y-2 pt-3 border-t border-gray-100">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">Cấp bậc</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">{t("jl_level", "Cấp bậc")}</label>
               <div className="space-y-1.5">
                 {LEVELS.map((lvl) => (
                   <label key={lvl.value} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer hover:text-emerald-600">
@@ -368,7 +368,7 @@ export default function JobList() {
                       onChange={() => setSelectedLevel(lvl.value)}
                       className="accent-emerald-600"
                     />
-                    <span>{lvl.label}</span>
+                    <span>{lvl.key ? t(lvl.key, lvl.label) : lvl.label}</span>
                   </label>
                 ))}
               </div>
@@ -376,7 +376,7 @@ export default function JobList() {
 
             {/* Popular Skills Tags */}
             <div className="space-y-2 pt-3 border-t border-gray-100">
-              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">Kỹ năng công nghệ</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">{t("jl_skills", "Kỹ năng công nghệ")}</label>
               <div className="flex flex-wrap gap-1.5">
                 {POPULAR_SKILLS.map((skill) => {
                   const isSelected = selectedSkills.includes(skill);
@@ -406,11 +406,11 @@ export default function JobList() {
             {/* Header info */}
             <div className="flex items-center justify-between bg-white px-5 py-3.5 rounded-xl border border-gray-200 shadow-sm">
               <span className="text-xs font-bold text-gray-700">
-                Tìm thấy <span className="text-emerald-600 font-extrabold">{totalElements}</span> việc làm phù hợp
+                {t("jl_found_prefix", "Tìm thấy")} <span className="text-emerald-600 font-extrabold">{totalElements}</span> {t("jl_found_suffix", "việc làm phù hợp")}
               </span>
               {isAiMatching && (
                 <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200 flex items-center gap-1">
-                  <i className="fas fa-bolt text-amber-500"></i> Đang ưu tiên xếp theo độ khớp CV
+                  <i className="fas fa-bolt text-amber-500"></i> {t("jl_sorted_by_match", "Đang ưu tiên xếp theo độ khớp CV")}
                 </span>
               )}
             </div>
@@ -419,17 +419,17 @@ export default function JobList() {
             {loading ? (
               <div className="py-20 text-center text-gray-400 bg-white rounded-2xl border border-gray-200">
                 <i className="fas fa-circle-notch fa-spin text-3xl text-emerald-600 mb-3"></i>
-                <p className="text-sm font-medium">Đang tìm kiếm cơ hội việc làm tốt nhất...</p>
+                <p className="text-sm font-medium">{t("jl_loading", "Đang tìm kiếm cơ hội việc làm tốt nhất...")}</p>
               </div>
             ) : loadError ? (
               <div className="py-16 text-center bg-white rounded-2xl border border-gray-200">
-                <p className="text-sm text-gray-600 mb-4">Không thể tải danh sách việc làm. Vui lòng thử lại.</p>
+                <p className="text-sm text-gray-600 mb-4">{t("jl_load_error", "Không thể tải danh sách việc làm. Vui lòng thử lại.")}</p>
                 <button
                   type="button"
                   onClick={() => fetchJobs(page)}
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg cursor-pointer"
                 >
-                  Thử lại
+                  {t("jl_retry", "Thử lại")}
                 </button>
               </div>
             ) : jobs.length > 0 ? (
@@ -441,9 +441,9 @@ export default function JobList() {
             ) : (
               <EmptyState
                 icon="fas fa-search"
-                title="Không tìm thấy việc làm phù hợp"
-                description="Hãy thử bỏ bớt bộ lọc hoặc tìm kiếm với từ khóa kỹ năng khác."
-                actionText="Xóa tất cả bộ lọc"
+                title={t("jl_empty_title", "Không tìm thấy việc làm phù hợp")}
+                description={t("jl_empty_desc", "Hãy thử bỏ bớt bộ lọc hoặc tìm kiếm với từ khóa kỹ năng khác.")}
+                actionText={t("jl_clear_filters", "Xóa tất cả bộ lọc")}
                 onAction={clearFilters}
               />
             )}
@@ -464,11 +464,11 @@ export default function JobList() {
                       : "bg-white text-emerald-600 border border-gray-200 hover:bg-emerald-50"
                   }`}
                 >
-                  <i className="fas fa-chevron-left mr-1"></i> Trang trước
+                  <i className="fas fa-chevron-left mr-1"></i> {t("jl_prev_page", "Trang trước")}
                 </button>
 
                 <span className="text-xs font-bold text-gray-700 px-3">
-                  Trang {page + 1} / {totalPages}
+                  {t("jl_page_of", "Trang {{page}} / {{total}}", { page: page + 1, total: totalPages })}
                 </span>
 
                 <button
@@ -484,7 +484,7 @@ export default function JobList() {
                       : "bg-white text-emerald-600 border border-gray-200 hover:bg-emerald-50"
                   }`}
                 >
-                  Trang sau <i className="fas fa-chevron-right ml-1"></i>
+                  {t("jl_next_page", "Trang sau")} <i className="fas fa-chevron-right ml-1"></i>
                 </button>
               </div>
             )}

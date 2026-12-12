@@ -7,107 +7,173 @@ export default function AdminPostViewModal({ isOpen, onClose, post }) {
 
   if (!isOpen || !post) return null;
 
+  const formatDate = (iso) => {
+    if (!iso) return "-";
+    try {
+      return new Date(iso).toLocaleDateString("vi-VN");
+    } catch {
+      return "-";
+    }
+  };
+
   return (
-    <>
-      {/* Backdrop: Bấm ra ngoài để tắt */}
-      <div 
-        className="fixed inset-0 z-40 bg-black opacity-50 cursor-pointer" 
-        onClick={onClose}
-      ></div>
-
-      {/* Modal Content */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none focus:outline-none pointer-events-none">
-        <div className="relative w-full max-w-4xl mx-auto bg-white rounded-lg shadow-2xl flex flex-col max-h-[90vh] pointer-events-auto">
-          
-          {/* --- HEADER (Giữ nút X để tắt) --- */}
-          <div className="flex items-center justify-between p-5 border-b border-solid border-blueGray-200 rounded-t bg-blueGray-50">
-            <h3 className="text-xl font-bold text-blueGray-700 uppercase">
-              <i className="fas fa-eye mr-2 text-brand"></i>
-              {t('view_job_detail', 'Chi tiết tin tuyển dụng')}
-            </h3>
-            <button
-              className="p-1 ml-auto bg-transparent border-0 text-black opacity-30 float-right text-3xl leading-none font-semibold outline-none focus:outline-none hover:opacity-50 hover:text-red-500 transition-all"
-              onClick={onClose}
-            >
-              <span>×</span>
-            </button>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="my-4 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <i className="fas fa-eye" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                {t("view_job_detail", "Chi tiết tin tuyển dụng")}
+              </h3>
+              <p className="text-xs text-slate-500">{t("admin_post_view_modal_001", "Mã tin #")}{post.id}</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+          >
+            &times;
+          </button>
+        </div>
 
-          <div className="relative p-6 flex-auto overflow-y-auto">
-            <div className="flex flex-wrap">
-              {/* Cột trái: Thông tin chính */}
-              <div className="w-full lg:w-8/12 pr-4 border-r border-blueGray-100">
-                <h4 className="text-2xl font-bold text-blueGray-800 mb-2">{post.title}</h4>
-                <div className="flex items-center text-sm text-blueGray-500 mb-4">
-                  <i className="fas fa-building mr-2"></i>
-                  <span className="font-semibold">{post.companyName || t('unknown_company')}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-6">
-                  <span className="text-xs font-bold px-3 py-1 rounded-full uppercase bg-emerald-100 text-emerald-700 border border-emerald-200">
-                    {post.workMode}
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Left Info */}
+            <div className="space-y-5 lg:col-span-8">
+              <div>
+                <h4 className="text-xl font-extrabold text-slate-900">{post.title}</h4>
+                <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                    <i className="fas fa-building text-emerald-600" />
+                    {post.companyName || t("unknown_company", "Doanh nghiệp")}
                   </span>
-                  <span className="text-xs font-bold px-3 py-1 rounded-full uppercase bg-lightBlue-100 text-lightBlue-700 border border-lightBlue-200">
-                    {post.position}
-                  </span>
-                </div>
-
-                <div className="mb-6">
-                  <h5 className="text-sm font-bold uppercase text-blueGray-400 mb-3 border-b pb-1">
-                    {t('job_description')}
-                  </h5>
-                  <div className="bg-blueGray-50 p-4 rounded-lg border border-blueGray-100">
-  <div 
-    // Dùng style cứng để ép chiều cao tối đa là 300px
-    style={{ maxHeight: '300px', overflowY: 'auto' }} 
-    className="text-blueGray-600 text-sm leading-relaxed whitespace-pre-line pr-2 custom-scrollbar break-words"
-  >
-    {post.description}
-  </div>
-</div>
+                  {post.location && (
+                    <span className="inline-flex items-center gap-1">
+                      <i className="fas fa-map-marker-alt text-slate-400" />
+                      {post.location}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* Cột phải: Kỹ năng & Meta data */}
-              <div className="w-full lg:w-4/12 pl-4">
-                <div className="mb-6">
-                  <h5 className="text-sm font-bold uppercase text-blueGray-400 mb-3 border-b pb-1">
-                    {t('required_skills')}
+              <div className="flex flex-wrap gap-2">
+                {post.workMode && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                    {post.workMode}
+                  </span>
+                )}
+                {post.position && (
+                  <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                    {post.position}
+                  </span>
+                )}
+                {post.level && (
+                  <span className="rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">
+                    {post.level}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  {t("job_description", "Mô tả công việc")}
+                </h5>
+                <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line break-words">
+                  {post.description || t("admin_post_view_modal_002", "Chưa có mô tả")}
+                </div>
+              </div>
+
+              {post.requirements && (
+                <div>
+                  <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+                    {t("admin_post_view_modal_003", "Yêu cầu ứng viên")}
                   </h5>
-                  <div className="flex flex-col gap-2">
-                    {post.skills && post.skills.length > 0 ? (
-                      post.skills.map((s, idx) => (
-                        <div key={idx} className="flex justify-between items-center p-2 bg-blueGray-50 rounded border border-blueGray-100">
-                          <span className="text-xs font-bold text-blueGray-700">{s.skillName}</span>
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
-                            s.importanceLevel === 'MANDATORY' ? 'bg-red-500 text-white' : 'bg-orange-400 text-white'
-                          }`}>
-                            {s.importanceLevel}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs italic text-blueGray-400">{t('no_skills_required')}</p>
-                    )}
+                  <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line break-words">
+                    {post.requirements}
                   </div>
                 </div>
+              )}
+            </div>
 
-                <div className="bg-blueGray-100 p-4 rounded text-xs text-blueGray-600 space-y-2">
-                  <p><strong>{t('post_id')}:</strong> <span className="text-blueGray-800">{post.id}</span></p>
-                  <p><strong>{t('created_at')}:</strong> {new Date(post.createdAt).toLocaleDateString('vi-VN')}</p>
-                  <p><strong>{t('current_status')}:</strong> 
-                    <span className="ml-2 font-bold text-orange-500 uppercase">{post.status}</span>
-                  </p>
+            {/* Right Sidebar */}
+            <div className="space-y-4 lg:col-span-4">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                <h5 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+                  {t("required_skills", "Kỹ năng yêu cầu")}
+                </h5>
+                <div className="flex flex-col gap-2">
+                  {post.skills && post.skills.length > 0 ? (
+                    post.skills.map((s, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3 py-2"
+                      >
+                        <span className="text-xs font-bold text-slate-800">{s.skillName}</span>
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-xs font-bold uppercase ${
+                            s.importanceLevel === "MANDATORY"
+                              ? "bg-red-50 text-red-600"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {s.importanceLevel || "OPTIONAL"}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs italic text-slate-400">
+                      {t("no_skills_required", "Chưa gắn kỹ năng cụ thể")}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-600">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{t("post_id", "Mã bài đăng")}:</span>
+                  <span className="font-mono font-bold text-slate-800">#{post.id}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{t("created_at", "Ngày tạo")}:</span>
+                  <span className="font-semibold text-slate-800">{formatDate(post.createdAt)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{t("admin_post_view_modal_004", "Hạn nộp:")}</span>
+                  <span className="font-semibold text-slate-800">{formatDate(post.expiredAt)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">{t("current_status", "Trạng thái")}:</span>
+                  <span className="font-extrabold uppercase text-emerald-700">{post.status}</span>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="p-2 border-t border-blueGray-100 bg-blueGray-50 rounded-b"></div>
-
+        {/* Footer */}
+        <div className="flex justify-end border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl bg-slate-800 px-5 py-2 text-xs font-bold text-white transition hover:bg-slate-900"
+          >
+            {t("close", "Đóng")}
+          </button>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

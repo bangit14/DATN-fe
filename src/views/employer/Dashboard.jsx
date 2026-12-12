@@ -90,16 +90,16 @@ export default function EmployerDashboard() {
       <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
+            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
-              Cổng tuyển dụng doanh nghiệp PTIT
+              {t("dashboard_001", "Cổng tuyển dụng doanh nghiệp PTIT")}
             </span>
           </div>
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Bảng điều khiển & Tổng quan tuyển dụng
+            {t("dashboard_002", "Bảng điều khiển & Tổng quan tuyển dụng")}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Quản trị toàn diện: Tài khoản & Doanh nghiệp, Tin đăng, Ứng viên ATS, Lịch phỏng vấn & Báo cáo
+            {t("dashboard_003", "Quản trị toàn diện: Tài khoản & Doanh nghiệp, Tin đăng, Ứng viên ATS, Lịch phỏng vấn & Báo cáo")}
           </p>
         </div>
 
@@ -109,14 +109,14 @@ export default function EmployerDashboard() {
             className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-3 rounded-2xl transition flex items-center gap-1.5"
           >
             <Star className="w-4 h-4 text-amber-500" />
-            <span>Sourcing ứng viên</span>
+            <span>{t("dashboard_004", "Sourcing ứng viên")}</span>
           </Link>
           <Link
             to="/employer/create-job"
             className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-md shadow-emerald-600/30 transition flex items-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Đăng tin mới</span>
+            <span>{t("dashboard_005", "Đăng tin mới")}</span>
           </Link>
         </div>
       </div>
@@ -133,10 +133,10 @@ export default function EmployerDashboard() {
             <Building2 className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-gray-900 text-xs uppercase tracking-wider group-hover:text-emerald-600 transition">
-            1. Tài khoản & Doanh nghiệp
+            {t("dashboard_006", "1. Tài khoản & Doanh nghiệp")}
           </h3>
-          <p className="text-[11px] text-gray-500 leading-snug">
-            Logo, ảnh văn phòng, xác minh GPKD và phân quyền HR
+          <p className="text-xs text-gray-500 leading-snug">
+            {t("dashboard_007", "Logo, ảnh văn phòng, xác minh GPKD và phân quyền HR")}
           </p>
         </Link>
 
@@ -149,10 +149,10 @@ export default function EmployerDashboard() {
             <Briefcase className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-gray-900 text-xs uppercase tracking-wider group-hover:text-emerald-600 transition">
-            2. Tin tuyển dụng
+            {t("dashboard_008", "2. Tin tuyển dụng")}
           </h3>
-          <p className="text-[11px] text-gray-500 leading-snug">
-            {stats.active} tin đang mở, theo dõi views & saved_jobs
+          <p className="text-xs text-gray-500 leading-snug">
+            {stats.active} {t("dashboard_009", "tin đang mở, theo dõi views & saved_jobs")}
           </p>
         </Link>
 
@@ -165,10 +165,10 @@ export default function EmployerDashboard() {
             <Users className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-gray-900 text-xs uppercase tracking-wider group-hover:text-emerald-600 transition">
-            3. Hồ sơ ứng viên & ATS
+            {t("dashboard_010", "3. Hồ sơ ứng viên & ATS")}
           </h3>
-          <p className="text-[11px] text-gray-500 leading-snug">
-            {stats.totalApplicants} CV đã nộp, bảng Kanban 7 bước
+          <p className="text-xs text-gray-500 leading-snug">
+            {stats.totalApplicants} {t("dashboard_011", "CV đã nộp, bảng Kanban 7 bước")}
           </p>
         </Link>
 
@@ -182,10 +182,10 @@ export default function EmployerDashboard() {
             <BarChart3 className="w-5 h-5" />
           </div>
           <h3 className="font-bold text-gray-900 text-xs uppercase tracking-wider group-hover:text-emerald-600 transition">
-            4. Báo cáo & Phân tích
+            {t("dashboard_012", "4. Báo cáo & Phân tích")}
           </h3>
-          <p className="text-[11px] text-gray-500 leading-snug">
-            Phễu chuyển đổi, xuất file báo cáo CSV/Excel
+          <p className="text-xs text-gray-500 leading-snug">
+            {t("dashboard_013", "Phễu chuyển đổi, xuất file báo cáo CSV/Excel")}
           </p>
         </Link>
 
@@ -197,41 +197,41 @@ export default function EmployerDashboard() {
         {/* Total Views */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Lượt xem tin (Views)</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("dashboard_014", "Lượt xem tin (Views)")}</span>
             <Eye className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-2xl font-black text-gray-900">{stats.totalViews.toLocaleString()}</div>
-          <span className="text-[11px] text-emerald-600 font-bold block mt-0.5">Tổng số job_views</span>
+          <span className="text-xs text-emerald-600 font-bold block mt-0.5">{t("dashboard_015", "Tổng số job_views")}</span>
         </div>
 
         {/* Total Saves */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Lượt lưu tin (Saves)</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("dashboard_016", "Lượt lưu tin (Saves)")}</span>
             <Bookmark className="w-4 h-4 text-purple-600" />
           </div>
           <div className="text-2xl font-black text-purple-600">{stats.totalSaves.toLocaleString()}</div>
-          <span className="text-[11px] text-purple-700 font-bold block mt-0.5">Tổng số saved_jobs</span>
+          <span className="text-xs text-purple-700 font-bold block mt-0.5">{t("dashboard_017", "Tổng số saved_jobs")}</span>
         </div>
 
         {/* Total Applications */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Tổng hồ sơ nộp</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("dashboard_018", "Tổng hồ sơ nộp")}</span>
             <Users className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-emerald-600">{stats.totalApplicants}</div>
-          <span className="text-[11px] text-gray-400 block mt-0.5">Từ tất cả bài đăng</span>
+          <span className="text-xs text-gray-400 block mt-0.5">{t("dashboard_019", "Từ tất cả bài đăng")}</span>
         </div>
 
         {/* New Candidates Review */}
         <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">CV cần xử lý sớm</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("dashboard_020", "CV cần xử lý sớm")}</span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl font-black text-amber-600">{stats.newCandidates}</div>
-          <span className="text-[11px] text-amber-700 font-bold block mt-0.5">Giai đoạn mới nộp</span>
+          <span className="text-xs text-amber-700 font-bold block mt-0.5">{t("dashboard_021", "Giai đoạn mới nộp")}</span>
         </div>
 
       </div>
@@ -244,12 +244,12 @@ export default function EmployerDashboard() {
           <div className="p-6 border-b border-gray-100 flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-gray-900">
-                Tin tuyển dụng đang hoạt động
+                {t("dashboard_022", "Tin tuyển dụng đang hoạt động")}
               </h2>
-              <p className="text-xs text-gray-500">Theo dõi realtime chỉ số lượt xem và hồ sơ ứng tuyển</p>
+              <p className="text-xs text-gray-500">{t("dashboard_023", "Theo dõi realtime chỉ số lượt xem và hồ sơ ứng tuyển")}</p>
             </div>
             <Link to="/employer/my-jobs" className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
-              <span>Xem tất cả ({stats.total})</span>
+              <span>{t("dashboard_024", "Xem tất cả (")}{stats.total})</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -258,18 +258,18 @@ export default function EmployerDashboard() {
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 text-gray-400 uppercase font-semibold border-b border-gray-100">
                 <tr>
-                  <th className="px-6 py-3.5">Tiêu đề tin</th>
-                  <th className="px-6 py-3.5 text-center">Lượt xem</th>
-                  <th className="px-6 py-3.5 text-center">Lượt lưu</th>
-                  <th className="px-6 py-3.5 text-center">CV đã nộp</th>
-                  <th className="px-6 py-3.5 text-right">Hành động</th>
+                  <th className="px-6 py-3.5">{t("dashboard_025", "Tiêu đề tin")}</th>
+                  <th className="px-6 py-3.5 text-center">{t("dashboard_026", "Lượt xem")}</th>
+                  <th className="px-6 py-3.5 text-center">{t("dashboard_027", "Lượt lưu")}</th>
+                  <th className="px-6 py-3.5 text-center">{t("dashboard_028", "CV đã nộp")}</th>
+                  <th className="px-6 py-3.5 text-right">{t("dashboard_029", "Hành động")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {recentJobs.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="py-12 text-center text-gray-400">
-                      Chưa có tin tuyển dụng nào được tạo
+                      {t("dashboard_030", "Chưa có tin tuyển dụng nào được tạo")}
                     </td>
                   </tr>
                 ) : (
@@ -279,7 +279,7 @@ export default function EmployerDashboard() {
                         <Link to={`/employer/jobs/${job.id}`} className="font-bold text-gray-900 text-sm hover:text-emerald-600 transition block">
                           {job.title}
                         </Link>
-                        <span className="text-[11px] text-gray-400 mt-0.5 block">{job.position || "Developer"} • {job.level || "Middle"}</span>
+                        <span className="text-xs text-gray-400 mt-0.5 block">{job.position || "Developer"} • {job.level || "Middle"}</span>
                       </td>
 
                       <td className="px-6 py-4 text-center font-bold text-gray-700">
@@ -305,7 +305,7 @@ export default function EmployerDashboard() {
                           to={`/employer/posts/${job.id}/applications`}
                           className="text-xs font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1"
                         >
-                          <span>Xử lý CV</span>
+                          <span>{t("dashboard_031", "Xử lý CV")}</span>
                           <ArrowRight className="w-3 h-3" />
                         </Link>
                       </td>
@@ -322,7 +322,7 @@ export default function EmployerDashboard() {
           <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm space-y-4">
             <h3 className="text-sm font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600" />
-              Lối tắt quản lý nhanh
+              {t("dashboard_032", "Lối tắt quản lý nhanh")}
             </h3>
             
             <div className="space-y-2 text-xs">
@@ -332,7 +332,7 @@ export default function EmployerDashboard() {
               >
                 <span className="flex items-center gap-2.5">
                   <Building2 className="w-4 h-4 text-emerald-600" />
-                  Hồ sơ, Ảnh văn phòng & Phân quyền HR
+                  {t("dashboard_033", "Hồ sơ, Ảnh văn phòng & Phân quyền HR")}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
               </Link>
@@ -343,7 +343,7 @@ export default function EmployerDashboard() {
               >
                 <span className="flex items-center gap-2.5">
                   <Users className="w-4 h-4 text-purple-600" />
-                  Bảng Kanban tiến trình ứng viên
+                  {t("dashboard_034", "Bảng Kanban tiến trình ứng viên")}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
               </Link>
@@ -354,7 +354,7 @@ export default function EmployerDashboard() {
               >
                 <span className="flex items-center gap-2.5">
                   <Star className="w-4 h-4 text-amber-500" />
-                  Kho tài năng & Sourcing chủ động
+                  {t("dashboard_035", "Kho tài năng & Sourcing chủ động")}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
               </Link>
@@ -366,7 +366,7 @@ export default function EmployerDashboard() {
               >
                 <span className="flex items-center gap-2.5">
                   <BarChart3 className="w-4 h-4 text-teal-600" />
-                  Báo cáo phễu tuyển dụng & Xuất CSV
+                  {t("dashboard_036", "Báo cáo phễu tuyển dụng & Xuất CSV")}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-gray-400" />
               </Link>
@@ -376,16 +376,16 @@ export default function EmployerDashboard() {
           <div className="bg-gradient-to-br from-emerald-800 to-teal-900 text-white rounded-3xl p-6 shadow-md space-y-3">
             <h4 className="text-sm font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              Huy hiệu Tích Xanh Doanh Nghiệp
+              {t("dashboard_037", "Huy hiệu Tích Xanh Doanh Nghiệp")}
             </h4>
             <p className="text-xs text-emerald-100 leading-relaxed">
-              Doanh nghiệp xác minh mã số thuế (MST) và giấy phép kinh doanh sẽ được cấp tích xanh uy tín, giúp tăng 40% lượng CV từ sinh viên PTIT giỏi.
+              {t("dashboard_038", "Doanh nghiệp xác minh mã số thuế (MST) và giấy phép kinh doanh sẽ được cấp tích xanh uy tín, giúp tăng 40% lượng CV từ sinh viên PTIT giỏi.")}
             </p>
             <Link
               to="/employer/company-settings"
               className="inline-block bg-white text-emerald-900 font-bold text-xs px-4 py-2 rounded-xl shadow transition hover:bg-emerald-50"
             >
-              Gửi hồ sơ xác minh ngay →
+              {t("dashboard_039", "Gửi hồ sơ xác minh ngay →")}
             </Link>
           </div>
         </div>

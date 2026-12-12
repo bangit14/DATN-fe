@@ -15,7 +15,7 @@ export default function PasswordValidationGuide({ password = "", showAlways = fa
   return (
     <div className="bg-gray-50 border border-gray-200/80 rounded-xl p-3.5 space-y-2.5 transition-all text-left">
       {/* Progress Bar Header */}
-      <div className="flex items-center justify-between text-[11px] font-bold">
+      <div className="flex items-center justify-between text-xs font-bold">
         <span className="text-gray-600">
           {t("pwd_strength", "Độ mạnh mật khẩu:")}
         </span>
@@ -53,7 +53,7 @@ export default function PasswordValidationGuide({ password = "", showAlways = fa
         {criteriaList.map((crit) => (
           <div
             key={crit.id}
-            className={`flex items-center gap-2 text-[11px] transition-colors ${
+            className={`flex items-center gap-2 text-xs transition-colors ${
               crit.met ? "text-emerald-700 font-semibold" : "text-gray-500"
             }`}
           >

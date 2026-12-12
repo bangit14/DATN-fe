@@ -86,7 +86,7 @@ export default function CVTemplates() {
                   id: exp.id || idx + 1,
                   role: exp.position || exp.role || "",
                   company: exp.companyName || exp.company || "",
-                  duration: `${exp.startDate || ""} - ${exp.isCurrent ? "Hiện tại" : (exp.endDate || "")}`,
+                  duration: `${exp.startDate || ""} - ${exp.isCurrent ? t("cvtemplates_001", "Hiện tại") : (exp.endDate || "")}`,
                   desc: exp.description || "",
                   technologies: exp.technologies || "",
                   totalDuration: ""
@@ -153,7 +153,7 @@ export default function CVTemplates() {
           <span className="text-gray-600">|</span>
 
           <div className="flex items-center gap-2">
-            <span className="bg-emerald-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+            <span className="bg-emerald-600 text-white text-xs font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
               ViecHub
             </span>
             <h1 className="text-xs sm:text-sm font-bold text-white tracking-tight">
@@ -172,7 +172,7 @@ export default function CVTemplates() {
             >
               <i className="fas fa-search-minus"></i>
             </button>
-            <span className="text-[11px] font-mono px-1">{Math.round(zoomLevel * 100)}%</span>
+            <span className="text-xs font-mono px-1">{Math.round(zoomLevel * 100)}%</span>
             <button 
               onClick={() => setZoomLevel(Math.min(1.25, zoomLevel + 0.1))} 
               className="px-1.5 py-0.5 hover:text-emerald-400 text-gray-400 cursor-pointer"
@@ -194,7 +194,7 @@ export default function CVTemplates() {
               <i className="fas fa-th-large text-emerald-400"></i>
               <span>{t("cv_templates_count", "Danh sách Mẫu CV ({{count}})", { count: STUDIO_TEMPLATES.length })}</span>
             </h2>
-            <span className="text-[10px] text-gray-400 bg-[#3f3f46] px-2 py-0.5 rounded-full font-bold">
+            <span className="text-xs text-gray-400 bg-[#3f3f46] px-2 py-0.5 rounded-full font-bold">
               Auto-fill
             </span>
           </div>
@@ -218,8 +218,8 @@ export default function CVTemplates() {
                 >
                   {/* Selected Indicator Badge */}
                   {isSelected && (
-                    <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm z-10">
-                      <i className="fas fa-check text-[9px]"></i> Đang xem
+                    <span className="absolute top-2 right-2 bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm z-10">
+                      <i className="fas fa-check text-[9px]"></i> {t("cvtemplates_002", "Đang xem")}
                     </span>
                   )}
 
@@ -236,18 +236,18 @@ export default function CVTemplates() {
                           </div>
                         </div>
                         <div className="grid grid-cols-12 gap-1 pt-1">
-                          <div className="col-span-4 font-bold text-gray-900">Giới thiệu</div>
+                          <div className="col-span-4 font-bold text-gray-900">{t("cvtemplates_003", "Giới thiệu")}</div>
                           <div className="col-span-8 bg-gray-200 h-3 rounded-xs"></div>
                         </div>
                         <div className="grid grid-cols-12 gap-1 pt-1">
-                          <div className="col-span-4 font-bold text-gray-900">Kỹ năng</div>
+                          <div className="col-span-4 font-bold text-gray-900">{t("cvtemplates_004", "Kỹ năng")}</div>
                           <div className="col-span-8 flex gap-1">
                             <span className="bg-gray-200 px-1 rounded-xs">Java</span>
                             <span className="bg-gray-200 px-1 rounded-xs">Spring</span>
                           </div>
                         </div>
                         <div className="grid grid-cols-12 gap-1 pt-1">
-                          <div className="col-span-4 font-bold text-gray-900">Kinh nghiệm</div>
+                          <div className="col-span-4 font-bold text-gray-900">{t("cvtemplates_005", "Kinh nghiệm")}</div>
                           <div className="col-span-8 bg-gray-100 h-6 rounded-xs p-0.5"></div>
                         </div>
                       </div>
@@ -304,8 +304,8 @@ export default function CVTemplates() {
                       <h3 className={`text-xs font-bold ${isSelected ? "text-white" : "text-gray-300 group-hover:text-white"}`}>
                         {tpl.name}
                       </h3>
-                      <p className="text-[10px] text-gray-400 mt-0.5 line-clamp-1">
-                        {tpl.description}
+                      <p className="text-xs text-gray-400 mt-0.5 line-clamp-1">
+                        {t(`cv_tpl_desc_${tpl.id}`, tpl.description)}
                       </p>
                     </div>
                   </div>
@@ -404,7 +404,7 @@ export default function CVTemplates() {
               {/* Quick Info Form */}
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="text-gray-400 block mb-1">Họ và Tên</label>
+                  <label className="text-gray-400 block mb-1">{t("cvtemplates_006", "Họ và Tên")}</label>
                   <input
                     type="text"
                     value={cvData.fullName}
@@ -414,7 +414,7 @@ export default function CVTemplates() {
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">Vị trí ứng tuyển</label>
+                  <label className="text-gray-400 block mb-1">{t("cvtemplates_007", "Vị trí ứng tuyển")}</label>
                   <input
                     type="text"
                     value={cvData.title}
@@ -424,7 +424,7 @@ export default function CVTemplates() {
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">Số điện thoại</label>
+                  <label className="text-gray-400 block mb-1">{t("cvtemplates_008", "Số điện thoại")}</label>
                   <input
                     type="text"
                     value={cvData.phone}
@@ -444,7 +444,7 @@ export default function CVTemplates() {
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">Địa chỉ</label>
+                  <label className="text-gray-400 block mb-1">{t("cvtemplates_009", "Địa chỉ")}</label>
                   <input
                     type="text"
                     value={cvData.address}
@@ -454,7 +454,7 @@ export default function CVTemplates() {
                 </div>
 
                 <div>
-                  <label className="text-gray-400 block mb-1">Tóm tắt mục tiêu nghề nghiệp</label>
+                  <label className="text-gray-400 block mb-1">{t("cvtemplates_010", "Tóm tắt mục tiêu nghề nghiệp")}</label>
                   <textarea
                     rows="4"
                     value={cvData.summary}
@@ -471,7 +471,7 @@ export default function CVTemplates() {
                 onClick={() => setShowCustomizeDrawer(false)}
                 className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl transition-colors cursor-pointer"
               >
-                Hoàn tất
+                {t("cvtemplates_011", "Hoàn tất")}
               </button>
             </div>
           </div>

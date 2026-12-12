@@ -31,7 +31,7 @@ export default function HeaderNavbar() {
           <div className="flex items-center gap-8">
             <Link
               to="/"
-              className="flex items-center group" aria-label="ViecHub, trang chủ"
+              className="flex items-center group" aria-label={t("home_aria", "ViecHub, trang chủ")}
             >
               <span className="text-[26px] font-bold tracking-[-0.04em] text-emerald-600 leading-none group-hover:text-emerald-700 transition-colors">
                 viechub
@@ -101,7 +101,7 @@ export default function HeaderNavbar() {
               onClick={() => setNavbarOpen(!navbarOpen)}
               className="p-2 rounded-lg text-gray-700 hover:text-gray-900 hover:bg-gray-100"
               type="button"
-              aria-label={navbarOpen ? "Đóng menu" : "Mở menu"}
+              aria-label={navbarOpen ? t("menu_close", "Đóng menu") : t("menu_open", "Mở menu")}
               aria-expanded={navbarOpen}
             >
               <i className={navbarOpen ? "fas fa-times text-xl" : "fas fa-bars text-xl"}></i>
@@ -162,7 +162,7 @@ export default function HeaderNavbar() {
                     onClick={() => setNavbarOpen(false)}
                     className="w-full text-center py-2 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700"
                   >
-                    <i className="fas fa-building mr-2"></i>Dành cho nhà tuyển dụng
+                    <i className="fas fa-building mr-2"></i>{t("for_employer", "Dành cho nhà tuyển dụng")}
                   </Link>
                 </>
               )}

@@ -35,6 +35,8 @@ import CVTemplates from 'views/candidate/CVTemplates';
 import CVBuilder from 'views/candidate/CVBuilder';
 import MyOnlineCVs from 'views/candidate/MyOnlineCVs';
 import JobInvitations from 'views/candidate/JobInvitations';
+import EmailSubscriptions from 'views/candidate/EmailSubscriptions';
+import Notifications from 'views/candidate/Notifications';
 import AccountSettings from 'views/candidate/AccountSettings';
 
 // Employer Views
@@ -101,6 +103,8 @@ export const AppRouter: React.FC = () => {
             <Route path="jobs/:id" element={<CandidateJobDetail />} />
             <Route path="my-applications" element={<AppliedJobs />} />
             <Route path="job-invitations" element={<JobInvitations />} />
+            <Route path="email-subscriptions" element={<EmailSubscriptions />} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="settings" element={<AccountSettings />} />
             <Route index element={<Navigate to="/candidate/dashboard" replace />} />
           </Route>

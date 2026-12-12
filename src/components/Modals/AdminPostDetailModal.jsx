@@ -87,7 +87,7 @@ export default function AdminPostDetailModal({ isOpen, onClose, post, onApprove,
                       post.skills.map((s, idx) => (
                         <div key={idx} className="flex justify-between items-center p-2 bg-blueGray-50 rounded border border-blueGray-100">
                           <span className="text-xs font-bold text-blueGray-700">{s.skillName}</span>
-                          <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
+                          <span className={`text-xs px-2 py-0.5 rounded font-bold uppercase ${
                             s.importanceLevel === 'MANDATORY' ? 'bg-red-500 text-white' : 'bg-orange-400 text-white'
                           }`}>
                             {s.importanceLevel}

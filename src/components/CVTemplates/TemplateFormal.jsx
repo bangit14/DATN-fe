@@ -1,15 +1,17 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 import { safeUrl } from "utils/safeUrl";
 
 export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0284c7" }) {
+  const { t } = useTranslation();
   const cv = { ...SAMPLE_CV_DATA, ...data };
   const initial = (cv.fullName || "B").charAt(0).toUpperCase();
 
   return (
     <div 
       className="bg-white text-gray-900 shadow-2xl rounded-xs w-full max-w-[700px] min-h-[980px] mx-auto border border-gray-200 text-left selection:bg-gray-200 overflow-hidden"
-      style={{ fontFamily: "'Noto Sans', sans-serif" }}
+      style={{ fontFamily: "'Roboto', 'Noto Sans', Arial, sans-serif" }}
     >
       {/* 1. TOP HEADER BANNER */}
       <div className="bg-[#1e293b] text-white p-6 sm:p-7 flex items-center gap-5">
@@ -24,7 +26,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         {/* Name & Contact Grid */}
         <div className="flex-1 min-w-0">
           <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight uppercase">
-            {cv.fullName || "Nguyễn Duy Đăng Bảng"}
+            {cv.fullName || t("template_formal_001", "Nguyễn Duy Đăng Bảng")}
           </h1>
           <p className="text-[11px] font-bold text-gray-300 tracking-widest uppercase mt-0.5">
             {cv.title || "FRESHER JAVA"}
@@ -66,7 +68,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start pb-5 border-b border-gray-100">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight">
-              Giới thiệu
+              {t("template_formal_002", "Giới thiệu")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9">
@@ -80,7 +82,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start pb-5 border-b border-gray-100">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight">
-              Học vấn
+              {t("template_formal_003", "Học vấn")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9 space-y-2">
@@ -103,7 +105,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start pb-5 border-b border-gray-100">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight">
-              Kỹ năng
+              {t("template_formal_004", "Kỹ năng")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9 space-y-2">
@@ -149,7 +151,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start pb-5 border-b border-gray-100">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight leading-tight">
-              Kinh nghiệm<br/>làm việc
+              {t("template_formal_005", "Kinh nghiệm")}<br/>{t("template_formal_006", "làm việc")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9 space-y-4">
@@ -183,7 +185,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start pb-5 border-b border-gray-100">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight">
-              Ngoại ngữ
+              {t("template_formal_007", "Ngoại ngữ")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9">
@@ -201,7 +203,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
         <div className="grid grid-cols-12 gap-4 items-start">
           <div className="col-span-12 sm:col-span-3">
             <h2 className="text-xs font-black text-gray-900 tracking-tight leading-tight">
-              Dự án nổi<br/>bật
+              {t("template_formal_008", "Dự án nổi")}<br/>{t("template_formal_009", "bật")}
             </h2>
           </div>
           <div className="col-span-12 sm:col-span-9 space-y-4">
@@ -216,7 +218,7 @@ export default function TemplateFormal({ data = SAMPLE_CV_DATA, themeColor = "#0
                 </p>
                 {proj.link && (
                   <p className="text-[10px] text-gray-600 pt-0.5">
-                    Link dự án:{" "}
+                    {t("template_formal_010", "Link dự án:")}{" "}
                     <a 
                       href={safeUrl(proj.link)} 
                       target="_blank" 

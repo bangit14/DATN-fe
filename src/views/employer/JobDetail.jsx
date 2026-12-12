@@ -227,7 +227,7 @@ export default function JobDetail() {
                        <span key={s.id || index} className="bg-lightBlue-100 text-lightBlue-800 text-xs font-bold px-3 py-1 rounded-full border border-lightBlue-200">
                            {s.skillName || s.name} 
                            {s.importanceLevel && (
-                               <span className="ml-1 text-lightBlue-600 text-[10px] uppercase">
+                               <span className="ml-1 text-lightBlue-600 text-xs uppercase">
                                   • {s.importanceLevel}
                                </span>
                            )}

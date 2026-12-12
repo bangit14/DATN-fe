@@ -28,7 +28,7 @@ export default function CompanyCard({ company }) {
             </h4>
             <p className="text-xs text-gray-500 flex items-center gap-1 mt-1 truncate">
               <i className="fas fa-map-marker-alt text-gray-400 text-[11px]"></i>
-              {company.address || company.city || "Hà Nội / TP.HCM"}
+              {company.address || company.city || t("company_card_001", "Hà Nội / TP.HCM")}
             </p>
           </div>
         </div>
@@ -36,17 +36,17 @@ export default function CompanyCard({ company }) {
         {/* Badges: Industry & Size */}
         <div className="flex flex-wrap gap-1.5 mb-3">
           <span className="text-xs font-semibold px-2.5 py-1 bg-gray-100 text-gray-600 rounded-md">
-            {company.industry || "Đa ngành"}
+            {company.industry || t("company_card_002", "Đa ngành")}
           </span>
           <span className="text-xs font-medium px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md">
             <i className="fas fa-users text-[10px] mr-1"></i>
-            {company.companySize || "50-100 nhân viên"}
+            {company.companySize || t("company_card_003", "50-100 nhân viên")}
           </span>
         </div>
 
         {/* Description */}
         <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 mb-4">
-          {company.description || "Doanh nghiệp đang tuyển dụng trên ViecHub."}
+          {company.description || t("company_card_004", "Doanh nghiệp đang tuyển dụng trên ViecHub.")}
         </p>
       </div>
 
@@ -54,13 +54,13 @@ export default function CompanyCard({ company }) {
       <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
           <i className="fas fa-briefcase text-[10px] mr-1"></i>
-          {company.jobCount || 3} việc làm đang mở
+          {company.jobCount || 3} {t("company_card_005", "việc làm đang mở")}
         </span>
         <Link 
           to={`/jobs?company=${encodeURIComponent(company.name || '')}`}
           className="text-xs font-semibold text-gray-700 hover:text-emerald-600 transition-colors flex items-center gap-1"
         >
-          Xem việc làm <i className="fas fa-chevron-right text-[9px]"></i>
+          {t("company_card_006", "Xem việc làm")} <i className="fas fa-chevron-right text-[9px]"></i>
         </Link>
       </div>
     </div>

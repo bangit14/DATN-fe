@@ -117,18 +117,18 @@ export default function MyJobs() {
   // Toggle Pause / Resume
   const handleToggleStatus = async (job) => {
     const newStatus = job.status === "ACTIVE" ? "PAUSED" : "ACTIVE";
-    const actionLabel = newStatus === "PAUSED" ? "Tạm dừng tin" : "Mở lại tin tuyển dụng";
+    const actionLabel = newStatus === "PAUSED" ? t("my_jobs_001", "Tạm dừng tin") : t("my_jobs_002", "Mở lại tin tuyển dụng");
 
     const result = await Swal.fire({
       title: `${actionLabel}?`,
       text: newStatus === "PAUSED" 
-        ? "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên." 
-        : "Tin sẽ tiếp tục nhận hồ sơ ứng tuyển từ các ứng viên.",
+        ? t("my_jobs_003", "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên.") 
+        : t("my_jobs_004", "Tin sẽ tiếp tục nhận hồ sơ ứng tuyển từ các ứng viên."),
       icon: "question",
       showCancelButton: true,
       confirmButtonColor: newStatus === "PAUSED" ? "#f59e0b" : "#00873d",
-      confirmButtonText: "Xác nhận",
-      cancelButtonText: "Hủy"
+      confirmButtonText: t("my_jobs_005", "Xác nhận"),
+      cancelButtonText: t("my_jobs_006", "Hủy")
     });
 
     if (result.isConfirmed) {
@@ -138,7 +138,7 @@ export default function MyJobs() {
         // local fallback
       }
       setPosts(prev => prev.map(p => p.id === job.id ? { ...p, status: newStatus } : p));
-      toast.success(`Đã cập nhật trạng thái tin thành: ${newStatus}`);
+      toast.success(t("my_jobs_007", "Đã cập nhật trạng thái tin thành: {{v0}}", { v0: newStatus }));
     }
   };
 
@@ -147,7 +147,7 @@ export default function MyJobs() {
     const newJob = {
       ...job,
       id: `job-dup-${Date.now()}`,
-      title: `${job.title} (Bản sao)`,
+      title: t("my_jobs_008", "{{v0}} (Bản sao)", { v0: job.title }),
       status: "DRAFT",
       viewCount: 0,
       saveCount: 0,
@@ -155,19 +155,19 @@ export default function MyJobs() {
       createdAt: new Date().toISOString()
     };
     setPosts([newJob, ...posts]);
-    toast.success("Đã nhân bản tin tuyển dụng thành công ở dạng Nháp!");
+    toast.success(t("my_jobs_009", "Đã nhân bản tin tuyển dụng thành công ở dạng Nháp!"));
   };
 
   // Delete Job
   const handleDeleteJob = async (job) => {
     const result = await Swal.fire({
-      title: "Xóa tin tuyển dụng này?",
-      text: `Bạn có chắc muốn xóa tin "${job.title}"? Dữ liệu không thể khôi phục.`,
+      title: t("my_jobs_010", "Xóa tin tuyển dụng này?"),
+      text: t("my_jobs_011", "Bạn có chắc muốn xóa tin \"{{v0}}\"? Dữ liệu không thể khôi phục.", { v0: job.title }),
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#ef4444",
-      confirmButtonText: "Xác nhận xóa",
-      cancelButtonText: "Hủy"
+      confirmButtonText: t("my_jobs_012", "Xác nhận xóa"),
+      cancelButtonText: t("my_jobs_006", "Hủy")
     });
 
     if (result.isConfirmed) {
@@ -177,7 +177,7 @@ export default function MyJobs() {
         // local fallback
       }
       setPosts(prev => prev.filter(p => p.id !== job.id));
-      toast.success("Đã xóa tin tuyển dụng.");
+      toast.success(t("my_jobs_013", "Đã xóa tin tuyển dụng."));
     }
   };
 
@@ -185,42 +185,42 @@ export default function MyJobs() {
     switch (status) {
       case "ACTIVE":
         return (
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
+          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Đang tuyển
+            {t("my_jobs_014", "Đang tuyển")}
           </span>
         );
       case "DRAFT":
         return (
-          <span className="bg-gray-100 text-gray-700 border border-gray-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
+          <span className="bg-gray-100 text-gray-700 border border-gray-200 text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
             <Clock className="w-3 h-3 text-gray-500" />
-            Bản nháp
+            {t("my_jobs_015", "Bản nháp")}
           </span>
         );
       case "PAUSED":
         return (
-          <span className="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
+          <span className="bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
             <PauseCircle className="w-3 h-3 text-amber-500" />
-            Tạm dừng
+            {t("my_jobs_016", "Tạm dừng")}
           </span>
         );
       case "EXPIRED":
         return (
-          <span className="bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
+          <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
             <AlertCircle className="w-3 h-3 text-red-500" />
-            Đã hết hạn
+            {t("my_jobs_017", "Đã hết hạn")}
           </span>
         );
       case "PENDING":
         return (
-          <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
+          <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-max">
             <Clock className="w-3 h-3 text-blue-500" />
-            Chờ duyệt
+            {t("my_jobs_018", "Chờ duyệt")}
           </span>
         );
       default:
         return (
-          <span className="bg-gray-100 text-gray-600 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
+          <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full uppercase">
             {status}
           </span>
         );
@@ -234,10 +234,10 @@ export default function MyJobs() {
       <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
-            Quản lý tin tuyển dụng
+            {t("my_jobs_019", "Quản lý tin tuyển dụng")}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Theo dõi tình trạng tin đăng, lượt xem (`job_views`), lượt lưu (`saved_jobs`) và quản lý hồ sơ ứng tuyển
+            {t("my_jobs_020", "Theo dõi tình trạng tin đăng, lượt xem (`job_views`), lượt lưu (`saved_jobs`) và quản lý hồ sơ ứng tuyển")}
           </p>
         </div>
 
@@ -246,7 +246,7 @@ export default function MyJobs() {
           className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-md shadow-emerald-600/30 transition flex items-center gap-2 flex-shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Tạo tin tuyển dụng mới</span>
+          <span>{t("my_jobs_021", "Tạo tin tuyển dụng mới")}</span>
         </Link>
       </div>
 
@@ -256,51 +256,51 @@ export default function MyJobs() {
         {/* Total Jobs */}
         <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Tổng số tin</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("my_jobs_022", "Tổng số tin")}</span>
             <Briefcase className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-gray-900">{kpiStats.total}</div>
-          <span className="text-[11px] text-gray-400 block mt-0.5">Tất cả bài đăng</span>
+          <span className="text-xs text-gray-400 block mt-0.5">{t("my_jobs_023", "Tất cả bài đăng")}</span>
         </div>
 
         {/* Active Jobs */}
         <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Đang tuyển</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("my_jobs_014", "Đang tuyển")}</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-emerald-600">{kpiStats.active}</div>
-          <span className="text-[11px] text-emerald-700 block mt-0.5">Hiển thị công khai</span>
+          <span className="text-xs text-emerald-700 block mt-0.5">{t("my_jobs_024", "Hiển thị công khai")}</span>
         </div>
 
         {/* Views */}
         <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Lượt xem (Views)</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("my_jobs_025", "Lượt xem (Views)")}</span>
             <Eye className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-2xl font-black text-gray-900">{kpiStats.totalViews.toLocaleString()}</div>
-          <span className="text-[11px] text-gray-400 block mt-0.5">Tổng số job_views</span>
+          <span className="text-xs text-gray-400 block mt-0.5">{t("my_jobs_026", "Tổng số job_views")}</span>
         </div>
 
         {/* Saves */}
         <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Lượt lưu (Saves)</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("my_jobs_027", "Lượt lưu (Saves)")}</span>
             <Bookmark className="w-4 h-4 text-purple-600" />
           </div>
           <div className="text-2xl font-black text-purple-600">{kpiStats.totalSaves.toLocaleString()}</div>
-          <span className="text-[11px] text-gray-400 block mt-0.5">Ứng viên lưu tin</span>
+          <span className="text-xs text-gray-400 block mt-0.5">{t("my_jobs_028", "Ứng viên lưu tin")}</span>
         </div>
 
         {/* Applications */}
         <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between text-gray-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">Hồ sơ ứng tuyển</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{t("my_jobs_029", "Hồ sơ ứng tuyển")}</span>
             <Users className="w-4 h-4 text-teal-600" />
           </div>
           <div className="text-2xl font-black text-teal-600">{kpiStats.totalApplications.toLocaleString()}</div>
-          <span className="text-[11px] text-gray-400 block mt-0.5">Tổng số CV đã nộp</span>
+          <span className="text-xs text-gray-400 block mt-0.5">{t("my_jobs_030", "Tổng số CV đã nộp")}</span>
         </div>
 
       </div>
@@ -314,12 +314,12 @@ export default function MyJobs() {
           {/* Status Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
             {[
-              { key: "ALL", label: "Tất cả" },
-              { key: "ACTIVE", label: "Đang tuyển" },
-              { key: "DRAFT", label: "Bản nháp" },
-              { key: "PAUSED", label: "Tạm dừng" },
-              { key: "EXPIRED", label: "Đã đóng" },
-              { key: "PENDING", label: "Chờ duyệt" }
+              { key: "ALL", label: t("my_jobs_031", "Tất cả") },
+              { key: "ACTIVE", label: t("my_jobs_014", "Đang tuyển") },
+              { key: "DRAFT", label: t("my_jobs_015", "Bản nháp") },
+              { key: "PAUSED", label: t("my_jobs_016", "Tạm dừng") },
+              { key: "EXPIRED", label: t("my_jobs_032", "Đã đóng") },
+              { key: "PENDING", label: t("my_jobs_018", "Chờ duyệt") }
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -342,7 +342,7 @@ export default function MyJobs() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm theo tiêu đề tin..."
+              placeholder={t("my_jobs_033", "Tìm kiếm theo tiêu đề tin...")}
               className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
             />
           </div>
@@ -354,14 +354,14 @@ export default function MyJobs() {
           <table className="w-full text-left text-xs">
             <thead className="bg-gray-50 text-gray-500 uppercase font-semibold border-b border-gray-100">
               <tr>
-                <th className="px-6 py-4">Chi tiết tin tuyển dụng</th>
-                <th className="px-6 py-4">Trạng thái</th>
-                <th className="px-6 py-4 text-center">Lượt xem</th>
-                <th className="px-6 py-4 text-center">Lượt lưu</th>
-                <th className="px-6 py-4 text-center">Hồ sơ CV</th>
-                <th className="px-6 py-4 text-center">Tỷ lệ nộp</th>
-                <th className="px-6 py-4">Hạn nộp</th>
-                <th className="px-6 py-4 text-right">Thao tác</th>
+                <th className="px-6 py-4">{t("my_jobs_034", "Chi tiết tin tuyển dụng")}</th>
+                <th className="px-6 py-4">{t("my_jobs_035", "Trạng thái")}</th>
+                <th className="px-6 py-4 text-center">{t("my_jobs_036", "Lượt xem")}</th>
+                <th className="px-6 py-4 text-center">{t("my_jobs_037", "Lượt lưu")}</th>
+                <th className="px-6 py-4 text-center">{t("my_jobs_038", "Hồ sơ CV")}</th>
+                <th className="px-6 py-4 text-center">{t("my_jobs_039", "Tỷ lệ nộp")}</th>
+                <th className="px-6 py-4">{t("my_jobs_040", "Hạn nộp")}</th>
+                <th className="px-6 py-4 text-right">{t("my_jobs_041", "Thao tác")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -369,15 +369,15 @@ export default function MyJobs() {
                 <tr>
                   <td colSpan="8" className="py-16 text-center text-gray-400">
                     <i className="fas fa-circle-notch fa-spin text-2xl text-emerald-600 mb-2"></i>
-                    <p className="text-xs">Đang tải danh sách tin tuyển dụng...</p>
+                    <p className="text-xs">{t("my_jobs_042", "Đang tải danh sách tin tuyển dụng...")}</p>
                   </td>
                 </tr>
               ) : filteredPosts.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-16 text-center text-gray-400">
                     <Briefcase className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                    <p className="text-sm font-semibold text-gray-600">Không tìm thấy tin tuyển dụng nào</p>
-                    <p className="text-xs mt-1">Hãy thử đổi bộ lọc hoặc tạo một bài đăng tuyển dụng mới.</p>
+                    <p className="text-sm font-semibold text-gray-600">{t("my_jobs_043", "Không tìm thấy tin tuyển dụng nào")}</p>
+                    <p className="text-xs mt-1">{t("my_jobs_044", "Hãy thử đổi bộ lọc hoặc tạo một bài đăng tuyển dụng mới.")}</p>
                   </td>
                 </tr>
               ) : (
@@ -397,12 +397,12 @@ export default function MyJobs() {
                         >
                           {job.title}
                         </Link>
-                        <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-500 flex-wrap">
+                        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 flex-wrap">
                           <span className="font-semibold text-gray-700">{job.position}</span>
                           <span>•</span>
                           <span>{job.level}</span>
                           <span>•</span>
-                          <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[10px]">{job.workMode}</span>
+                          <span className="bg-gray-100 px-1.5 py-0.5 rounded text-xs">{job.workMode}</span>
                           <span>•</span>
                           <span>{job.location}</span>
                         </div>
@@ -434,7 +434,7 @@ export default function MyJobs() {
                         <Link
                           to={`/employer/posts/${job.id}/applications`}
                           className="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-3 py-1.5 rounded-xl transition"
-                          title="Xem danh sách CV ứng tuyển cho tin này"
+                          title={t("my_jobs_045", "Xem danh sách CV ứng tuyển cho tin này")}
                         >
                           <Users className="w-3.5 h-3.5" />
                           <span>{job.applicationCount} CV</span>
@@ -449,7 +449,7 @@ export default function MyJobs() {
 
                       {/* Deadline */}
                       <td className="px-6 py-4 text-gray-500">
-                        {job.deadline ? new Date(job.deadline).toLocaleDateString("vi-VN") : "Không giới hạn"}
+                        {job.deadline ? new Date(job.deadline).toLocaleDateString("vi-VN") : t("my_jobs_046", "Không giới hạn")}
                       </td>
 
                       {/* Quick Actions */}
@@ -464,7 +464,7 @@ export default function MyJobs() {
                                 ? "text-amber-600 hover:bg-amber-50" 
                                 : "text-emerald-600 hover:bg-emerald-50"
                             }`}
-                            title={job.status === "ACTIVE" ? "Tạm dừng nhận CV" : "Tiếp tục tuyển dụng"}
+                            title={job.status === "ACTIVE" ? t("my_jobs_047", "Tạm dừng nhận CV") : t("my_jobs_048", "Tiếp tục tuyển dụng")}
                           >
                             {job.status === "ACTIVE" ? <PauseCircle className="w-4 h-4" /> : <PlayCircle className="w-4 h-4" />}
                           </button>
@@ -473,7 +473,7 @@ export default function MyJobs() {
                           <Link
                             to={`/employer/jobs/${job.id}/edit`}
                             className="p-2 text-gray-600 hover:text-emerald-600 rounded-xl hover:bg-emerald-50 transition"
-                            title="Chỉnh sửa tin"
+                            title={t("my_jobs_049", "Chỉnh sửa tin")}
                           >
                             <Edit3 className="w-4 h-4" />
                           </Link>
@@ -483,7 +483,7 @@ export default function MyJobs() {
                             type="button"
                             onClick={() => handleDuplicateJob(job)}
                             className="p-2 text-gray-500 hover:text-blue-600 rounded-xl hover:bg-blue-50 transition"
-                            title="Nhân bản bài đăng"
+                            title={t("my_jobs_050", "Nhân bản bài đăng")}
                           >
                             <Copy className="w-4 h-4" />
                           </button>
@@ -493,7 +493,7 @@ export default function MyJobs() {
                             type="button"
                             onClick={() => handleDeleteJob(job)}
                             className="p-2 text-gray-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition"
-                            title="Xóa tin đăng"
+                            title={t("my_jobs_051", "Xóa tin đăng")}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -511,14 +511,14 @@ export default function MyJobs() {
         {/* Footer Pagination */}
         {!loading && filteredPosts.length > 0 && (
           <div className="p-4 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between text-xs text-gray-500">
-            <span>Hiển thị {filteredPosts.length} tin tuyển dụng</span>
+            <span>{t("my_jobs_052", "Hiển thị")} {filteredPosts.length} {t("my_jobs_053", "tin tuyển dụng")}</span>
             <div className="flex items-center gap-2">
               <button
                 disabled={pagination.pageNumber === 0}
                 onClick={() => fetchPosts(pagination.pageNumber - 1)}
                 className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 font-bold"
               >
-                Trang trước
+                {t("my_jobs_054", "Trang trước")}
               </button>
               <span className="font-semibold">
                 {pagination.pageNumber + 1} / {pagination.totalPages}

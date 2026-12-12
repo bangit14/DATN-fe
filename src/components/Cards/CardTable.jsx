@@ -143,7 +143,7 @@ export default function AdminAllJobsTable({ color = "light" }) {
               {loading ? (
                  <tr><td colSpan="4" className="text-center py-10"><i className="fas fa-spinner fa-spin mr-2"></i> Loading...</td></tr>
               ) : posts.length === 0 ? (
-                 <tr><td colSpan="4" className="text-center py-10">Không có dữ liệu</td></tr>
+                 <tr><td colSpan="4" className="text-center py-10">{t("card_table_001", "Không có dữ liệu")}</td></tr>
               ) : (
                 posts.map((post) => (
                   <tr key={post.id} className="hover:bg-gray-100 transition duration-150">

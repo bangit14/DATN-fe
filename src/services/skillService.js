@@ -7,9 +7,9 @@ const SKILL_API_URL = "/skill/v1/skills";
 const skillService = {
   // --- PHẦN PUBLIC (AI CŨNG DÙNG ĐƯỢC) ---
 
-  // Tìm kiếm skill (hỗ trợ phân trang ListDataRes)
-  searchSkills: async (keyword = "", page = 1, size = 1000, categoryId = null) => {
-    const params = { q: keyword, page, size };
+  // Tìm kiếm skill (hỗ trợ phân trang ListDataRes & sắp xếp)
+  searchSkills: async (keyword = "", page = 1, size = 1000, categoryId = null, sortBy = "name", sortDir = "asc") => {
+    const params = { q: keyword, page, size, sortBy, sortDir };
     if (categoryId) params.categoryId = categoryId;
     const response = await apiClient.get(`${SKILL_API_URL}/search`, { params });
     return unwrap(response);
@@ -25,8 +25,8 @@ const skillService = {
     return unwrap(response);
   },
 
-  getAllCategories: async (page = 1, size = 1000, keyword = "") => {
-    const params = { page, size };
+  getAllCategories: async (page = 1, size = 1000, keyword = "", sortBy = "name", sortDir = "asc") => {
+    const params = { page, size, sortBy, sortDir };
     if (keyword) params.q = keyword;
     const response = await apiClient.get(CATEGORY_API_URL, { params });
     return unwrap(response) || [];

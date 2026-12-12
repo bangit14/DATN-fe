@@ -1,13 +1,15 @@
+import { useTranslation } from "react-i18next";
 import React from "react";
 import { SAMPLE_CV_DATA } from "./cvSampleData";
 
 export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#059669" }) {
+  const { t } = useTranslation();
   const cv = { ...SAMPLE_CV_DATA, ...data };
 
   return (
     <div 
       className="bg-white text-gray-900 shadow-2xl rounded-xs w-full max-w-[700px] min-h-[980px] mx-auto border border-gray-200 text-left selection:bg-emerald-100 overflow-hidden"
-      style={{ fontFamily: "'Noto Sans', sans-serif" }}
+      style={{ fontFamily: "'Roboto', 'Noto Sans', Arial, sans-serif" }}
     >
       {/* 1. Header with Accent Bar */}
       <div className="p-8 pb-6 border-b border-gray-100 bg-slate-50/70 relative">
@@ -16,7 +18,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight leading-tight">
-              {cv.fullName || "Nguyễn Duy Đăng Bảng"}
+              {cv.fullName || t("template_fresh_001", "Nguyễn Duy Đăng Bảng")}
             </h1>
             <p className="text-xs sm:text-sm font-extrabold tracking-wider uppercase mt-1" style={{ color: themeColor }}>
               {cv.title || "FRESHER JAVA"}
@@ -39,7 +41,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-2" style={{ color: themeColor }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
-            Mục tiêu nghề nghiệp & Giới thiệu
+            {t("template_fresh_002", "Mục tiêu nghề nghiệp & Giới thiệu")}
           </h2>
           <p className="text-[10.5px] text-gray-700 leading-relaxed text-justify pl-4 border-l-2 border-emerald-100">
             {cv.summary}
@@ -50,7 +52,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-2" style={{ color: themeColor }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
-            Kỹ năng chuyên môn
+            {t("template_fresh_003", "Kỹ năng chuyên môn")}
           </h2>
           <div className="pl-4 border-l-2 border-emerald-100 flex flex-wrap gap-1.5">
             {Array.isArray(cv.skills) && typeof cv.skills[0] === "object" ? (
@@ -73,7 +75,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: themeColor }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
-            Kinh nghiệm làm việc
+            {t("template_fresh_004", "Kinh nghiệm làm việc")}
           </h2>
           <div className="pl-4 border-l-2 border-emerald-100 space-y-4">
             {cv.experiences?.map((exp, idx) => (
@@ -99,7 +101,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: themeColor }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
-            Dự án nổi bật
+            {t("template_fresh_005", "Dự án nổi bật")}
           </h2>
           <div className="pl-4 border-l-2 border-emerald-100 space-y-3">
             {cv.projects?.map((proj, idx) => (
@@ -120,7 +122,7 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-2" style={{ color: themeColor }}>
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
-            Học vấn & Đào tạo
+            {t("template_fresh_006", "Học vấn & Đào tạo")}
           </h2>
           <div className="pl-4 border-l-2 border-emerald-100 space-y-2">
             {cv.educations?.map((edu, idx) => (

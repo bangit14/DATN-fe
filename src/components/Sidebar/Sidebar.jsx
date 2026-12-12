@@ -69,7 +69,7 @@ export default function Sidebar() {
               <span className="text-base font-bold tracking-tight text-gray-900 leading-none">
                 Viec<span className="text-emerald-600">Hub</span>
               </span>
-              <span className="text-[9px] text-emerald-600 font-bold tracking-wider uppercase mt-1">
+              <span className="text-xs text-emerald-600 font-bold tracking-wider uppercase mt-1">
                 Admin Portal
               </span>
             </div>
@@ -117,7 +117,7 @@ export default function Sidebar() {
             <hr className="my-4 md:min-w-full border-gray-200" />
             
             {/* Section: Quản trị viên */}
-            <h6 className="md:min-w-full text-gray-400 text-[11px] uppercase font-bold tracking-wider block pt-1 pb-3 no-underline">
+            <h6 className="md:min-w-full text-gray-400 text-xs uppercase font-bold tracking-wider block pt-1 pb-3 no-underline">
               {t("admin_section", "Quản trị viên")}
             </h6>
 
@@ -151,7 +151,7 @@ export default function Sidebar() {
             {/* Section: Cấu hình */}
             <hr className="my-4 md:min-w-full border-gray-200" />
             
-            <h6 className="md:min-w-full text-gray-400 text-[11px] uppercase font-bold tracking-wider block pt-1 pb-3 no-underline">
+            <h6 className="md:min-w-full text-gray-400 text-xs uppercase font-bold tracking-wider block pt-1 pb-3 no-underline">
               {t("settings_section", "Hệ thống")}
             </h6>
 
