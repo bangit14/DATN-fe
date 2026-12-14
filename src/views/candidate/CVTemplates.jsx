@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -51,6 +51,7 @@ export default function CVTemplates() {
   const { t } = useTranslation();
   const { user, isLoggedIn } = useAuth();
   const navigate = useNavigate();
+  const backTo = useLocation().state?.from; // set when opened from the profile page
   const [activeTemplateId, setActiveTemplateId] = useState("formal");
   const [cvData, setCvData] = useState(SAMPLE_CV_DATA);
   const [showCustomizeDrawer, setShowCustomizeDrawer] = useState(false);
@@ -137,7 +138,7 @@ export default function CVTemplates() {
       navigate(`/auth/login?redirect=${encodeURIComponent(`/candidate/cv-builder?template=${activeTemplateId}`)}`);
       return;
     }
-    navigate(`/candidate/cv-builder?template=${activeTemplateId}`);
+    navigate(`/candidate/cv-builder?template=${activeTemplateId}`, { state: { from: backTo } });
   };
 
   return (
@@ -150,11 +151,11 @@ export default function CVTemplates() {
         {/* Left: Back Link & Breadcrumb */}
         <div className="flex items-center gap-3">
           <Link
-            to="/cv-templates"
+            to={backTo || "/cv-templates"}
             className="text-gray-600 hover:text-gray-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="fas fa-chevron-left text-[10px]"></i>
-            <span>{t("back_to_cv_landing", "Quay lại trang tạo CV")}</span>
+            <span>{backTo ? t("back_to_profile", "Quay lại hồ sơ") : t("back_to_cv_landing", "Quay lại trang tạo CV")}</span>
           </Link>
 
           <span className="text-gray-600">|</span>

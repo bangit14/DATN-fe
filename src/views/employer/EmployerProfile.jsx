@@ -186,7 +186,6 @@ export default function EmployerProfile() {
                   >
                     <option value="MALE">{t("gender_male")}</option>
                     <option value="FEMALE">{t("gender_female")}</option>
-                    <option value="OTHER">{t("gender_other")}</option>
                     <option value="UNKNOWN">{t("gender_unknown")}</option>
                   </select>
                 </div>

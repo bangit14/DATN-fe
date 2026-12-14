@@ -6,7 +6,7 @@ const applyingService = {
     return apiClient.post("/applying/v1/apply", data);
   },
 
-  // Lấy lịch sử ứng tuyển của Candidate / Student
+  // Lấy lịch sử ứng tuyển của Candidate
   getMyApplications: () => {
     return apiClient.get("/applying/v1/candidate/my-applications");
   },
@@ -49,22 +49,6 @@ const applyingService = {
     return apiClient.post("/applying/v1/stats", jobPostIds);
   },
 
-  // --- 3. TALENT POOL & SOURCING ---
-  getTalentPool: () => {
-    return apiClient.get("/applying/v1/employer/talent-pool");
-  },
-
-  saveToTalentPool: (candidateData) => {
-    return apiClient.post("/applying/v1/employer/talent-pool", candidateData);
-  },
-
-  removeFromTalentPool: (candidateId) => {
-    return apiClient.delete(`/applying/v1/employer/talent-pool/${candidateId}`);
-  },
-
-  sendCandidateInvitation: (data) => {
-    return apiClient.post("/applying/v1/employer/talent-pool/invite", data);
-  }
 };
 
 export default applyingService;

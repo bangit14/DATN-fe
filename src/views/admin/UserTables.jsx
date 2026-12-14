@@ -297,7 +297,7 @@ export default function UserTables() {
     }
   };
 
-  const isCandidate = detailUser?.role === "CANDIDATE" || detailUser?.role === "STUDENT";
+  const isCandidate = detailUser?.role === "CANDIDATE";
   const isEmployer = detailUser?.role === "EMPLOYER";
   const hasActiveFilters = Boolean(searchInput || roleFilter || statusFilter);
 

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
-import apiClient from "services/apiClient";
+import jobService from "services/jobService";
 import profileService from "services/profileService";
 import ApplyModal from "components/Modals/ApplyModal";
 import { useAuth } from "context/AuthContext";

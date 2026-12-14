@@ -19,7 +19,6 @@ import {
   Layers, 
   Award,
   Globe,
-  Save,
   Send,
   HelpCircle
 } from "lucide-react";
@@ -29,7 +28,7 @@ export default function CreateJob() {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
-  const [submittingStatus, setSubmittingStatus] = useState(""); // "ACTIVE" | "DRAFT"
+  const [submittingStatus, setSubmittingStatus] = useState(""); 
   const [jdFile, setJdFile] = useState(null); // { name, text }: file JD đã tải, là nội dung ứng viên đọc và AI dùng để chấm CV
   const [readingJd, setReadingJd] = useState(false);
 
@@ -240,7 +239,6 @@ export default function CreateJob() {
         benefits: formData.benefits,
         jdText: jdFile?.text || null,
         duration: formData.duration,
-        status: statusToSet,
 
         skills: formData.skills.map(s => ({
           skillId: s.skillId,
@@ -250,7 +248,7 @@ export default function CreateJob() {
       };
 
       await jobService.createJob(payload);
-      toast.success(statusToSet === "DRAFT" ? t("create_job_009", "Đã lưu bản nháp tin tuyển dụng!") : t("create_job_010", "Đăng tin tuyển dụng thành công!"));
+      toast.success(t("create_job_010", "Đăng tin tuyển dụng thành công!"));
       navigate("/employer/my-jobs");
 
     } catch (error) {
@@ -284,15 +282,6 @@ export default function CreateJob() {
           >
             {t("create_job_014", "Hủy bỏ")}
           </Link>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleSubmit("DRAFT")}
-            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{t("create_job_015", "Lưu nháp")}</span>
-          </button>
           <button
             type="button"
             disabled={loading}
@@ -756,15 +745,6 @@ export default function CreateJob() {
           >
             {t("create_job_014", "Hủy bỏ")}
           </Link>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => handleSubmit("DRAFT")}
-            className="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-2 disabled:opacity-50"
-          >
-            <Save className="w-4 h-4" />
-            <span>{t("create_job_090", "Lưu dạng bản nháp")}</span>
-          </button>
           <button
             type="button"
             disabled={loading}

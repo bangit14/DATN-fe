@@ -8,7 +8,7 @@ import skillService from "services/skillService";
 import StatusBadge from "components/Shared/StatusBadge";
 import { getErrorMessage } from "utils/errorHandler";
 import {
-  ArrowLeft, Banknote, BarChart3, Briefcase, CalendarClock, CalendarPlus, Clock, Edit3, EyeOff, FileText, MapPin, Users, X,
+  ArrowLeft, Banknote, BarChart3, Briefcase, CalendarClock, CalendarPlus, Clock, Edit3, Eye, EyeOff, FileText, MapPin, Users, X,
 } from "lucide-react";
 
 const WORK_MODE = { ONSITE: ["work_mode_onsite", "Tại văn phòng"], REMOTE: ["work_mode_remote", "Từ xa"], HYBRID: ["work_mode_hybrid", "Linh hoạt"] };
@@ -98,11 +98,13 @@ export function JobDetailContent({ id, onClose, onChanged }) {
     return () => { cancelled = true; };
   }, [id, t]);
 
-  // The backend can hide an active post but has no way to show it again yet.
-  const handleHide = async () => {
+  const handleToggleHidden = async () => {
+    const hiding = job.status === "ACTIVE";
     const result = await Swal.fire({
-      title: t("my_jobs_hide_title", "Ẩn tin tuyển dụng?"),
-      text: t("my_jobs_003", "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên."),
+      title: hiding ? t("my_jobs_hide_title", "Ẩn tin tuyển dụng?") : t("my_jobs_show_title", "Hiện lại tin tuyển dụng?"),
+      text: hiding
+        ? t("my_jobs_003", "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên.")
+        : t("my_jobs_show_text", "Tin sẽ hiển thị lại cho ứng viên tìm kiếm và ứng tuyển."),
       icon: "question",
       showCancelButton: true,
       confirmButtonColor: "#00873d",
@@ -110,11 +112,12 @@ export function JobDetailContent({ id, onClose, onChanged }) {
       cancelButtonText: t("my_jobs_006", "Hủy"),
     });
     if (!result.isConfirmed) return;
+    const status = hiding ? "HIDDEN" : "ACTIVE";
     try {
-      await jobService.hidePost(job.id);
-      setJob((prev) => ({ ...prev, status: "HIDDEN" }));
-      toast.success(t("my_jobs_hidden", "Đã ẩn tin tuyển dụng."));
-      onChanged?.({ ...job, status: "HIDDEN" });
+      await jobService.hidePost(job.id); // toggles ACTIVE <-> HIDDEN
+      setJob((prev) => ({ ...prev, status }));
+      toast.success(hiding ? t("my_jobs_hidden", "Đã ẩn tin tuyển dụng.") : t("my_jobs_shown", "Đã hiện lại tin tuyển dụng."));
+      onChanged?.({ ...job, status });
     } catch (error) {
       toast.error(getErrorMessage(error, t, "my_jobs_hide_error"));
     }
@@ -205,14 +208,14 @@ export function JobDetailContent({ id, onClose, onChanged }) {
               {t("edit_post", "Chỉnh sửa")}
             </Link>
           )}
-          {job.status === "ACTIVE" && (
+          {(job.status === "ACTIVE" || job.status === "HIDDEN") && (
             <button
               type="button"
-              onClick={handleHide}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+              onClick={handleToggleHidden}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700"
             >
-              <EyeOff className="h-4 w-4" />
-              {t("hide_post", "Ẩn tin")}
+              {job.status === "ACTIVE" ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {job.status === "ACTIVE" ? t("hide_post", "Ẩn tin") : t("my_jobs_show", "Hiện lại tin")}
             </button>
           )}
         </div>
@@ -222,7 +225,10 @@ export function JobDetailContent({ id, onClose, onChanged }) {
         {(job.status === "REJECTED" || job.status === "HIDDEN" || job.status === "EXPIRED") && (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             {job.status === "REJECTED"
-              ? t("job_detail_rejected", "Tin đã bị quản trị viên từ chối và không hiển thị với ứng viên. Hãy chỉnh sửa lại nội dung.")
+              ? <>
+                  {t("job_detail_removed", "Tin đã bị quản trị viên gỡ và không hiển thị với ứng viên. Bạn không thể tự hiện lại tin này; hãy liên hệ quản trị viên nếu cần.")}
+                  {job.removedReason && <><br /><b>{t("job_detail_removed_reason", "Lý do:")}</b> {job.removedReason}</>}
+                </>
               : job.status === "HIDDEN"
                 ? t("job_detail_hidden", "Tin đang ẩn, ứng viên không tìm thấy tin này.")
                 : t("job_detail_expired", "Tin đã hết hạn nhận hồ sơ.")}

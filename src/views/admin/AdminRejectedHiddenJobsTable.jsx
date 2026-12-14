@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
+import { restorePost } from "./moderatePost";
 import jobService from "services/jobService";
 import AdminPostViewModal from "components/Modals/AdminPostViewModal";
 import AdminPagination from "components/common/AdminPagination";
@@ -99,26 +99,9 @@ export default function AdminRejectedHiddenJobsTable() {
     }
   };
 
-  const onRestoreHiddenPost = async (post) => {
-    const result = await Swal.fire({
-      title: t("admin_rejected_hidden_jobs_table_001", "Khôi phục tin tuyển dụng?"),
-      text: t("admin_rejected_hidden_jobs_table_002", "Tin \"{{v0}}\" sẽ được chuyển sang trạng thái đang hiển thị.", { v0: post.title }),
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonColor: "#059669",
-      confirmButtonText: t("admin_rejected_hidden_jobs_table_003", "Khôi phục"),
-      cancelButtonText: t("admin_rejected_hidden_jobs_table_004", "Hủy"),
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await jobService.hidePost(post.id);
-        toast.success(t("admin_rejected_hidden_jobs_table_005", "Đã khôi phục hiển thị tin tuyển dụng"));
-        fetchData(page);
-      } catch {
-        toast.error(t("admin_rejected_hidden_jobs_table_006", "Không thể khôi phục tin"));
-      }
-    }
+  // HR-hidden posts are the employer's choice; the admin only restores posts it took down.
+  const onRestorePost = async (post) => {
+    if (await restorePost(post, t)) fetchData(page);
   };
 
   const renderStatus = (status) => {
@@ -126,7 +109,7 @@ export default function AdminRejectedHiddenJobsTable() {
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
           <i className="fas fa-times-circle text-[11px] text-red-500" />
-          {t("admin_rejected_hidden_jobs_table_007", "Bị từ chối")}
+          {t("admin_post_removed", "Đã gỡ")}
         </span>
       );
     }
@@ -176,7 +159,7 @@ export default function AdminRejectedHiddenJobsTable() {
             >
               <option value="">{t("hidden_and_rejected", "Ẩn & Từ chối")}</option>
               <option value="HIDDEN">{t("admin_rejected_hidden_jobs_table_008", "Đã ẩn")}</option>
-              <option value="REJECTED">{t("admin_rejected_hidden_jobs_table_007", "Bị từ chối")}</option>
+              <option value="REJECTED">{t("admin_post_removed", "Đã gỡ")}</option>
             </select>
 
             {hasActiveFilters && (
@@ -264,7 +247,12 @@ export default function AdminRejectedHiddenJobsTable() {
                       </span>
                     </td>
 
-                    <td className="px-5 py-3.5 whitespace-nowrap">{renderStatus(post.status)}</td>
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      {renderStatus(post.status)}
+                      {post.status === "REJECTED" && post.removedReason && (
+                        <div className="mt-1 max-w-[220px] truncate text-xs text-red-600" title={post.removedReason}>{post.removedReason}</div>
+                      )}
+                    </td>
 
                     <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
                       {formatDate(post.createdAt)}
@@ -280,15 +268,15 @@ export default function AdminRejectedHiddenJobsTable() {
                           <i className="fas fa-eye text-[11px]" />
                           <span>{t("view", "Xem")}</span>
                         </button>
-                        {post.status === "HIDDEN" && (
+                        {post.status === "REJECTED" && (
                           <button
                             type="button"
-                            onClick={() => onRestoreHiddenPost(post)}
+                            onClick={() => onRestorePost(post)}
                             title={t("admin_rejected_hidden_jobs_table_018", "Khôi phục hiển thị")}
                             className="inline-flex h-8 items-center gap-1 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
                           >
                             <i className="fas fa-rotate-left text-[11px]" />
-                            <span>{t("admin_rejected_hidden_jobs_table_019", "Hiện lại")}</span>
+                            <span>{t("admin_rejected_hidden_jobs_table_003", "Khôi phục")}</span>
                           </button>
                         )}
                       </div>

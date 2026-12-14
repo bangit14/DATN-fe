@@ -100,7 +100,7 @@ export default function JobList() {
     setLoading(true);
     setLoadError(false);
     try {
-      if (isAiMatching && (user?.role === "CANDIDATE" || user?.role === "STUDENT")) {
+      if (isAiMatching && user?.role === "CANDIDATE") {
         // AI Matching Flow
         const myCVs = await cvService.getMyCVs();
         if (myCVs && myCVs.length > 0) {
@@ -265,7 +265,7 @@ export default function JobList() {
               )}
             </button>
 
-            {(user?.role === "CANDIDATE" || user?.role === "STUDENT") && (
+            {user?.role === "CANDIDATE" && (
               <button
                 type="button"
                 onClick={() => setIsAiMatching(!isAiMatching)}

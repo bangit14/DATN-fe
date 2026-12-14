@@ -132,27 +132,6 @@ const authService = {
     }
   },
 
-  // 1. Quản lý tài khoản & công ty: Kích hoạt tài khoản qua invitation_tokens
-  verifyInvitationToken: async (token) => {
-    try {
-      const response = await apiClient.get(`${AUTH_URL}/invitations/verify`, {
-        params: { token }
-      });
-      return response.data?.data || response.data;
-    } catch (e) {
-      throw e; // never fabricate an invitation when verification fails
-    }
-  },
-
-  acceptInvitation: async ({ token, password, fullName, phone }) => {
-    const response = await apiClient.post(`${AUTH_URL}/invitations/accept`, {
-      token,
-      password,
-      fullName,
-      phone
-    });
-    return response.data?.data || response.data;
-  }
 };
 
 export default authService;

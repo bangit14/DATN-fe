@@ -72,11 +72,6 @@ const jobService = {
     });
   },
 
-  getApplicationDetail: async (applicationId) => {
-    const response = await apiClient.get(`/applications/${applicationId}`);
-    return unwrap(response);
-  },
-
   getAdminJobDetail: async (postId) => {
     const response = await apiClient.get(`${JOB_API_URL}/admin/detail`, {
       params: { postId }
@@ -99,13 +94,6 @@ const jobService = {
     }
     
     return jobData;
-  },
-
-  updateApplicationStatus: async (applicationId, status) => {
-    const response = await apiClient.put(`/applications/${applicationId}/status`, null, {
-        params: { status }
-    });
-    return unwrap(response);
   },
 
   // File JD (pdf/docx/txt): backend đọc chữ (Tika); trả tiêu đề + jdText để nhân viên kiểm tra rồi đăng tin
@@ -133,11 +121,17 @@ const jobService = {
     return unwrap(response);
   },
 
-  getStudentPublicProfile: async (candidateId) => {
-    const response = await apiClient.get(`${PROFILE_API_URL}/${candidateId}`);
+
+  // Admin: take a post down with a reason / put it back (only an admin can).
+  removePost: async (postId, reason) => {
+    const response = await apiClient.patch(`${JOB_API_URL}/reject`, { reason }, { params: { postId } });
     return unwrap(response);
   },
 
+  restorePost: async (postId) => {
+    const response = await apiClient.patch(`${JOB_API_URL}/approve`, {}, { params: { postId } });
+    return unwrap(response);
+  },
 
   hidePost: async (postId) => {
     const response = await apiClient.patch(`${JOB_API_URL}/hide`, null, {
@@ -153,22 +147,6 @@ const jobService = {
     return unwrap(response);
   },
 
-  changeJobStatus: async (postId, status) => {
-    const response = await apiClient.patch(`${JOB_API_URL}/employer/posts/${postId}/status`, null, {
-      params: { status }
-    });
-    return unwrap(response);
-  },
-
-  deleteJob: async (postId) => {
-    const response = await apiClient.delete(`${JOB_API_URL}/employer/posts/${postId}`);
-    return unwrap(response);
-  },
-
-  duplicateJob: async (postId) => {
-    const response = await apiClient.post(`${JOB_API_URL}/employer/posts/${postId}/duplicate`);
-    return unwrap(response);
-  }
 };
 
 export default jobService;

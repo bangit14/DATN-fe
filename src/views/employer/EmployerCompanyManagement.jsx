@@ -145,7 +145,7 @@ export default function EmployerCompanyManagement() {
 
       // Try fetching members from BE
       try {
-        const mems = await profileService.getCompanyMembers();
+        const mems = await profileService.getCompanyMembers(profile?.company?.id);
         if (mems && mems.length > 0) {
           // Normalize member items
           setMembers(mems.map((m, idx) => ({
@@ -199,14 +199,8 @@ export default function EmployerCompanyManagement() {
     if (!file) return;
     try {
       toast.info(t("employer_company_management_009", "Đang tải lên logo..."));
-      // Simulate/call service
-      const localUrl = URL.createObjectURL(file);
-      setCompany(prev => ({ ...prev, logoUrl: localUrl }));
-      try {
-        await profileService.uploadCompanyLogo(file);
-      } catch (err) {
-        // simulated
-      }
+      const updated = await profileService.uploadCompanyLogo(file);
+      setCompany(prev => ({ ...prev, logoUrl: updated?.logoUrl || prev.logoUrl }));
       toast.success(t("employer_company_management_010", "Cập nhật logo thành công!"));
     } catch (err) {
       toast.error(t("employer_company_management_011", "Không thể tải lên logo."));

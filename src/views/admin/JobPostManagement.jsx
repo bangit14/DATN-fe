@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import Swal from "sweetalert2";
-import apiClient from "services/apiClient";
+import { removePostWithReason, restorePost } from "./moderatePost";
 import jobService from "services/jobService";
 import AdminPostViewModal from "components/Modals/AdminPostViewModal";
 import AdminPagination from "components/common/AdminPagination";
@@ -139,61 +138,12 @@ export default function AdminAllJobsTable() {
     }
   };
 
-  const onToggleHidePost = async (post) => {
-    const isHidden = post.status === "HIDDEN";
-    const result = await Swal.fire({
-      title: isHidden ? t("job_post_management_001", "Hiển thị lại tin?") : t("confirm_hide_title", "Xác nhận ẩn bài?"),
-      text: isHidden
-        ? t("job_post_management_002", "Tin tuyển dụng sẽ hiển thị lại với ứng viên.")
-        : t("confirm_hide_text", "Bài viết sẽ không còn hiển thị với ứng viên."),
-      icon: isHidden ? "question" : "warning",
-      showCancelButton: true,
-      confirmButtonColor: isHidden ? "#059669" : "#d33",
-      confirmButtonText: isHidden ? t("job_post_management_003", "Hiện lại") : t("hide", "Ẩn ngay"),
-      cancelButtonText: t("cancel", "Hủy"),
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await jobService.hidePost(post.id);
-        toast.success(isHidden ? t("job_post_management_004", "Đã khôi phục hiển thị bài viết") : t("success", "Đã ẩn bài viết"));
-        fetchData(page);
-      } catch {
-        toast.error(t("error", "Có lỗi xảy ra"));
-      }
-    }
+  const onRemovePost = async (post) => {
+    if (await removePostWithReason(post, t)) fetchData(page);
   };
 
-  const onApprovePost = async (postId) => {
-    try {
-      await apiClient.patch("/jobs/approve", null, { params: { postId } });
-      toast.success(t("job_post_management_005", "Đã phê duyệt tin tuyển dụng"));
-      fetchData(page);
-    } catch {
-      toast.error(t("job_post_management_006", "Không thể phê duyệt bài viết"));
-    }
-  };
-
-  const onRejectPost = async (postId) => {
-    const result = await Swal.fire({
-      title: t("job_post_management_007", "Từ chối tin tuyển dụng?"),
-      text: t("job_post_management_008", "Tin sẽ được chuyển sang trạng thái bị từ chối."),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      confirmButtonText: t("job_post_management_009", "Từ chối"),
-      cancelButtonText: t("job_post_management_010", "Hủy"),
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await apiClient.patch("/jobs/reject", null, { params: { postId } });
-        toast.success(t("job_post_management_011", "Đã từ chối tin tuyển dụng"));
-        fetchData(page);
-      } catch {
-        toast.error(t("job_post_management_012", "Không thể từ chối bài viết"));
-      }
-    }
+  const onRestorePost = async (post) => {
+    if (await restorePost(post, t)) fetchData(page);
   };
 
   const renderStatus = (status) => {
@@ -216,7 +166,7 @@ export default function AdminAllJobsTable() {
         return (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-            {t("job_post_management_015", "Bị từ chối")}
+            {t("admin_post_removed", "Đã gỡ")}
           </span>
         );
       case "HIDDEN":
@@ -300,7 +250,7 @@ export default function AdminAllJobsTable() {
               <option value="ACTIVE">{t("job_post_management_013", "Đang hiển thị")}</option>
               <option value="PENDING">{t("job_post_management_014", "Chờ duyệt")}</option>
               <option value="HIDDEN">{t("job_post_management_016", "Đã ẩn")}</option>
-              <option value="REJECTED">{t("job_post_management_015", "Bị từ chối")}</option>
+              <option value="REJECTED">{t("admin_post_removed", "Đã gỡ")}</option>
             </select>
 
             <select
@@ -412,7 +362,12 @@ export default function AdminAllJobsTable() {
 
                     <td className="px-5 py-3.5 whitespace-nowrap">{renderWorkMode(post.workMode)}</td>
 
-                    <td className="px-5 py-3.5 whitespace-nowrap">{renderStatus(post.status)}</td>
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      {renderStatus(post.status)}
+                      {post.status === "REJECTED" && post.removedReason && (
+                        <div className="mt-1 max-w-[220px] truncate text-xs text-red-600" title={post.removedReason}>{post.removedReason}</div>
+                      )}
+                    </td>
 
                     <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500">
                       <div>{formatDate(post.createdAt)}</div>
@@ -433,39 +388,26 @@ export default function AdminAllJobsTable() {
                           <span>{t("view", "Xem")}</span>
                         </button>
 
-                        {post.status === "PENDING" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => onApprovePost(post.id)}
-                              title={t("job_post_management_028", "Phê duyệt tin")}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition hover:bg-emerald-600 hover:text-white"
-                            >
-                              <i className="fas fa-check text-xs" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onRejectPost(post.id)}
-                              title={t("job_post_management_029", "Từ chối tin")}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600 transition hover:bg-red-600 hover:text-white"
-                            >
-                              <i className="fas fa-times text-xs" />
-                            </button>
-                          </>
-                        )}
-
-                        {(post.status === "ACTIVE" || post.status === "HIDDEN") && (
+                        {post.status === "REJECTED" || post.status === "PENDING" ? (
                           <button
                             type="button"
-                            onClick={() => onToggleHidePost(post)}
-                            title={post.status === "HIDDEN" ? t("job_post_management_030", "Hiện lại tin") : t("job_post_management_031", "Ẩn tin")}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                              post.status === "HIDDEN"
-                                ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white"
-                                : "bg-red-50 text-red-600 hover:bg-red-600 hover:text-white"
-                            }`}
+                            onClick={() => onRestorePost(post)}
+                            title={t("admin_rejected_hidden_jobs_table_003", "Khôi phục")}
+                            aria-label={t("admin_rejected_hidden_jobs_table_003", "Khôi phục")}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition hover:bg-emerald-600 hover:text-white"
                           >
-                            <i className={`fas ${post.status === "HIDDEN" ? "fa-eye" : "fa-eye-slash"} text-xs`} />
+                            <i className="fas fa-rotate-left text-xs" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {post.status !== "REJECTED" && post.status !== "EXPIRED" && (
+                          <button
+                            type="button"
+                            onClick={() => onRemovePost(post)}
+                            title={t("admin_remove_post", "Gỡ tin")}
+                            aria-label={t("admin_remove_post", "Gỡ tin")}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600 transition hover:bg-red-600 hover:text-white"
+                          >
+                            <i className="fas fa-ban text-xs" aria-hidden="true" />
                           </button>
                         )}
                       </div>

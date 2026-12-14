@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 import cvService from "services/cvService";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
 import EmptyState from "components/common/EmptyState";
@@ -105,7 +106,15 @@ export default function CVManagement() {
       setDeleteConfirm({ isOpen: false, id: null, name: "" });
       await loadCVs();
     } catch (error) {
-      toast.error(error?.response?.data?.code === "CV_IN_USE" ? getErrorMessage(error, t) : t("delete_cv_failed", "Xóa CV thất bại"));
+      // Close the confirm dialog first: a corner toast behind it is easy to miss.
+      setDeleteConfirm({ isOpen: false, id: null, name: "" });
+      Swal.fire({
+        icon: "warning",
+        title: t("delete_cv_failed", "Xóa CV thất bại"),
+        text: getErrorMessage(error, t, "delete_cv_failed"),
+        confirmButtonColor: "#00873d",
+        confirmButtonText: t("close", "Đóng"),
+      });
     }
   };
 

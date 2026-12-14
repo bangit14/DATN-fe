@@ -157,10 +157,10 @@ export default function EmployerDashboard() {
                 <li key={app.id}>
                   <Link to={`/employer/candidates/${app.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50">
                     <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-bold text-emerald-700">
-                      {(app.studentName || "?").trim().split(" ").pop()?.[0] || "?"}
+                      {(app.candidateName || "?").trim().split(" ").pop()?.[0] || "?"}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-gray-900">{app.studentName}</span>
+                      <span className="block truncate text-sm font-semibold text-gray-900">{app.candidateName}</span>
                       <span className="block truncate text-xs text-gray-500">{app.jobTitle}</span>
                     </span>
                     <span className="flex-shrink-0 text-xs text-gray-400 tabular-nums">{formatDate(app.appliedAt, lang)}</span>

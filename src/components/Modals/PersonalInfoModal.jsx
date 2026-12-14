@@ -276,7 +276,7 @@ export default function PersonalInfoModal({
                 <option value="">{t("personal_info_modal_018", "Chọn giới tính")}</option>
                 <option value="MALE">Nam</option>
                 <option value="FEMALE">{t("personal_info_modal_019", "Nữ")}</option>
-                <option value="OTHER">{t("personal_info_modal_020", "Khác")}</option>
+                <option value="UNKNOWN">{t("personal_info_modal_020", "Khác")}</option>
               </select>
             </div>
           </div>

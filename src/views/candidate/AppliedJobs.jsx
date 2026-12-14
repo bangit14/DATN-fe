@@ -39,7 +39,7 @@ export default function AppliedJobs() {
   const renderStatusBadge = (status) => {
     switch (status) {
       case "SHORTLISTED":
-      case "INTERVIEW":
+      case "INTERVIEWING":
       case "HIRED":
         return (
           <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1.5">

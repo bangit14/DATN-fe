@@ -72,6 +72,20 @@ export default function TemplateFresh({ data = SAMPLE_CV_DATA, themeColor = "#05
           </div>
         </div>
 
+        {cv.languages?.some((l) => l?.name) && (
+          <div>
+            <h2 className="text-xs font-black uppercase tracking-wider mb-2 flex items-center gap-2" style={{ color: themeColor }}>
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: themeColor }}></span>
+              {t("cv_h_languages", "Ngoại ngữ")}
+            </h2>
+            <ul className="pl-4 border-l-2 border-emerald-100 space-y-1 text-[11px] text-gray-700">
+              {cv.languages.filter((l) => l?.name).map((lang, idx) => (
+                <li key={idx}><b className="text-gray-900">{lang.name}</b>{lang.level ? ` (${lang.level})` : ""}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Experience */}
         <div>
           <h2 className="text-xs font-black uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: themeColor }}>

@@ -21,7 +21,6 @@ import Login from 'views/auth/Login';
 import EmployerLogin from 'views/auth/EmployerLogin';
 import Register from 'views/auth/Register';
 import ForgotPassword from 'views/auth/ForgotPassword';
-import AcceptInvitation from 'views/auth/AcceptInvitation';
 
 // Candidate Views
 import CandidateDashboard from 'views/candidate/CandidateDashboard';
@@ -72,20 +71,16 @@ export const AppRouter: React.FC = () => {
           <Route path="/employer/login" element={<EmployerLogin />} />
         </Route>
 
-        {/* Public Accept Invitation */}
-        <Route path="/accept-invitation" element={<AcceptInvitation />} />
-
         {/* Auth Routes */}
         <Route path="/auth" element={<AuthLayout />}>
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="forgotpassword" element={<ForgotPassword />} />
-          <Route path="accept-invitation" element={<AcceptInvitation />} />
           <Route index element={<Navigate to="/auth/login" replace />} />
         </Route>
 
         {/* Candidate Protected Routes */}
-        <Route element={<PrivateRoute allowedRoles={['CANDIDATE', 'STUDENT']} />}>
+        <Route element={<PrivateRoute allowedRoles={['CANDIDATE']} />}>
           {/* Standalone Fullscreen Studio Pages */}
           <Route path="/candidate/cv-templates" element={<CVTemplates />} />
           <Route path="/candidate/cv-builder" element={<CVBuilder />} />

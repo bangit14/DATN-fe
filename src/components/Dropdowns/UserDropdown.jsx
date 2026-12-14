@@ -114,7 +114,7 @@ const UserDropdown = () => {
               <span>{t("my_profile", "Hồ sơ của tôi")}</span>
             </Link>
 
-            {(role === "CANDIDATE" || role === "STUDENT") && (
+            {role === "CANDIDATE" && (
               <>
                 <Link
                   to="/candidate/cv-management"

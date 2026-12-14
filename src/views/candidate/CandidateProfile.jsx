@@ -135,10 +135,10 @@ export default function CandidateProfile() {
       await profileService.updateBasicProfile({
         fullName: formData.fullName,
         headline: formData.headline,
-        phone: formData.phone,
+        phone: formData.phone || null,
         dob: formattedDob || null,
-        gender: formData.gender,
-        address: formData.address
+        gender: formData.gender || null, // "" (not chosen) is not a valid gender for the API
+        address: formData.address || null
       });
 
       if (avatarFile) {
@@ -371,7 +371,7 @@ export default function CandidateProfile() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <i className="far fa-user text-gray-400 w-3 text-center"></i>
-                      <span>{profile.gender === "FEMALE" ? t("female", "Nữ") : profile.gender === "MALE" ? t("male", "Nam") : t("not_provided", "Chưa cập nhật")}</span>
+                      <span>{profile.gender === "FEMALE" ? t("female", "Nữ") : profile.gender === "MALE" ? t("male", "Nam") : profile.gender === "UNKNOWN" ? t("personal_info_modal_020", "Khác") : t("not_provided", "Chưa cập nhật")}</span>
                     </div>
                     <div className="flex items-start gap-1.5 sm:col-span-2">
                       <i className="fas fa-map-marker-alt text-gray-400 w-3 text-center mt-0.5"></i>
@@ -906,7 +906,7 @@ export default function CandidateProfile() {
               {/* Primary button: Xem và Tải CV */}
               <button
                 type="button"
-                onClick={() => navigate("/candidate/cv-templates")}
+                onClick={() => navigate("/candidate/cv-templates", { state: { from: "/profile" } })}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black text-xs py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>{t("view_and_download_cv_btn", "Xem và Tải CV")}</span>

@@ -106,10 +106,10 @@ export default function CandidatesManagement() {
         apps = [
           {
             id: "app-101",
-            studentId: "stu-1",
-            studentName: "Nguyễn Văn Hùng",
-            studentAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Nhân viên kinh doanh B2B • 2 năm ngành thiết bị văn phòng",
+            candidateUserId: "stu-1",
+            candidateName: "Nguyễn Văn Hùng",
+            candidateAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Nhân viên kinh doanh B2B • 2 năm ngành thiết bị văn phòng",
             email: "hung.nguyen@example.com",
             phone: "0900 000 101",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
@@ -124,10 +124,10 @@ export default function CandidatesManagement() {
           },
           {
             id: "app-102",
-            studentId: "stu-2",
-            studentName: "Trần Thị Mai Phương",
-            studentAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Tư vấn bán hàng bán lẻ • Cửa hàng mỹ phẩm",
+            candidateUserId: "stu-2",
+            candidateName: "Trần Thị Mai Phương",
+            candidateAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Tư vấn bán hàng bán lẻ • Cửa hàng mỹ phẩm",
             email: "phuong.tran@example.com",
             phone: "0900 000 102",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
@@ -142,15 +142,15 @@ export default function CandidatesManagement() {
           },
           {
             id: "app-103",
-            studentId: "stu-3",
-            studentName: "Lê Minh Tuấn",
-            studentAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Telesales • Bảo hiểm và tài chính tiêu dùng",
+            candidateUserId: "stu-3",
+            candidateName: "Lê Minh Tuấn",
+            candidateAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Telesales • Bảo hiểm và tài chính tiêu dùng",
             email: "tuan.le@example.com",
             phone: "0900 000 103",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
             jobPostId: postId || "job-1",
-            status: "INTERVIEW",
+            status: "INTERVIEWING",
             appliedAt: "2025-06-15T09:00:00Z",
             cvUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
             coverLetter: "Em thực hiện trung bình 120 cuộc gọi mỗi ngày, tỉ lệ chốt hợp đồng 9%, quen làm việc theo KPI tuần.",
@@ -160,10 +160,10 @@ export default function CandidatesManagement() {
           },
           {
             id: "app-104",
-            studentId: "stu-4",
-            studentName: "Phạm Hải Đăng",
-            studentAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Chuyên viên Marketing • Chuyển sang mảng kinh doanh",
+            candidateUserId: "stu-4",
+            candidateName: "Phạm Hải Đăng",
+            candidateAvatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Chuyên viên Marketing • Chuyển sang mảng kinh doanh",
             email: "dang.pham@example.com",
             phone: "0900 000 104",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
@@ -178,10 +178,10 @@ export default function CandidatesManagement() {
           },
           {
             id: "app-105",
-            studentId: "stu-5",
-            studentName: "Hoàng Bích Ngọc",
-            studentAvatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Trưởng nhóm chăm sóc khách hàng • Thương mại điện tử",
+            candidateUserId: "stu-5",
+            candidateName: "Hoàng Bích Ngọc",
+            candidateAvatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Trưởng nhóm chăm sóc khách hàng • Thương mại điện tử",
             email: "ngoc.hoang@example.com",
             phone: "0900 000 105",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
@@ -196,10 +196,10 @@ export default function CandidatesManagement() {
           },
           {
             id: "app-106",
-            studentId: "stu-6",
-            studentName: "Đỗ Quốc Bảo",
-            studentAvatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
-            studentHeadline: "Giám sát bán hàng khu vực • Ngành hàng tiêu dùng",
+            candidateUserId: "stu-6",
+            candidateName: "Đỗ Quốc Bảo",
+            candidateAvatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+            candidateHeadline: "Giám sát bán hàng khu vực • Ngành hàng tiêu dùng",
             email: "bao.do@example.com",
             phone: "0900 000 106",
             jobTitle: jobDetail?.title || t("candidates_management_003", "Nhân viên kinh doanh"),
@@ -226,9 +226,9 @@ export default function CandidatesManagement() {
   // Filter candidates
   const filteredCandidates = candidates.filter(c => {
     const matchesSearch = !searchQuery.trim() || 
-      c.studentName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.candidateName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.studentHeadline?.toLowerCase().includes(searchQuery.toLowerCase());
+      c.candidateHeadline?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
     return matchesSearch && matchesStatus;
   }).sort((a, b) => (b.matchScore ?? -1) - (a.matchScore ?? -1)); // best AI match first, unscored last
@@ -249,7 +249,7 @@ export default function CandidatesManagement() {
       setSelectedCandidate(prev => ({ ...prev, status: newStatus }));
     }
 
-    toast.success(t("candidates_management_004", "Đã chuyển ứng viên {{v0}} sang trạng thái: {{v1}}", { v0: candidate.studentName, v1: t(`stage_${newStatus}`, newStatus) }));
+    toast.success(t("candidates_management_004", "Đã chuyển ứng viên {{v0}} sang trạng thái: {{v1}}", { v0: candidate.candidateName, v1: t(`stage_${newStatus}`, newStatus) }));
   };
 
   return (
@@ -380,16 +380,16 @@ export default function CandidatesManagement() {
                         >
                           <div className="flex items-start gap-3 mb-2">
                             <img
-                              src={candidate.studentAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
-                              alt={candidate.studentName}
+                              src={candidate.candidateAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
+                              alt={candidate.candidateName}
                               className="w-10 h-10 rounded-full object-cover border border-gray-200 flex-shrink-0"
                             />
                             <div className="min-w-0 flex-1">
                               <h4 className="font-bold text-gray-900 text-sm group-hover:text-emerald-600 transition truncate">
-                                {candidate.studentName}
+                                {candidate.candidateName}
                               </h4>
                               <p className="text-xs text-gray-500 truncate">
-                                {candidate.studentHeadline || t("candidates_management_013", "Ứng viên")}
+                                {candidate.candidateHeadline || t("candidates_management_013", "Ứng viên")}
                               </p>
                             </div>
                             <MatchBadge app={candidate} />
@@ -455,8 +455,8 @@ export default function CandidatesManagement() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <img
-                          src={candidate.studentAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
-                          alt={candidate.studentName}
+                          src={candidate.candidateAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
+                          alt={candidate.candidateName}
                           className="w-10 h-10 rounded-full object-cover border border-gray-200"
                         />
                         <div>
@@ -464,7 +464,7 @@ export default function CandidatesManagement() {
                             onClick={() => setSelectedCandidate(candidate)}
                             className="font-bold text-gray-900 text-sm hover:text-emerald-600 transition block text-left"
                           >
-                            {candidate.studentName}
+                            {candidate.candidateName}
                           </button>
                           <span className="text-gray-400 text-xs block">{candidate.email}</span>
                         </div>
@@ -537,19 +537,19 @@ export default function CandidatesManagement() {
             <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-gray-50 to-white">
               <div className="flex items-center gap-4">
                 <img
-                  src={selectedCandidate.studentAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
-                  alt={selectedCandidate.studentName}
+                  src={selectedCandidate.candidateAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"}
+                  alt={selectedCandidate.candidateName}
                   className="w-14 h-14 rounded-2xl object-cover border-2 border-emerald-500 shadow-md"
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xl font-bold text-gray-900">{selectedCandidate.studentName}</h3>
+                    <h3 className="text-xl font-bold text-gray-900">{selectedCandidate.candidateName}</h3>
                     <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
                       {selectedCandidate.status}
                     </span>
                     <MatchBadge app={selectedCandidate} />
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5">{selectedCandidate.studentHeadline}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{selectedCandidate.candidateHeadline}</p>
                 </div>
               </div>
 
@@ -641,7 +641,7 @@ export default function CandidatesManagement() {
 
                 <div className="border border-gray-200 rounded-2xl overflow-hidden bg-slate-900 h-96 flex flex-col items-center justify-center text-white relative">
                   <FileText className="w-16 h-16 text-emerald-400 mb-3 opacity-80" />
-                  <p className="text-sm font-bold">{t("candidates_management_026", "Xem trước tài liệu CV của")} {selectedCandidate.studentName}</p>
+                  <p className="text-sm font-bold">{t("candidates_management_026", "Xem trước tài liệu CV của")} {selectedCandidate.candidateName}</p>
                   <p className="text-xs text-gray-400 mt-1">{t("candidates_management_027", "Định dạng PDF chuẩn hóa từ hệ thống CV Builder PTIT")}</p>
                   <a
                     href={safeUrl(selectedCandidate.cvUrl)}

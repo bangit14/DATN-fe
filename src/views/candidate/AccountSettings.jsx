@@ -2,254 +2,175 @@ import { useTranslation } from "react-i18next";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { useAuth } from "context/AuthContext";
+import authService from "services/authService";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
 import { validatePassword } from "utils/passwordValidator";
+import { getErrorMessage } from "utils/errorHandler";
 import PasswordValidationGuide from "components/common/PasswordValidationGuide";
+
+const EMPTY = { oldPassword: "", newPassword: "", confirmPassword: "" };
+
+function PasswordField({ id, label, value, onChange, error, autoComplete, children }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-gray-700">
+        {label} <span className="text-red-500">*</span>
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={show ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={`w-full rounded-xl border bg-white px-4 py-2.5 pr-11 text-sm outline-none transition focus:ring-2 ${
+            error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-gray-200 focus:border-emerald-500 focus:ring-emerald-100"
+          }`}
+        />
+        <button
+          type="button"
+          onClick={() => setShow((v) => !v)}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-400 hover:text-gray-700"
+          aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+        >
+          <i className={`fas ${show ? "fa-eye-slash" : "fa-eye"} text-sm`} aria-hidden="true" />
+        </button>
+      </div>
+      {error && <p id={`${id}-error`} className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
+      {children}
+    </div>
+  );
+}
 
 export default function AccountSettings() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
-  const [allowSearch, setAllowSearch] = useState(true);
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [excludedCompanies, setExcludedCompanies] = useState(["Công ty Cũ XYZ"]);
-  const [newExcludedCompany, setNewExcludedCompany] = useState("");
-
-  const handlePasswordChange = (e) => {
-    e.preventDefault();
-    if (!newPassword || !oldPassword) {
-      toast.warning(t("account_settings_001", "Vui lòng điền đầy đủ các trường mật khẩu"));
-      return;
-    }
-    const { isValid } = validatePassword(newPassword);
-    if (!isValid) {
-      toast.error(t("account_settings_002", "Mật khẩu mới phải có ít nhất 8 ký tự, 1 chữ HOA, 1 chữ thường, 1 số và 1 ký tự đặc biệt."));
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast.error(t("account_settings_003", "Mật khẩu xác nhận không khớp!"));
-      return;
-    }
-    toast.success(t("account_settings_004", "Đổi mật khẩu thành công!"));
-    setOldPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
+  const set = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    setErrors((er) => ({ ...er, [field]: undefined }));
   };
 
-  const handleAddExcludedCompany = (e) => {
-    e.preventDefault();
-    if (!newExcludedCompany.trim()) return;
-    if (excludedCompanies.length >= 5) {
-      toast.warning(t("account_settings_005", "Chỉ được loại trừ tối đa 5 công ty"));
-      return;
-    }
-    setExcludedCompanies([...excludedCompanies, newExcludedCompany.trim()]);
-    setNewExcludedCompany("");
-    toast.success(t("account_settings_006", "Đã thêm công ty vào danh sách chặn"));
+  const validate = () => {
+    const er = {};
+    if (!form.oldPassword) er.oldPassword = t("account_settings_old_required", "Vui lòng nhập mật khẩu hiện tại.");
+    if (!form.newPassword) er.newPassword = t("account_settings_new_required", "Vui lòng nhập mật khẩu mới.");
+    else if (!validatePassword(form.newPassword).isValid)
+      er.newPassword = t("account_settings_002", "Mật khẩu mới phải có ít nhất 8 ký tự, 1 chữ HOA, 1 chữ thường, 1 số và 1 ký tự đặc biệt.");
+    else if (form.newPassword === form.oldPassword)
+      er.newPassword = t("error_same_password", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+    if (!form.confirmPassword) er.confirmPassword = t("account_settings_confirm_required", "Vui lòng nhập lại mật khẩu mới.");
+    else if (form.confirmPassword !== form.newPassword) er.confirmPassword = t("account_settings_003", "Mật khẩu xác nhận không khớp!");
+    return er;
   };
 
-  const handleRemoveExcludedCompany = (companyName) => {
-    setExcludedCompanies(excludedCompanies.filter((c) => c !== companyName));
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const er = validate();
+    setErrors(er);
+    if (Object.keys(er).length) return;
+    setSaving(true);
+    try {
+      await authService.changePassword(form);
+      setForm(EMPTY);
+      toast.success(t("account_settings_004", "Đổi mật khẩu thành công!"));
+    } catch (error) {
+      const code = error.response?.data?.code;
+      const message = getErrorMessage(error, t, "error_internal_error");
+      // Show the server's answer under the field it is about.
+      if (code === "AUTH_014") setErrors({ oldPassword: message });
+      else if (code === "AUTH_015") setErrors({ confirmPassword: message });
+      else if (code === "AUTH_016" || error.response?.status === 400) setErrors({ newPassword: message });
+      else toast.error(message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen pt-20 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Sidebar */}
+    <div className="min-h-screen bg-slate-50 pb-20 pt-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4 xl:col-span-3">
             <CandidateAccountSidebar />
           </div>
 
-          {/* Right Main Content */}
-          <main className="lg:col-span-8 xl:col-span-9 space-y-6">
-            
-            {/* Header Title */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900">
-                {t("account_settings_007", "Cài đặt tài khoản & Quyền riêng tư")}
-              </h1>
-              <p className="text-xs text-gray-500 mt-1">
-                {t("account_settings_008", "Quản lý thông tin bảo mật, trạng thái tìm việc và các thiết lập thông báo")}
-              </p>
+          <main className="space-y-6 lg:col-span-8 xl:col-span-9">
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <h1 className="text-xl font-extrabold text-gray-900 sm:text-2xl">{t("account_settings_title", "Cài đặt tài khoản")}</h1>
+              <p className="mt-1 text-sm text-gray-500">{t("account_settings_subtitle", "Thông tin đăng nhập và mật khẩu của bạn.")}</p>
             </div>
 
-            {/* Account Info */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
-                <i className="fas fa-user-shield text-emerald-600"></i>
+            <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+                <i className="fas fa-user-shield text-emerald-600" aria-hidden="true" />
                 {t("account_settings_009", "Thông tin tài khoản")}
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              </h2>
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 block mb-1">{t("account_settings_010", "Email đăng ký")}</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={user?.email || ""}
-                    className="w-full px-4 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-500 cursor-not-allowed"
-                  />
-                  <span className="text-xs text-gray-400 mt-1 block">{t("account_settings_011", "Email dùng để đăng nhập và không thể thay đổi")}</span>
+                  <dt className="mb-1 text-sm font-semibold text-gray-700">{t("account_settings_010", "Email đăng nhập")}</dt>
+                  <dd className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-600">{user?.email || "—"}</dd>
+                  <p className="mt-1 text-xs text-gray-400">{t("account_settings_011", "Email dùng để đăng nhập và không thể thay đổi")}</p>
                 </div>
-
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 block mb-1">{t("account_settings_012", "Họ và Tên")}</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={user?.fullName || t("account_settings_013", "Nguyễn Văn A")}
-                    className="w-full px-4 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-700 cursor-not-allowed"
-                  />
+                  <dt className="mb-1 text-sm font-semibold text-gray-700">{t("account_settings_012", "Họ và tên")}</dt>
+                  <dd className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-600">{user?.fullName || "—"}</dd>
+                  <p className="mt-1 text-xs text-gray-400">{t("account_settings_name_hint", "Sửa họ tên ở trang Hồ sơ cá nhân.")}</p>
                 </div>
-              </div>
-            </div>
+              </dl>
+            </section>
 
-            {/* Privacy & Job Search Status */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-6">
-              <h3 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
-                <i className="fas fa-eye text-emerald-600"></i>
-                {t("account_settings_014", "Cài đặt tìm việc & Chế độ riêng tư")}
-              </h3>
-
-              {/* Allow search toggle */}
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-bold text-gray-900">{t("account_settings_015", "Cho phép Nhà tuyển dụng tìm kiếm hồ sơ")}</h4>
-                  <p className="text-xs text-gray-500 mt-0.5 max-w-xl">
-                    {t("account_settings_016", "Khi bật tính năng này, hồ sơ và CV mặc định của bạn sẽ xuất hiện trên hệ thống tìm kiếm ứng viên của các đối tác doanh nghiệp uy tín.")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAllowSearch(!allowSearch)}
-                  className={`w-12 h-7 flex items-center rounded-full p-1 duration-300 cursor-pointer flex-shrink-0 ${
-                    allowSearch ? "bg-emerald-600 justify-end" : "bg-gray-300 justify-start"
-                  }`}
-                >
-                  <div className="bg-white w-5 h-5 rounded-full shadow-md"></div>
-                </button>
-              </div>
-
-              {/* Excluded Companies */}
-              <div className="pt-4 border-t border-gray-100 space-y-3">
-                <h4 className="text-sm font-bold text-gray-900">{t("account_settings_017", "Không nhận lời mời công việc từ doanh nghiệp (Chặn)")}</h4>
-                <p className="text-xs text-gray-500">
-                  {t("account_settings_018", "Các công ty trong danh sách này sẽ không thể tìm thấy hồ sơ của bạn và không thể gửi lời mời (Tối đa 5 công ty).")}
-                </p>
-
-                <form onSubmit={handleAddExcludedCompany} className="flex gap-2 max-w-md">
-                  <input
-                    type="text"
-                    placeholder={t("account_settings_019", "Nhập tên công ty muốn chặn...")}
-                    value={newExcludedCompany}
-                    onChange={(e) => setNewExcludedCompany(e.target.value)}
-                    className="flex-1 px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:border-emerald-500 outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-gray-800 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-xl transition-all"
-                  >
-                    {t("account_settings_020", "Thêm")}
-                  </button>
-                </form>
-
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {excludedCompanies.map((comp) => (
-                    <span key={comp} className="inline-flex items-center gap-2 bg-gray-100 text-gray-800 text-xs px-3 py-1.5 rounded-xl">
-                      <span>{comp}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExcludedCompany(comp)}
-                        className="text-gray-400 hover:text-red-500"
-                      >
-                        &times;
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-            </div>
-
-            {/* Change Password */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
-                <i className="fas fa-key text-emerald-600"></i>
+            <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-900">
+                <i className="fas fa-key text-emerald-600" aria-hidden="true" />
                 {t("account_settings_021", "Đổi mật khẩu")}
-              </h3>
-
-              <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
-                <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 block mb-1">{t("account_settings_022", "Mật khẩu hiện tại")}</label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={oldPassword}
-                    onChange={(e) => setOldPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-emerald-500 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 block mb-1">{t("account_settings_023", "Mật khẩu mới")}</label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-emerald-500 outline-none"
-                  />
-                  <div className="mt-2">
-                    <PasswordValidationGuide password={newPassword} />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 block mb-1">{t("account_settings_024", "Xác nhận mật khẩu mới")}</label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-emerald-500 outline-none"
-                  />
-                </div>
-
+              </h2>
+              <form onSubmit={handleSubmit} noValidate className="max-w-md space-y-4">
+                {/* lets password managers tie the new password to this account */}
+                <input type="email" value={user?.email || ""} autoComplete="username" readOnly hidden />
+                <PasswordField
+                  id="oldPassword"
+                  label={t("account_settings_022", "Mật khẩu hiện tại")}
+                  value={form.oldPassword}
+                  onChange={set("oldPassword")}
+                  error={errors.oldPassword}
+                  autoComplete="current-password"
+                />
+                <PasswordField
+                  id="newPassword"
+                  label={t("account_settings_023", "Mật khẩu mới")}
+                  value={form.newPassword}
+                  onChange={set("newPassword")}
+                  error={errors.newPassword}
+                  autoComplete="new-password"
+                >
+                  {form.newPassword && <div className="mt-2"><PasswordValidationGuide password={form.newPassword} /></div>}
+                </PasswordField>
+                <PasswordField
+                  id="confirmPassword"
+                  label={t("account_settings_024", "Xác nhận mật khẩu mới")}
+                  value={form.confirmPassword}
+                  onChange={set("confirmPassword")}
+                  error={errors.confirmPassword}
+                  autoComplete="new-password"
+                />
                 <button
                   type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow transition-all"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                  {saving && <i className="fas fa-circle-notch fa-spin" aria-hidden="true" />}
                   {t("account_settings_025", "Cập nhật mật khẩu")}
                 </button>
               </form>
-            </div>
-
-            {/* Danger Zone: Delete Account */}
-            <div className="bg-red-50/60 border border-red-200 rounded-2xl p-6 sm:p-8 space-y-3">
-              <h3 className="text-base font-bold text-red-700 flex items-center gap-2">
-                <i className="fas fa-exclamation-triangle"></i>
-                {t("account_settings_026", "Khu vực nhạy cảm")}
-              </h3>
-              <p className="text-xs text-red-600 leading-relaxed max-w-xl">
-                {t("account_settings_027", "Sau khi xóa tài khoản, tất cả dữ liệu hồ sơ, CV và lịch sử ứng tuyển của bạn sẽ bị vô hiệu hóa hoàn toàn và không thể khôi phục lại.")}
-              </p>
-              <button
-                type="button"
-                onClick={() => toast.error(t("account_settings_028", "Tính năng xóa tài khoản yêu cầu liên hệ Quản trị viên hệ thống"))}
-                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition-all"
-              >
-                {t("account_settings_029", "Yêu cầu xóa tài khoản")}
-              </button>
-            </div>
-
+            </section>
           </main>
-
         </div>
       </div>
     </div>

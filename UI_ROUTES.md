@@ -18,7 +18,6 @@ Auth state lives in `src/context/AuthContext.jsx`; HTTP goes through `src/servic
 | Path | View |
 | --- | --- |
 | `/auth/login`, `/auth/register`, `/auth/forgotpassword` | `views/auth/*` (`AuthLayout`) |
-| `/accept-invitation`, `/auth/accept-invitation` | `views/auth/AcceptInvitation.jsx` |
 | `/employer/login` | `views/auth/EmployerLogin.jsx` |
 | `/admin/login` | `views/admin/AdminLogin.jsx` |
 

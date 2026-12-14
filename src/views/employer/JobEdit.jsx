@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import jobService from "services/jobService";
 import skillService from "services/skillService";
+import { getErrorMessage } from "utils/errorHandler";
 import { 
   Briefcase, 
   DollarSign, 
@@ -19,6 +20,8 @@ import {
   Trash2
 } from "lucide-react";
 
+const TOGGLABLE = ["ACTIVE", "HIDDEN"]; // the statuses an employer can switch between
+
 export default function JobEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -26,6 +29,8 @@ export default function JobEdit() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [savedStatus, setSavedStatus] = useState("ACTIVE"); // status in the DB: a change is sent as hide/show
+  const [jdText, setJdText] = useState(null); // set when the post was created from a JD file
 
   // Form State
   const [formData, setFormData] = useState({
@@ -86,6 +91,8 @@ export default function JobEdit() {
           }
         }
 
+        setSavedStatus(data.status || "ACTIVE");
+        setJdText(data.jdText || null);
         setFormData({
           title: data.title || "",
           position: data.position || "",
@@ -112,7 +119,7 @@ export default function JobEdit() {
             skillId: s.skillId,
             skillName: s.skillName || s.name || t("job_edit_004", "Kỹ năng"),
             importanceLevel: s.importanceLevel || "MEDIUM",
-            isMustHave: s.note === "MUST_HAVE" || s.isMustHave || true
+            isMustHave: s.note ? s.note === "MUST_HAVE" : s.importanceLevel === "HIGH"
           }))
         });
 
@@ -220,8 +227,7 @@ export default function JobEdit() {
         workMode: formData.workMode,
         location: formData.location,
         vacancies: parseInt(formData.vacancies, 10) || 1,
-        deadline: formData.deadline,
-        status: formData.status,
+        deadline: formData.deadline || null,
 
         salaryNegotiable: formData.salaryNegotiable,
         minSalary: formData.salaryNegotiable ? null : parseFloat(formData.minSalary),
@@ -241,10 +247,14 @@ export default function JobEdit() {
       };
 
       await jobService.updateJob(id, payload);
+      // Pausing is hiding: the hide endpoint toggles ACTIVE <-> HIDDEN.
+      if (formData.status !== savedStatus && TOGGLABLE.includes(formData.status) && TOGGLABLE.includes(savedStatus)) {
+        await jobService.hidePost(id);
+      }
       toast.success(t("job_edit_008", "Cập nhật tin tuyển dụng thành công!"));
       navigate("/employer/my-jobs");
     } catch (error) {
-      toast.error(t("job_edit_009", "Lỗi cập nhật tin tuyển dụng."));
+      toast.error(getErrorMessage(error, t, "job_edit_009"));
     } finally {
       setSubmitting(false);
     }
@@ -318,12 +328,17 @@ export default function JobEdit() {
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
-                className="px-3 py-1 bg-gray-50 border border-gray-300 rounded-lg text-xs font-bold text-emerald-700 focus:outline-none"
+                disabled={!TOGGLABLE.includes(savedStatus)}
+                aria-label={t("job_edit_017", "Trạng thái tin:")}
+                className="px-3 py-1 bg-gray-50 border border-gray-300 rounded-lg text-xs font-bold text-emerald-700 focus:outline-none disabled:text-gray-500"
               >
-                <option value="ACTIVE">{t("job_edit_018", "Đang tuyển (ACTIVE)")}</option>
-                <option value="DRAFT">{t("job_edit_019", "Bản nháp (DRAFT)")}</option>
-                <option value="PAUSED">{t("job_edit_020", "Tạm dừng (PAUSED)")}</option>
-                <option value="EXPIRED">{t("job_edit_021", "Đã đóng / Hết hạn (EXPIRED)")}</option>
+                <option value="ACTIVE">{t("job_edit_018", "Đang tuyển")}</option>
+                <option value="HIDDEN">{t("job_edit_020", "Tạm dừng (ẩn khỏi tìm kiếm)")}</option>
+                {!TOGGLABLE.includes(savedStatus) && (
+                  <option value={savedStatus}>
+                    {{ EXPIRED: t("status_expired", "Hết hạn"), REJECTED: t("job_removed_by_admin", "Bị quản trị viên gỡ"), PENDING: t("status_pending", "Chờ duyệt") }[savedStatus] || savedStatus}
+                  </option>
+                )}
               </select>
             </div>
           </div>
@@ -600,9 +615,18 @@ export default function JobEdit() {
           </h2>
 
           <div className="space-y-4">
+            {jdText ? (
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                {t("job_edit_065", "Mô tả công việc (Job Description)")}
+                {t("job_edit_jd_file", "Nội dung JD từ file (ứng viên đọc và AI dùng để chấm CV)")}
+              </label>
+              <div className={`${inputClass} whitespace-pre-line max-h-96 overflow-y-auto`}>{jdText}</div>
+              <p className="mt-1.5 text-xs text-gray-500">{t("job_edit_jd_file_hint", "Tin này tạo từ file JD nên phần mô tả và yêu cầu lấy theo file. Muốn đổi nội dung, hãy tạo tin mới với file JD mới.")}</p>
+            </div>
+            ) : (<>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                {t("job_edit_065", "Mô tả công việc (Job Description)")} <span className="text-red-500">*</span>
               </label>
               <textarea
                 name="description"
@@ -626,6 +650,7 @@ export default function JobEdit() {
                 className={inputClass}
               />
             </div>
+            </>)}
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">

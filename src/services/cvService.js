@@ -82,22 +82,6 @@ const cvService = {
     window.URL.revokeObjectURL(url);
   },
 
-  // 8. Tải file mẫu PDF
-  downloadSamplePdf: async () => {
-    const response = await apiClient.get(`${CV_API_URL}/sample-pdf`, {
-      responseType: "blob"
-    });
-    const blob = new Blob([response.data], { type: "application/pdf" });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", "cv_sample.pdf");
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  },
-
   // 9. Dynamic XML Filter cho Employer tìm kiếm CV ứng viên chủ động (XML-based)
   filterEmployerCvs: async (filterPageRequest) => {
     const response = await apiClient.post(`${CV_API_URL}/employer/filter`, filterPageRequest);

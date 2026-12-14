@@ -14,7 +14,7 @@ export default function CandidateDetail() {
   const { t } = useTranslation();
   
   const [application, setApplication] = useState(null);
-  const [student, setStudent] = useState(null);
+  const [candidate, setCandidate] = useState(null);
   const [cvUrl, setCvUrl] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -46,13 +46,13 @@ useEffect(() => {
         }
 
         // 2. Lấy thông tin sinh viên (để hiện avatar, tên, sđt...)
-        if (appPayload && appPayload.studentId) {
+        if (appPayload && appPayload.candidateUserId) {
           try {
-            const profileRes = await profileService.getCandidateById(appPayload.studentId);
+            const profileRes = await profileService.getCandidateById(appPayload.candidateUserId);
             let profileData = profileRes.data ? profileRes.data.data : profileRes;
 
             if (active) {
-              setStudent(profileData);
+              setCandidate(profileData);
               
               // --- QUAN TRỌNG: XÓA hoặc COMMENT dòng này ---
               // Nếu application chưa có cvUrl (fallback) thì mới lấy của profile
@@ -62,7 +62,7 @@ useEffect(() => {
               // ---------------------------------------------
             }
           } catch (e) {
-            console.error("Lỗi tải profile student", e);
+            console.error("Lỗi tải profile ứng viên", e);
           }
         }
       } catch (error) {
@@ -113,17 +113,17 @@ useEffect(() => {
   if (loading) return <div className="p-10 text-center text-blueGray-500 font-bold">{t('loading')}</div>;
   if (!application) return <div className="p-10 text-center text-red-500">{t('application_not_found')}</div>;
 
-  const studentInfo = student || {};
-  const displayName = studentInfo.fullName || studentInfo.name || application.studentName || t('default_candidate_name');
+  const candidateInfo = candidate || {};
+  const displayName = candidateInfo.fullName || candidateInfo.name || application.candidateName || t('default_candidate_name');
   const displayJob = application.jobTitle || t('default_job_title');
   
   let displayAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80";
-  if (studentInfo.avatarUrl) displayAvatar = studentInfo.avatarUrl;
-  else if (studentInfo.avatar) displayAvatar = studentInfo.avatar;
-  else if (application.studentAvatar) displayAvatar = application.studentAvatar;
+  if (candidateInfo.avatarUrl) displayAvatar = candidateInfo.avatarUrl;
+  else if (candidateInfo.avatar) displayAvatar = candidateInfo.avatar;
+  else if (application.candidateAvatar) displayAvatar = application.candidateAvatar;
 
-  const displayAddress = studentInfo.address || t('no_address');
-  const displayPhone = studentInfo.phone || studentInfo.phoneNumber || t('no_phone');
+  const displayAddress = candidateInfo.address || t('no_address');
+  const displayPhone = candidateInfo.phone || candidateInfo.phoneNumber || t('no_phone');
 
   return (
     <div className="bg-blueGray-100 min-h-screen pt-24 pb-20 relative">
@@ -163,7 +163,7 @@ useEffect(() => {
                           <i className="fas fa-list-check mr-2"></i> {t('status_shortlisted')}
                       </div>
                 )}
-                {application.status === "INTERVIEW" && (
+                {application.status === "INTERVIEWING" && (
                       <div className="flex items-center text-emerald-600 bg-emerald-100 px-4 py-2 rounded-lg font-bold border border-emerald-200">
                           <i className="fas fa-calendar-check mr-2"></i> {t('status_interview_sent')}
                       </div>

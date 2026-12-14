@@ -9,7 +9,7 @@ import StatusBadge from "components/Shared/StatusBadge";
 import AdminPagination from "components/common/AdminPagination";
 import { JobDetailContent } from "views/employer/JobDetail";
 import { getErrorMessage } from "utils/errorHandler";
-import { Briefcase, Plus, Users, Edit3, EyeOff, Search } from "lucide-react";
+import { Briefcase, Plus, Users, Edit3, Eye, EyeOff, Search } from "lucide-react";
 
 // API wrappers return the page either bare or under data/result.
 const pageOf = (res) => res?.data?.data || res?.data?.result || res?.data || res || {};
@@ -82,13 +82,15 @@ export default function MyJobs() {
       .catch(() => setCvCount({}));
   }, []);
 
-  const markHidden = (job) => setPosts((prev) => prev.map((p) => (p.id === job.id ? { ...p, status: "HIDDEN" } : p)));
+  const markStatus = (job) => setPosts((prev) => prev.map((p) => (p.id === job.id ? { ...p, status: job.status } : p)));
 
-  // The backend can hide a post but has no way to show it again yet.
-  const handleHide = async (job) => {
+  const handleToggleHidden = async (job) => {
+    const hiding = job.status === "ACTIVE";
     const result = await Swal.fire({
-      title: t("my_jobs_hide_title", "Ẩn tin tuyển dụng?"),
-      text: t("my_jobs_003", "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên."),
+      title: hiding ? t("my_jobs_hide_title", "Ẩn tin tuyển dụng?") : t("my_jobs_show_title", "Hiện lại tin tuyển dụng?"),
+      text: hiding
+        ? t("my_jobs_003", "Tin sẽ tạm thời bị ẩn khỏi danh sách tìm kiếm của ứng viên.")
+        : t("my_jobs_show_text", "Tin sẽ hiển thị lại cho ứng viên tìm kiếm và ứng tuyển."),
       icon: "question",
       showCancelButton: true,
       confirmButtonColor: "#00873d",
@@ -96,10 +98,11 @@ export default function MyJobs() {
       cancelButtonText: t("my_jobs_006", "Hủy"),
     });
     if (!result.isConfirmed) return;
+    const status = hiding ? "HIDDEN" : "ACTIVE";
     try {
-      await jobService.hidePost(job.id);
-      markHidden(job);
-      toast.success(t("my_jobs_hidden", "Đã ẩn tin tuyển dụng."));
+      await jobService.hidePost(job.id); // toggles ACTIVE <-> HIDDEN
+      markStatus({ ...job, status });
+      toast.success(hiding ? t("my_jobs_hidden", "Đã ẩn tin tuyển dụng.") : t("my_jobs_shown", "Đã hiện lại tin tuyển dụng."));
     } catch (error) {
       toast.error(getErrorMessage(error, t, "my_jobs_hide_error"));
     }
@@ -110,7 +113,7 @@ export default function MyJobs() {
     { key: "ACTIVE", label: t("my_jobs_014", "Đang tuyển") },
     { key: "HIDDEN", label: t("status_hidden", "Đã ẩn") },
     { key: "EXPIRED", label: t("my_jobs_017", "Đã hết hạn") },
-    { key: "REJECTED", label: t("status_rejected", "Bị từ chối") },
+    { key: "REJECTED", label: t("job_removed_by_admin_short", "Bị gỡ") },
   ];
 
   return (
@@ -204,7 +207,15 @@ export default function MyJobs() {
                         {[job.position !== job.title && job.position, job.level, job.workMode, job.location].filter(Boolean).join(" · ")}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5"><StatusBadge status={job.status} /></td>
+                    <td className="px-5 py-3.5">
+                      {job.status === "REJECTED" ? (
+                        <span className="inline-flex rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700" title={job.removedReason || undefined}>
+                          {t("job_removed_by_admin_short", "Bị gỡ")}
+                        </span>
+                      ) : (
+                        <StatusBadge status={job.status} />
+                      )}
+                    </td>
                     <td className="px-5 py-3.5">
                       <Link
                         to={`/employer/posts/${job.id}/applications`}
@@ -228,15 +239,15 @@ export default function MyJobs() {
                         >
                           <Edit3 className="h-4 w-4" />
                         </Link>
-                        {job.status === "ACTIVE" && (
+                        {(job.status === "ACTIVE" || job.status === "HIDDEN") && (
                           <button
                             type="button"
-                            onClick={() => handleHide(job)}
+                            onClick={() => handleToggleHidden(job)}
                             className="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-                            title={t("my_jobs_hide", "Ẩn tin")}
-                            aria-label={t("my_jobs_hide", "Ẩn tin")}
+                            title={job.status === "ACTIVE" ? t("my_jobs_hide", "Ẩn tin") : t("my_jobs_show", "Hiện lại tin")}
+                            aria-label={job.status === "ACTIVE" ? t("my_jobs_hide", "Ẩn tin") : t("my_jobs_show", "Hiện lại tin")}
                           >
-                            <EyeOff className="h-4 w-4" />
+                            {job.status === "ACTIVE" ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         )}
                       </div>
@@ -265,7 +276,7 @@ export default function MyJobs() {
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={t("my_jobs_034", "Chi tiết tin tuyển dụng")}>
           <button type="button" className="absolute inset-0 bg-gray-900/40" onClick={() => setOpenId(null)} aria-label={t("close", "Đóng")} tabIndex={-1} />
           <div className="relative h-full w-full max-w-3xl overflow-y-auto bg-white shadow-2xl">
-            <JobDetailContent id={openId} onClose={() => setOpenId(null)} onChanged={markHidden} />
+            <JobDetailContent id={openId} onClose={() => setOpenId(null)} onChanged={markStatus} />
           </div>
         </div>
       )}

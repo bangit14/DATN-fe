@@ -31,7 +31,6 @@ function mapApplicationToNotification(app, t) {
       icon = "fas fa-star";
       badgeClass = "bg-emerald-50 text-emerald-600 border-emerald-100";
       break;
-    case "INTERVIEW":
     case "INTERVIEWING":
       title = t("notif_interview_title", "Bạn có lịch mời phỏng vấn mới");
       message = t("notif_interview_msg", "{{company}} đã chuyển hồ sơ vị trí {{job}} sang vòng phỏng vấn. Hãy kiểm tra email và chuẩn bị thật tốt nhé!", { job: jobTitle, company: companyName });

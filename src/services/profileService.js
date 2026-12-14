@@ -11,17 +11,7 @@ const profileService = {
         return unwrap(response);
     },
 
-    getStudentProfile: async () => {
-        const response = await apiClient.get(`${CANDIDATES_URL}/me`);
-        return unwrap(response);
-    },
-
     getCandidateById: async (userId) => {
-        const response = await apiClient.get(`${CANDIDATES_URL}/${userId}`);
-        return unwrap(response);
-    },
-
-    getStudentById: async (userId) => {
         const response = await apiClient.get(`${CANDIDATES_URL}/${userId}`);
         return unwrap(response);
     },
@@ -197,15 +187,6 @@ const profileService = {
         return unwrap(response);
     },
 
-    uploadCompanyCover: async (file) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        const response = await apiClient.post(`${COMPANIES_URL}/upload-cover`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        return unwrap(response);
-    },
-
     // --- EMPLOYERS ---
     getEmployerProfile: async () => {
         const response = await apiClient.get(`${EMPLOYERS_URL}/me`);
@@ -223,56 +204,11 @@ const profileService = {
     },
 
     getCompanyMembers: async (companyId) => {
-        try {
-            const url = companyId ? `${EMPLOYERS_URL}/by-company?companyId=${companyId}` : `${EMPLOYERS_URL}/members`;
-            const response = await apiClient.get(url);
-            return unwrap(response) || [];
-        } catch (e) {
-            return [];
-        }
+        if (!companyId) return [];
+        const response = await apiClient.get(`${EMPLOYERS_URL}/by-company`, { params: { companyId } });
+        return unwrap(response) || [];
     },
 
-    // --- COMPANY OFFICE IMAGES ---
-    uploadCompanyImage: async (file) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        const response = await apiClient.post(`${COMPANIES_URL}/me/images`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        return unwrap(response);
-    },
-
-    deleteCompanyImage: async (imageId) => {
-        const response = await apiClient.delete(`${COMPANIES_URL}/me/images/${imageId}`);
-        return unwrap(response);
-    },
-
-    // --- COMPANY VERIFICATION REVIEWS ---
-    submitCompanyVerification: async (data) => {
-        const response = await apiClient.post(`${COMPANIES_URL}/verification-reviews`, data);
-        return unwrap(response);
-    },
-
-    getCompanyVerificationReviews: async () => {
-        const response = await apiClient.get(`${COMPANIES_URL}/verification-reviews/me`);
-        return unwrap(response);
-    },
-
-    // --- COMPANY TEAM & INVITATION ---
-    inviteCompanyMember: async (inviteData) => {
-        const response = await apiClient.post(`${EMPLOYERS_URL}/invitations`, inviteData);
-        return unwrap(response);
-    },
-
-    updateMemberRole: async (employerId, role) => {
-        const response = await apiClient.patch(`${EMPLOYERS_URL}/members/${employerId}/role`, { role });
-        return unwrap(response);
-    },
-
-    removeMember: async (employerId) => {
-        const response = await apiClient.delete(`${EMPLOYERS_URL}/members/${employerId}`);
-        return unwrap(response);
-    }
 };
 
 export default profileService;

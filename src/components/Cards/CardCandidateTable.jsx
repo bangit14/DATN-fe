@@ -15,7 +15,7 @@ const getStatusColor = (status) => {
     case "SUBMITTED": 
     case "PENDING": return "text-lightBlue-600 bg-lightBlue-100";
     case "VIEWED": return "text-orange-500 bg-orange-100";
-    case "INTERVIEW": return "text-emerald-600 bg-emerald-100";
+    case "INTERVIEWING": return "text-emerald-600 bg-emerald-100";
     case "REJECTED": return "text-red-500 bg-red-100";
     default: return "text-blueGray-500 bg-blueGray-100";
   }
@@ -67,17 +67,17 @@ export default function CardCandidateTable({ candidates, pagination, onPageChang
                     {/* Cột 1: Ứng viên */}
                     <td className="border-t-0 px-6 align-middle border-l-0 border-r-0 text-xs whitespace-nowrap p-4 text-left flex items-center">
                       <img
-                        src={app.studentAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"} 
+                        src={app.candidateAvatar || "https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg"} 
                         className="h-12 w-12 bg-white rounded-full border shadow-sm object-cover"
                         alt="..."
                       />
                       <div className="ml-3">
                           <span className={"font-bold block " + (color === "light" ? "text-blueGray-600" : "text-white")}>
-                            {app.studentName}
+                            {app.candidateName}
                           </span>
                           {/* Chỉ hiện Headline nếu có dữ liệu */}
-                          {app.studentHeadline && (
-                            <div className="text-xs text-blueGray-400">{app.studentHeadline}</div>
+                          {app.candidateHeadline && (
+                            <div className="text-xs text-blueGray-400">{app.candidateHeadline}</div>
                           )}
                       </div>
                     </td>

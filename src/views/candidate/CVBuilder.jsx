@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, useLocation, Link } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "context/AuthContext";
@@ -46,6 +46,7 @@ export default function CVBuilder() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const initialTemplate = searchParams.get("template") || "formal";
   const initialOnlineCvId = Number(searchParams.get("cvId"));
   const [selectedTemplate, setSelectedTemplate] = useState(initialTemplate);
@@ -277,33 +278,43 @@ export default function CVBuilder() {
       return;
     }
 
-    try {
-      toast.info(t("cvbuilder_008", "Đang xuất PDF và lưu bản mới nhất..."));
-      // The PDF renderer (openhtmltopdf) only parses well-formed XHTML, so serialize the preview as XML
-      // instead of innerHTML (which gives HTML5 like <br> and a lowercase doctype it rejects).
-      const serializer = new XMLSerializer();
-      const previewXhtml = Array.from(preview.childNodes).map((node) => serializer.serializeToString(node)).join("");
-      const htmlContent = `<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8" /><style>
+    // Keep the copy employers open from applications (pdfUrl) up to date, in the background as before.
+    // ponytail: that server copy is rendered without the site's CSS, so it is plainer than the preview;
+    // render the templates server-side (or upload the browser's PDF) if employers need the exact look.
+    const serializer = new XMLSerializer();
+    const previewXhtml = Array.from(preview.childNodes).map((node) => serializer.serializeToString(node)).join("");
+    cvService.exportOnlineCvPdf(savedCv.id, `<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8" /><style>
         @page { size: A4; margin: 0; }
-        /* Roboto first; the PDF server falls back to its embedded Noto Sans if it has no Roboto */
         body { margin: 0; font-family: 'Roboto', 'Noto Sans', Arial, sans-serif; color: #111827; }
-        #cv-printable-area { width: 794px; margin: 0 auto; }
-      </style></head><body>${previewXhtml}</body></html>`;
-      const exportedCv = await cvService.exportOnlineCvPdf(savedCv.id, htmlContent);
-      if (exportedCv?.pdfUrl) {
-        const link = document.createElement("a");
-        link.href = exportedCv.pdfUrl;
-        link.download = `${cvTitle.trim() || "cv"}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        toast.success(t("cvbuilder_009", "Đã xuất PDF và lưu vào hồ sơ CV."));
-      } else {
-        window.print();
-      }
-    } catch (err) {
-      console.error("Could not export online CV PDF:", err);
-      toast.error(t("cvbuilder_010", "Không thể xuất PDF. Bạn có thể dùng chức năng in của trình duyệt."));
+      </style></head><body>${previewXhtml}</body></html>`)
+      .catch((err) => console.error("Could not store the online CV PDF:", err));
+
+    // The browser's own print engine makes the PDF: it has the Tailwind CSS, icons and Vietnamese fonts, so the
+    // file looks exactly like the preview. (The server renderer has none of that CSS and no flex/grid support.)
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join("");
+    const title = (cvTitle.trim() || "CV").replace(/[<>&"]/g, "");
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${title}</title>${styles}<style>
+      @page { size: A4; margin: 0; }
+      html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #cv-print > * { width: 210mm !important; max-width: none !important; min-height: 297mm; margin: 0 !important;
+        box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+    </style></head><body><div id="cv-print">${preview.innerHTML}</div></body></html>`);
+    doc.close();
+    try {
+      await Promise.all([...doc.querySelectorAll('link[rel="stylesheet"]')].map((l) =>
+        l.sheet ? null : new Promise((resolve) => { l.onload = l.onerror = resolve; })));
+      await doc.fonts?.ready;
+      frame.contentWindow.focus();
+      frame.contentWindow.print(); // blocks until the print dialog closes
+      toast.success(t("cvbuilder_print_hint", "Đã lưu CV. Chọn \"Lưu dưới dạng PDF\" trong hộp thoại in để tải file."));
+    } finally {
+      setTimeout(() => frame.remove(), 500);
     }
   };
 
@@ -330,7 +341,8 @@ export default function CVBuilder() {
       <div className="fixed top-16 left-0 right-0 z-30 bg-white border-b border-gray-200 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-3">
           <Link 
-            to="/candidate/cv-templates" 
+            to="/candidate/cv-templates"
+            state={{ from: location.state?.from }}
             className="text-gray-500 hover:text-gray-900 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <i className="fas fa-arrow-left"></i>
@@ -734,6 +746,57 @@ export default function CVBuilder() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* 6. Languages & certificates */}
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 pb-2 border-b border-gray-100 flex items-center gap-2">
+                <i className="fas fa-language text-emerald-600"></i>
+                {t("cvbuilder_languages", "Ngoại ngữ & Chứng chỉ")}
+              </h3>
+
+              {(cvData.languages || []).map((lang, idx) => (
+                <div key={idx} className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 grid grid-cols-[1fr_1fr_auto] gap-2 items-end text-xs">
+                  <div>
+                    <label htmlFor={`cv-lang-${idx}`} className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_language_name", "Ngoại ngữ")}</label>
+                    <input
+                      id={`cv-lang-${idx}`}
+                      type="text"
+                      value={lang.name || ""}
+                      onChange={(e) => updateItem("languages", idx, { name: e.target.value })}
+                      placeholder={t("cvbuilder_language_name_ph", "Tiếng Anh")}
+                      className="w-full font-bold text-gray-900 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`cv-lang-level-${idx}`} className="text-gray-600 block text-xs font-bold mb-1">{t("cvbuilder_language_level", "Trình độ / Chứng chỉ")}</label>
+                    <input
+                      id={`cv-lang-level-${idx}`}
+                      type="text"
+                      value={lang.level || ""}
+                      onChange={(e) => updateItem("languages", idx, { level: e.target.value })}
+                      placeholder={t("cvbuilder_language_level_ph", "IELTS 6.5, TOEIC 750, JLPT N3...")}
+                      className="w-full text-gray-700 bg-white border border-gray-200 rounded-lg px-2.5 py-1"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCvData({ ...cvData, languages: cvData.languages.filter((_, i) => i !== idx) })}
+                    className="h-7 w-7 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label={t("cvbuilder_language_remove", "Xóa ngoại ngữ")}
+                  >
+                    <i className="fas fa-times" aria-hidden="true"></i>
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setCvData({ ...cvData, languages: [...(cvData.languages || []), { name: "", level: "" }] })}
+                className="w-full rounded-xl border border-dashed border-emerald-300 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+              >
+                + {t("cvbuilder_language_add", "Thêm ngoại ngữ / chứng chỉ")}
+              </button>
             </div>
 
           </div>

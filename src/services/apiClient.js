@@ -36,7 +36,8 @@ let refreshPromise = null;
 /** One shared refresh call (refresh tokens rotate, so parallel calls would invalidate each other). */
 export const refreshAccessToken = async () => {
   refreshPromise = refreshPromise || axios
-    .post(`${API_BASE_URL}/auth/refresh`, null, { withCredentials: true })
+    // {} so axios sends JSON: with null it sends a form content type, which the endpoint rejects (HTTP 500)
+    .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
     .finally(() => { refreshPromise = null; });
   const res = await refreshPromise;
   const token = res.data.data.accessToken;
