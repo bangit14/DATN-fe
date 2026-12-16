@@ -3,37 +3,31 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
 import profileService from "services/profileService";
-import { useAuth } from "context/AuthContext";
+import { inputClass, buttonClass } from "components/employer/JobPostForm";
+
 import { 
   Building2, 
   ShieldCheck, 
-  Users, 
   Upload, 
   Trash2, 
   Plus, 
   CheckCircle2, 
-  AlertCircle, 
   Clock, 
-  ExternalLink, 
-  Mail, 
-  UserCheck, 
   FileText, 
   Image as ImageIcon,
   Camera,
-  X,
-  UserPlus,
-  Lock,
   Globe,
   MapPin,
   Briefcase
 } from "lucide-react";
 import { safeUrl } from "utils/safeUrl";
 
+const textareaClass = inputClass.replace("h-10", "min-h-[112px] resize-y py-2.5 leading-6");
+
 export default function EmployerCompanyManagement() {
   const { t } = useTranslation();
-  const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState("profile"); // "profile" | "verification" | "team"
+  const [activeTab, setActiveTab] = useState("profile"); // "profile" | "verification"
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -65,48 +59,6 @@ export default function EmployerCompanyManagement() {
     authorizationLetter: null,
     hotline: "024.3756.8888",
     rejectionReason: ""
-  });
-
-  // 3. Team Members State
-  const [members, setMembers] = useState([
-    {
-      id: "mem-1",
-      userId: user?.userId || "user-current",
-      name: user?.fullName || t("employer_company_management_001", "Nguyễn Trọng Ban"),
-      email: user?.email || "employer@ptit.edu.vn",
-      position: "Trưởng phòng Tuyển dụng (Head of Talent Acquisition)",
-      role: "ADMIN",
-      status: "ACTIVE",
-      joinedAt: "2025-01-10"
-    },
-    {
-      id: "mem-2",
-      userId: "u-recruiter-02",
-      name: t("employer_company_management_002", "Trần Mai Anh"),
-      email: "maianh.hr@company.vn",
-      position: "Senior Recruiter",
-      role: "RECRUITER",
-      status: "ACTIVE",
-      joinedAt: "2025-03-15"
-    },
-    {
-      id: "mem-3",
-      userId: "u-techlead-03",
-      name: t("employer_company_management_003", "Lê Hoàng Nam"),
-      email: "nam.le@company.vn",
-      position: "Lead Solutions Architect",
-      role: "INTERVIEWER",
-      status: "ACTIVE",
-      joinedAt: "2025-05-20"
-    }
-  ]);
-
-  // Invite modal
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteData, setInviteData] = useState({
-    email: "",
-    role: "RECRUITER",
-    position: "Recruiter"
   });
 
   useEffect(() => {
@@ -141,26 +93,6 @@ export default function EmployerCompanyManagement() {
           ...prev,
           legalName: profile.company.name || t("employer_company_management_004", "CÔNG TY CỔ PHẦN CÔNG NGHỆ THÔNG TIN PTIT")
         }));
-      }
-
-      // Try fetching members from BE
-      try {
-        const mems = await profileService.getCompanyMembers(profile?.company?.id);
-        if (mems && mems.length > 0) {
-          // Normalize member items
-          setMembers(mems.map((m, idx) => ({
-            id: m.id || `mem-${idx}`,
-            userId: m.userId,
-            name: m.name || m.fullName || t("employer_company_management_005", "Thành viên HR"),
-            email: m.email || "member@company.com",
-            position: m.position || t("employer_company_management_006", "Chuyên viên tuyển dụng"),
-            role: m.admin ? "ADMIN" : (m.role || "RECRUITER"),
-            status: "ACTIVE",
-            joinedAt: m.createdAt ? new Date(m.createdAt).toLocaleDateString("vi-VN") : "2025-06-01"
-          })));
-        }
-      } catch (err) {
-        // Fallback default mock members
       }
 
     } catch (error) {
@@ -257,62 +189,6 @@ export default function EmployerCompanyManagement() {
     });
   };
 
-  // 3. Invite Member
-  const handleInviteMember = (e) => {
-    e.preventDefault();
-    if (!inviteData.email) {
-      toast.error(t("employer_company_management_020", "Vui lòng nhập email người nhận lời mời."));
-      return;
-    }
-
-    const newMember = {
-      id: `mem-${Date.now()}`,
-      userId: `u-invited-${Date.now()}`,
-      name: inviteData.email.split("@")[0],
-      email: inviteData.email,
-      position: inviteData.position,
-      role: inviteData.role,
-      status: "INVITED",
-      joinedAt: "Vừa gửi lời mời"
-    };
-
-    setMembers(prev => [newMember, ...prev]);
-    setShowInviteModal(false);
-    setInviteData({ email: "", role: "RECRUITER", position: "Recruiter" });
-
-    Swal.fire({
-      icon: "success",
-      title: t("employer_company_management_021", "Đã tạo thư mời thành công!"),
-      html: t("employer_company_management_022", "Hệ thống đã sinh mã <code>invitation_tokens</code> và gửi email kích hoạt đến <b>{{v0}}</b>. Khi người dùng bấm kích hoạt, họ sẽ gia nhập nhóm tuyển dụng với vai trò <b>{{v1}}</b>.", { v0: newMember.email, v1: newMember.role }),
-      confirmButtonColor: "#00873d"
-    });
-  };
-
-  // Change Role
-  const handleChangeRole = (memberId, newRole) => {
-    setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
-    toast.success(t("employer_company_management_023", "Đã cập nhật vai trò phân quyền thành công!"));
-  };
-
-  // Remove Member
-  const handleRemoveMember = (memberId, memberName) => {
-    Swal.fire({
-      title: t("employer_company_management_024", "Thu hồi quyền của {{v0}}?", { v0: memberName }),
-      text: t("employer_company_management_025", "Thành viên này sẽ không còn quyền truy cập vào dữ liệu ứng viên và tin đăng của công ty."),
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: t("employer_company_management_026", "Xác nhận xóa"),
-      cancelButtonText: t("employer_company_management_017", "Hủy")
-    }).then((result) => {
-      if (result.isConfirmed) {
-        setMembers(prev => prev.filter(m => m.id !== memberId));
-        toast.info(t("employer_company_management_027", "Đã xóa {{v0}} khỏi danh sách thành viên.", { v0: memberName }));
-      }
-    });
-  };
-
   if (loading) {
     return (
       <div className="flex h-96 items-center justify-center">
@@ -328,7 +204,7 @@ export default function EmployerCompanyManagement() {
     <div className="space-y-6 pb-16">
       
       {/* Top Banner & Header */}
-      <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
         {/* Cover Photo */}
         <div className="h-44 sm:h-56 bg-gradient-to-r from-emerald-800 via-teal-700 to-slate-900 relative">
           <div className="absolute inset-0 bg-black/20"></div>
@@ -391,23 +267,13 @@ export default function EmployerCompanyManagement() {
             </div>
           </div>
 
-          {/* Quick CTA */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveTab("team")}
-              className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-1.5"
-            >
-              <Users className="w-4 h-4" />
-              <span>{t("employer_company_management_035", "Đội ngũ (")}{members.length})</span>
-            </button>
-          </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="flex border-t border-gray-100 px-6 sm:px-8 bg-gray-50/50">
           <button
             onClick={() => setActiveTab("profile")}
-            className={`py-4 px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition ${
+            className={`py-4 px-4 text-sm font-medium flex items-center gap-2 border-b-2 transition ${
               activeTab === "profile"
                 ? "border-emerald-600 text-emerald-700 bg-white"
                 : "border-transparent text-gray-500 hover:text-gray-900"
@@ -419,7 +285,7 @@ export default function EmployerCompanyManagement() {
 
           <button
             onClick={() => setActiveTab("verification")}
-            className={`py-4 px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition ${
+            className={`py-4 px-4 text-sm font-medium flex items-center gap-2 border-b-2 transition ${
               activeTab === "verification"
                 ? "border-emerald-600 text-emerald-700 bg-white"
                 : "border-transparent text-gray-500 hover:text-gray-900"
@@ -432,20 +298,6 @@ export default function EmployerCompanyManagement() {
             )}
           </button>
 
-          <button
-            onClick={() => setActiveTab("team")}
-            className={`py-4 px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-2 border-b-2 transition ${
-              activeTab === "team"
-                ? "border-emerald-600 text-emerald-700 bg-white"
-                : "border-transparent text-gray-500 hover:text-gray-900"
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>{t("employer_company_management_038", "3. Thành viên & Phân quyền")}</span>
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">
-              {members.length}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -454,8 +306,8 @@ export default function EmployerCompanyManagement() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* Main Info Form */}
-          <div className="lg:col-span-8 bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm">
-            <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-gray-900 mb-5 flex items-center gap-2">
               <Building2 className="w-5 h-5 text-emerald-600" />
               {t("employer_company_management_039", "Thông tin thương hiệu & Giới thiệu")}
             </h2>
@@ -463,26 +315,26 @@ export default function EmployerCompanyManagement() {
             <form onSubmit={handleSaveCompany} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                    {t("employer_company_management_040", "Tên công ty / Doanh nghiệp")} <span className="text-red-500">*</span>
+                  <label className="mb-2 block text-sm font-medium text-gray-800">
+                    {t("employer_company_management_040", "Tên công ty / Doanh nghiệp")} <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="text"
                     value={company.name}
                     onChange={(e) => setCompany({ ...company, name: e.target.value })}
                     required
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  <label className="mb-2 block text-sm font-medium text-gray-800">
                     {t("employer_company_management_041", "Lĩnh vực hoạt động (Industry)")}
                   </label>
                   <select
                     value={company.industry}
                     onChange={(e) => setCompany({ ...company, industry: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className={inputClass}
                   >
                     <option value="Công nghệ thông tin / Phần mềm">{t("employer_company_management_042", "Công nghệ thông tin / Phần mềm")}</option>
                     <option value="Tài chính / Fintech / Banking">{t("employer_company_management_043", "Tài chính / Fintech / Banking")}</option>
@@ -494,13 +346,13 @@ export default function EmployerCompanyManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  <label className="mb-2 block text-sm font-medium text-gray-800">
                     {t("employer_company_management_048", "Quy mô nhân sự (Company Size)")}
                   </label>
                   <select
                     value={company.companySize}
                     onChange={(e) => setCompany({ ...company, companySize: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className={inputClass}
                   >
                     <option value="1-20 nhân viên">{t("employer_company_management_049", "1-20 nhân viên")}</option>
                     <option value="20-50 nhân viên">{t("employer_company_management_050", "20-50 nhân viên")}</option>
@@ -512,7 +364,7 @@ export default function EmployerCompanyManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  <label className="mb-2 block text-sm font-medium text-gray-800">
                     {t("employer_company_management_055", "Website công ty")}
                   </label>
                   <input
@@ -520,13 +372,13 @@ export default function EmployerCompanyManagement() {
                     value={company.websiteUrl}
                     onChange={(e) => setCompany({ ...company, websiteUrl: e.target.value })}
                     placeholder="https://company.vn"
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="mb-2 block text-sm font-medium text-gray-800">
                   {t("employer_company_management_056", "Địa chỉ trụ sở / Văn phòng làm việc")}
                 </label>
                 <input
@@ -534,12 +386,12 @@ export default function EmployerCompanyManagement() {
                   value={company.address}
                   onChange={(e) => setCompany({ ...company, address: e.target.value })}
                   placeholder={t("employer_company_management_057", "Số 96A Trần Phú, P. Mộ Lao, Q. Hà Đông, Hà Nội")}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="mb-2 block text-sm font-medium text-gray-800">
                   {t("employer_company_management_058", "Mô tả chi tiết & Văn hóa doanh nghiệp")}
                 </label>
                 <textarea
@@ -547,12 +399,12 @@ export default function EmployerCompanyManagement() {
                   value={company.description}
                   onChange={(e) => setCompany({ ...company, description: e.target.value })}
                   placeholder={t("employer_company_management_059", "Giới thiệu tầm nhìn, sứ mệnh, môi trường làm việc cởi mở...")}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={textareaClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="mb-2 block text-sm font-medium text-gray-800">
                   {t("employer_company_management_060", "Chế độ đãi ngộ & Quyền lợi nhân viên (Benefits)")}
                 </label>
                 <textarea
@@ -560,7 +412,7 @@ export default function EmployerCompanyManagement() {
                   value={company.benefits}
                   onChange={(e) => setCompany({ ...company, benefits: e.target.value })}
                   placeholder={t("employer_company_management_061", "Lương tháng 13, Bảo hiểm sức khỏe VIP, Du lịch nghỉ dưỡng, Trợ cấp ăn trưa...")}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={textareaClass}
                 />
               </div>
 
@@ -568,7 +420,7 @@ export default function EmployerCompanyManagement() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-xl shadow-md transition disabled:opacity-50"
+                  className={buttonClass.primary}
                 >
                   {saving ? t("employer_company_management_062", "Đang lưu thay đổi...") : t("employer_company_management_063", "Lưu thông tin công ty")}
                 </button>
@@ -578,7 +430,7 @@ export default function EmployerCompanyManagement() {
 
           {/* Right Column: Office Photos Gallery */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm">
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2">
                   <ImageIcon className="w-4 h-4 text-emerald-600" />
@@ -640,7 +492,7 @@ export default function EmployerCompanyManagement() {
 
       {/* ================= TAB 2: XÁC MINH DOANH NGHIỆP ================= */}
       {activeTab === "verification" && (
-        <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm max-w-4xl mx-auto">
+        <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 max-w-4xl mx-auto">
           
           {/* Status Alert Banner */}
           {company.verificationStatus === "VERIFIED" && (
@@ -692,8 +544,8 @@ export default function EmployerCompanyManagement() {
           <form onSubmit={handleSubmitVerification} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  {t("employer_company_management_081", "Mã số thuế doanh nghiệp (MST)")} <span className="text-red-500">*</span>
+                <label className="mb-2 block text-sm font-medium text-gray-800">
+                  {t("employer_company_management_081", "Mã số thuế doanh nghiệp (MST)")} <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
@@ -701,13 +553,13 @@ export default function EmployerCompanyManagement() {
                   onChange={(e) => setVerification({ ...verification, taxCode: e.target.value })}
                   placeholder={t("employer_company_management_082", "Ví dụ: 0109876543")}
                   required
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  {t("employer_company_management_083", "Tên pháp nhân trên Giấy phép ĐKKD")} <span className="text-red-500">*</span>
+                <label className="mb-2 block text-sm font-medium text-gray-800">
+                  {t("employer_company_management_083", "Tên pháp nhân trên Giấy phép ĐKKD")} <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
@@ -715,12 +567,12 @@ export default function EmployerCompanyManagement() {
                   onChange={(e) => setVerification({ ...verification, legalName: e.target.value })}
                   placeholder={t("employer_company_management_084", "CÔNG TY CỔ PHẦN CÔNG NGHỆ...")}
                   required
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="mb-2 block text-sm font-medium text-gray-800">
                   {t("employer_company_management_085", "Người đại diện theo pháp luật")}
                 </label>
                 <input
@@ -728,27 +580,27 @@ export default function EmployerCompanyManagement() {
                   value={verification.representative}
                   onChange={(e) => setVerification({ ...verification, representative: e.target.value })}
                   placeholder={t("employer_company_management_086", "Nguyễn Văn A")}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                <label className="mb-2 block text-sm font-medium text-gray-800">
                   {t("employer_company_management_087", "Hotline / Số điện thoại liên hệ xác minh")}
                 </label>
                 <input
                   type="tel"
                   value={verification.hotline}
                   onChange={(e) => setVerification({ ...verification, hotline: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             {/* File Upload Box: Giấy phép kinh doanh */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                {t("employer_company_management_088", "Bản scan Giấy phép Đăng ký kinh doanh (PDF / JPG / PNG)")} <span className="text-red-500">*</span>
+              <label className="mb-2 block text-sm font-medium text-gray-800">
+                {t("employer_company_management_088", "Bản scan Giấy phép Đăng ký kinh doanh (PDF / JPG / PNG)")} <span className="text-red-600">*</span>
               </label>
               <div className="border-2 border-dashed border-gray-300 hover:border-emerald-500 rounded-2xl p-6 text-center transition bg-gray-50/50">
                 <FileText className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
@@ -780,7 +632,7 @@ export default function EmployerCompanyManagement() {
             <div className="pt-4 flex justify-end">
               <button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2"
+                className={buttonClass.primary}
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>{t("employer_company_management_093", "Gửi lại / Cập nhật hồ sơ xác minh")}</span>
@@ -788,211 +640,6 @@ export default function EmployerCompanyManagement() {
             </div>
           </form>
 
-        </div>
-      )}
-
-      {/* ================= TAB 3: THÀNH VIÊN & PHÂN QUYỀN ================= */}
-      {activeTab === "team" && (
-        <div className="space-y-6">
-          
-          {/* Top Bar */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-emerald-600" />
-                {t("employer_company_management_094", "Đội ngũ tuyển dụng & Phân quyền (")}{members.length})
-              </h2>
-              <p className="text-xs text-gray-500 mt-1">
-                {t("employer_company_management_095", "Quản lý các tài khoản HR, Recruiter và Hiring Manager cùng cộng tác trong doanh nghiệp")}
-              </p>
-            </div>
-
-            <button
-              onClick={() => setShowInviteModal(true)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-md transition flex items-center gap-2 flex-shrink-0"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>{t("employer_company_management_096", "Mời thành viên mới")}</span>
-            </button>
-          </div>
-
-          {/* Members Table */}
-          <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 text-gray-500 uppercase font-semibold border-b border-gray-100">
-                  <tr>
-                    <th className="px-6 py-4">{t("employer_company_management_097", "Thành viên")}</th>
-                    <th className="px-6 py-4">{t("employer_company_management_098", "Chức danh")}</th>
-                    <th className="px-6 py-4">{t("employer_company_management_099", "Vai trò / Quyền hạn")}</th>
-                    <th className="px-6 py-4">{t("employer_company_management_100", "Trạng thái")}</th>
-                    <th className="px-6 py-4">{t("employer_company_management_101", "Ngày gia nhập")}</th>
-                    <th className="px-6 py-4 text-right">{t("employer_company_management_102", "Thao tác")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {members.map((member) => (
-                    <tr key={member.id} className="hover:bg-gray-50/80 transition">
-                      
-                      {/* Name & Email */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
-                            {member.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <span className="font-bold text-gray-900 text-sm block">{member.name}</span>
-                            <span className="text-gray-400 text-xs flex items-center gap-1">
-                              <Mail className="w-3 h-3" /> {member.email}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Position */}
-                      <td className="px-6 py-4 font-semibold text-gray-700">
-                        {member.position}
-                      </td>
-
-                      {/* Role Dropdown */}
-                      <td className="px-6 py-4">
-                        <select
-                          value={member.role}
-                          onChange={(e) => handleChangeRole(member.id, e.target.value)}
-                          className="bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 text-xs font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        >
-                          <option value="ADMIN">{t("employer_company_management_103", "ADMIN (Quản trị viên)")}</option>
-                          <option value="HR_MANAGER">{t("employer_company_management_104", "HR_MANAGER (Trưởng phòng)")}</option>
-                          <option value="RECRUITER">{t("employer_company_management_105", "RECRUITER (Tuyển dụng)")}</option>
-                          <option value="INTERVIEWER">{t("employer_company_management_106", "INTERVIEWER (Phỏng vấn)")}</option>
-                        </select>
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4">
-                        <span className={`text-xs font-bold px-2.5 py-1 rounded-full uppercase ${
-                          member.status === "ACTIVE"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-amber-50 text-amber-700 border border-amber-200"
-                        }`}>
-                          {member.status === "ACTIVE" ? t("employer_company_management_107", "Đang hoạt động") : t("employer_company_management_108", "Đã gửi lời mời")}
-                        </span>
-                      </td>
-
-                      {/* Joined date */}
-                      <td className="px-6 py-4 text-gray-500">
-                        {member.joinedAt}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 text-right">
-                        {member.email !== user?.email && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMember(member.id, member.name)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
-                            title={t("employer_company_management_109", "Xóa thành viên")}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </td>
-
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-        </div>
-      )}
-
-      {/* ================= MODAL MỜI THÀNH VIÊN (INVITE MODAL) ================= */}
-      {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-              <h3 className="font-bold text-gray-900 text-base flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-emerald-600" />
-                {t("employer_company_management_110", "Mời thành viên tham gia công ty")}
-              </h3>
-              <button
-                onClick={() => setShowInviteModal(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleInviteMember} className="space-y-4 pt-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  {t("employer_company_management_111", "Email người nhận lời mời")} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  value={inviteData.email}
-                  onChange={(e) => setInviteData({ ...inviteData, email: e.target.value })}
-                  placeholder="recruiter@ptit.edu.vn"
-                  required
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  {t("employer_company_management_112", "Chức danh / Vị trí công việc")}
-                </label>
-                <input
-                  type="text"
-                  value={inviteData.position}
-                  onChange={(e) => setInviteData({ ...inviteData, position: e.target.value })}
-                  placeholder={t("employer_company_management_113", "Ví dụ: Senior Tech Recruiter")}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
-                  {t("employer_company_management_114", "Phân quyền vai trò (Role)")}
-                </label>
-                <select
-                  value={inviteData.role}
-                  onChange={(e) => setInviteData({ ...inviteData, role: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
-                >
-                  <option value="ADMIN">{t("employer_company_management_115", "ADMIN - Toàn quyền quản trị hồ sơ & thành viên")}</option>
-                  <option value="HR_MANAGER">{t("employer_company_management_116", "HR_MANAGER - Quản lý tin đăng & phân công HR")}</option>
-                  <option value="RECRUITER">{t("employer_company_management_117", "RECRUITER - Tạo/sửa tin đăng & lọc CV ứng viên")}</option>
-                  <option value="INTERVIEWER">{t("employer_company_management_118", "INTERVIEWER - Xem lịch & chấm điểm phỏng vấn")}</option>
-                </select>
-              </div>
-
-              <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-xs text-emerald-800">
-                <p>
-                  {t("employer_company_management_119", "Hệ thống sẽ tạo")} <b>invitation_tokens</b> {t("employer_company_management_120", "và gửi thư mời qua email. Người nhận sẽ nhấn vào liên kết kích hoạt và tự thiết lập mật khẩu của mình.")}
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowInviteModal(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition"
-                >
-                  {t("employer_company_management_121", "Hủy bỏ")}
-                </button>
-                <button
-                  type="submit"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>{t("employer_company_management_122", "Gửi lời mời ngay")}</span>
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
 

@@ -13,7 +13,7 @@ export default function MainFooter() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.4fr]">
           <div>
-            <p aria-hidden="true" className="text-[40px] font-bold tracking-[-0.04em] leading-none text-emerald-600">viechub</p>
+            <p aria-hidden="true" className="text-[40px] font-bold tracking-[-0.04em] leading-none text-emerald-600">TopJob</p>
             <p className="mt-4 max-w-[34ch] text-gray-700">
               {t("footer_brand_desc", "Nền tảng việc làm và thực tập cho mọi ngành nghề tại Việt Nam.")}
             </p>
@@ -43,7 +43,7 @@ export default function MainFooter() {
         </div>
 
         <p className="mt-14 text-sm text-gray-600">
-          © {new Date().getFullYear()} ViecHub
+          © {new Date().getFullYear()} TopJob
         </p>
       </div>
     </footer>

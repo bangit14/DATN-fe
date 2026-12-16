@@ -50,7 +50,7 @@ export default function CandidateAccountSidebar() {
       icon: "fas fa-file-pdf",
     },
     {
-      name: t("it_job_profile_tab", "Hồ sơ ViecHub"),
+      name: t("it_job_profile_tab", "Hồ sơ TopJob"),
       path: "/profile",
       aliasPaths: ["/candidate/profile"],
       icon: "fas fa-user",

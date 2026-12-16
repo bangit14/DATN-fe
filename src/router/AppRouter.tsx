@@ -116,7 +116,6 @@ export const AppRouter: React.FC = () => {
             <Route path="profile" element={<Navigate to="/employer/company-settings" replace />} />
             <Route path="create-job" element={<CreateJob />} />
             <Route path="my-jobs" element={<MyJobs />} />
-            <Route path="candidates" element={<CandidatesManagement />} />
             <Route path="posts/:postId/applications" element={<CandidatesManagement />} />
             <Route path="talent-pool" element={<TalentPool />} />
             <Route path="analytics" element={<EmployerAnalytics />} />

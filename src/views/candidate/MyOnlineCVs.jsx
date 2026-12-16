@@ -69,7 +69,7 @@ export default function MyOnlineCVs() {
                   {t("my_online_cvs_006", "CV Trực Tuyến Đã Tạo")}
                 </h1>
                 <p className="text-xs text-gray-500 mt-1">
-                  {t("my_online_cvs_007", "Quản lý các bản CV bạn đã soạn thảo online trên hệ thống ViecHub")}
+                  {t("my_online_cvs_007", "Quản lý các bản CV bạn đã soạn thảo online trên hệ thống TopJob")}
                 </p>
               </div>
 

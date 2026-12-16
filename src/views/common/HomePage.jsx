@@ -138,7 +138,7 @@ export default function HomePage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Companies on ViecHub, with how many open jobs each has (the company API has no count, so count the public job list).
+  // Companies on TopJob, with how many open jobs each has (the company API has no count, so count the public job list).
   useEffect(() => {
     let cancelled = false;
     profileService.getAllCompanies()
@@ -195,6 +195,9 @@ export default function HomePage() {
   const dots = Math.min(totalPages, MAX_DOTS);
 
   const jobsOf = (c) => jobCounts?.[nameKey(c.name)] || 0;
+  const companyLogoByName = Object.fromEntries(
+    companies.filter((c) => c.name && c.logoUrl).map((c) => [nameKey(c.name), c.logoUrl])
+  );
   const industries = [...new Set(companies.map((c) => (c.industry || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
   const shownCompanies = companies
     .filter((c) => !companyIndustry || (c.industry || "").trim() === companyIndustry)
@@ -362,9 +365,10 @@ export default function HomePage() {
               {jobs.map((job, i) => (
                 <li key={job.id} data-rise style={{ "--i": i % 3 }}>
                   <Link to={`/jobs/${job.id}`} className="vh-job">
-                    <span className="vh-job__logo" aria-hidden="true">
-                      {(job.companyName || job.title).trim().charAt(0)}
-                    </span>
+                    <CompanyLogo
+                      company={{ name: job.companyName || job.title, logoUrl: job.logo || companyLogoByName[nameKey(job.companyName)] }}
+                      className="vh-job__logo"
+                    />
                     <span className="vh-job__body">
                       <span className="vh-job__title">{job.title}</span>
                       {job.companyName && <span className="vh-job__company">{job.companyName}</span>}
@@ -398,7 +402,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* COMPANIES: who is hiring on ViecHub, by industry. No [data-rise]: it mounts after the entrance observer ran. */}
+      {/* COMPANIES: who is hiring on TopJob, by industry. No [data-rise]: it mounts after the entrance observer ran. */}
       {companies.length > 0 && (
         <section className="vh-section vh-brands" aria-labelledby="vh-brands-h">
           <div className="vh-wrap">
@@ -407,7 +411,7 @@ export default function HomePage() {
                 <div>
                   <h2 id="vh-brands-h" className="vh-h2">{isEn ? "Companies hiring now" : "Công ty đang tuyển dụng"}</h2>
                   <p>
-                    {isEn ? `${companies.length} companies are on ViecHub` : `${companies.length} công ty đang tuyển dụng trên ViecHub`}
+                    {isEn ? `${companies.length} companies are on TopJob` : `${companies.length} công ty đang tuyển dụng trên TopJob`}
                   </p>
                 </div>
                 <Link to="/companies" className="vh-brands__all">{isEn ? "All companies" : "Xem tất cả công ty"}</Link>
@@ -469,8 +473,8 @@ export default function HomePage() {
           <div>
             <p data-rise style={{ "--i": 1 }}>
               {isEn
-                ? "Upload your job description file and ViecHub reads the requirements and ranks the CVs for you."
-                : "Tải lên file mô tả công việc, ViecHub tự đọc yêu cầu và xếp hạng CV ứng viên giúp bạn."}
+                ? "Upload your job description file and TopJob reads the requirements and ranks the CVs for you."
+                : "Tải lên file mô tả công việc, TopJob tự đọc yêu cầu và xếp hạng CV ứng viên giúp bạn."}
             </p>
             <Link to="/employer/login" className="vh-btn" data-rise style={{ "--i": 2 }}>
               {isEn ? "Post a job" : "Đăng tin tuyển dụng"}

@@ -74,7 +74,7 @@ export default function AdminLogin() {
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3 py-1.5 text-xs font-bold text-indigo-800 shadow-sm">
               <i className="fas fa-lock text-indigo-600" /> {t("admin_auth_badge", "Khu vực quản trị hệ thống")}
             </div>
-            <h1 className="text-4xl font-extrabold leading-tight text-slate-950 xl:text-5xl">{t("admin_auth_headline", "Điều hành ViecHub an toàn và hiệu quả.")}</h1>
+            <h1 className="text-4xl font-extrabold leading-tight text-slate-950 xl:text-5xl">{t("admin_auth_headline", "Điều hành TopJob an toàn và hiệu quả.")}</h1>
             <p className="mt-5 max-w-lg text-sm leading-7 text-slate-600">{t("admin_auth_description", "Quản lý người dùng, việc làm, doanh nghiệp và toàn bộ hoạt động trên nền tảng.")}</p>
 
             <div className="mt-10 grid grid-cols-3 gap-3 border-t border-indigo-200/70 pt-6">
@@ -101,7 +101,7 @@ export default function AdminLogin() {
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-xl text-indigo-700"><i className="fas fa-user-shield" /></div>
                 <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-700">{t("admin_auth_label", "Admin console")}</p>
                 <h1 className="text-3xl font-extrabold tracking-tight text-slate-950">{t("admin_auth_title", "Đăng nhập quản trị")}</h1>
-                <p className="mt-3 text-sm leading-6 text-slate-500">{t("admin_auth_subtitle", "Đăng nhập để quản lý và vận hành nền tảng ViecHub.")}</p>
+                <p className="mt-3 text-sm leading-6 text-slate-500">{t("admin_auth_subtitle", "Đăng nhập để quản lý và vận hành nền tảng TopJob.")}</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -135,7 +135,7 @@ export default function AdminLogin() {
               </div>
             </section>
 
-            <p className="mt-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} ViecHub · {t("admin_auth_footer", "Admin console")}</p>
+            <p className="mt-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} TopJob · {t("admin_auth_footer", "Admin console")}</p>
           </div>
         </main>
       </div>

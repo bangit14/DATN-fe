@@ -96,8 +96,8 @@ export default function EmployerAnalytics() {
     <div className="space-y-6 pb-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t("employer_analytics_004", "Báo cáo & Phân tích hiệu quả tuyển dụng")}</h1>
-          <p className="mt-1 text-sm text-gray-500">{t("hr_rep_subtitle", "Số hồ sơ, tiến trình tuyển dụng và kết quả của từng tin đăng.")}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t("employer_analytics_004", "Báo cáo tuyển dụng")}</h1>
+          <p className="mt-0.5 text-sm text-gray-500">{t("hr_rep_subtitle", "Hiệu quả hồ sơ và kết quả theo từng tin đăng.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1" role="group" aria-label={t("hr_rep_period", "Khoảng thời gian")}>
@@ -122,7 +122,7 @@ export default function EmployerAnalytics() {
             className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-            {t("employer_analytics_009", "Xuất báo cáo (CSV)")}
+            {t("employer_analytics_009", "Xuất CSV")}
           </button>
         </div>
       </div>

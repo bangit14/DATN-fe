@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "context/AuthContext";
+import apiClient from "services/apiClient";
 import applyingService from "services/applyingService";
 import CandidateAccountSidebar from "components/Sidebar/CandidateAccountSidebar";
 import EmptyState from "components/common/EmptyState";
@@ -67,11 +68,50 @@ function mapApplicationToNotification(app, t) {
   };
 }
 
+function mapDbNotification(n, t) {
+  const type = String(n.type || "").toUpperCase();
+  let icon = "fas fa-bell";
+  let badgeClass = "bg-blue-50 text-blue-600 border-blue-100";
+  if (type.includes("SUBMITTED")) {
+    icon = "fas fa-paper-plane";
+    badgeClass = "bg-amber-50 text-amber-600 border-amber-100";
+  } else if (type.includes("VIEWED")) {
+    icon = "fas fa-eye";
+    badgeClass = "bg-blue-50 text-blue-600 border-blue-100";
+  } else if (type.includes("SHORTLISTED")) {
+    icon = "fas fa-star";
+    badgeClass = "bg-emerald-50 text-emerald-600 border-emerald-100";
+  } else if (type.includes("INTERVIEW")) {
+    icon = "fas fa-calendar-check";
+    badgeClass = "bg-emerald-50 text-emerald-600 border-emerald-100";
+  } else if (type.includes("OFFER") || type.includes("HIRED")) {
+    icon = "fas fa-award";
+    badgeClass = "bg-emerald-50 text-emerald-600 border-emerald-100";
+  } else if (type.includes("REJECTED")) {
+    icon = "fas fa-circle-info";
+    badgeClass = "bg-red-50 text-red-500 border-red-100";
+  }
+  return {
+    id: `db-${n.id}`,
+    dbId: n.id,
+    category: type.startsWith("SYSTEM") ? "SYSTEM" : "APPLICATION",
+    title: n.title || t("notifications_009", "Thông báo"),
+    message: n.content || "",
+    icon,
+    badgeClass,
+    createdAt: n.createdAt || new Date().toISOString(),
+    dbRead: Boolean(n.read ?? n.isRead),
+    link: n.referenceType === "JOB_POST" && n.referenceId ? `/candidate/jobs/${n.referenceId}` : "/candidate/my-applications",
+    actionLabel: t("notif_view_job", "Xem việc làm"),
+  };
+}
+
 export default function Notifications() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const storageKey = `itjob_notifications_state_${user?.id || user?.email || "guest"}`;
 
+  const [dbNotifications, setDbNotifications] = useState([]);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("ALL");
@@ -100,13 +140,21 @@ export default function Notifications() {
     const loadNotifications = async () => {
       try {
         setLoading(true);
-        const res = await applyingService.getMyApplications();
-        const raw = res?.data?.data ?? res?.data ?? res;
+        const [dbRes, appRes] = await Promise.all([
+          apiClient.get("/notifications").catch(() => null),
+          applyingService.getMyApplications().catch(() => null),
+        ]);
+        const dbRaw = dbRes?.data?.data ?? dbRes?.data ?? [];
+        const appRaw = appRes?.data?.data ?? appRes?.data ?? appRes;
         if (active) {
-          setApplications(Array.isArray(raw) ? raw : []);
+          setDbNotifications(Array.isArray(dbRaw) ? dbRaw : []);
+          setApplications(Array.isArray(appRaw) ? appRaw : []);
         }
       } catch {
-        if (active) setApplications([]);
+        if (active) {
+          setDbNotifications([]);
+          setApplications([]);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -132,7 +180,9 @@ export default function Notifications() {
   };
 
   const allNotifications = useMemo(() => {
-    const appNotifications = applications.map((app) => mapApplicationToNotification(app, t));
+    const appNotifications = dbNotifications.length > 0
+      ? dbNotifications.map((n) => mapDbNotification(n, t))
+      : applications.map((app) => mapApplicationToNotification(app, t));
 
     const systemNotifications = [
       {
@@ -165,10 +215,10 @@ export default function Notifications() {
       .filter((item) => !dismissedIds.includes(item.id))
       .map((item) => ({
         ...item,
-        isRead: readIds.includes(item.id),
+        isRead: Boolean(item.dbRead) || readIds.includes(item.id),
       }))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [applications, dismissedIds, readIds, t]);
+  }, [dbNotifications, applications, dismissedIds, readIds, t]);
 
   const counts = useMemo(() => {
     return {
@@ -193,16 +243,30 @@ export default function Notifications() {
   }, [activeFilter, allNotifications]);
 
   const markAsRead = (id) => {
+    const found = allNotifications.find((n) => n.id === id);
+    if (found?.dbId) {
+      apiClient.patch(`/notifications/${found.dbId}/read`).catch(() => {});
+      setDbNotifications((prev) => prev.map((n) => (n.id === found.dbId ? { ...n, read: true } : n)));
+    }
     if (readIds.includes(id)) return;
     persistState([...readIds, id], dismissedIds);
   };
 
   const markAllAsRead = () => {
+    if (dbNotifications.length > 0) {
+      apiClient.patch("/notifications/read-all").catch(() => {});
+      setDbNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    }
     const merged = Array.from(new Set([...readIds, ...allNotifications.map((n) => n.id)]));
     persistState(merged, dismissedIds);
   };
 
   const dismissNotification = (id) => {
+    const found = allNotifications.find((n) => n.id === id);
+    if (found?.dbId) {
+      apiClient.delete(`/notifications/${found.dbId}`).catch(() => {});
+      setDbNotifications((prev) => prev.filter((n) => n.id !== found.dbId));
+    }
     if (dismissedIds.includes(id)) return;
     persistState(readIds, [...dismissedIds, id]);
   };

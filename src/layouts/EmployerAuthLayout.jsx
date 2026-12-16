@@ -32,7 +32,7 @@ export default function EmployerAuthLayout() {
               {t("employer_auth_headline", "Kết nối đúng người cho mọi vị trí.")}
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-7 text-slate-600">
-              {t("employer_auth_description", "Quản lý tin tuyển dụng, tiếp cận ứng viên chất lượng và xây dựng đội ngũ công nghệ cùng ViecHub.")}
+              {t("employer_auth_description", "Quản lý tin tuyển dụng, tiếp cận ứng viên chất lượng và xây dựng đội ngũ công nghệ cùng TopJob.")}
             </p>
 
             <div className="mt-10 grid grid-cols-3 gap-3 border-t border-emerald-200/70 pt-6">
@@ -59,7 +59,7 @@ export default function EmployerAuthLayout() {
             <Outlet />
 
             <p className="mt-8 text-center text-xs text-slate-400">
-              © {new Date().getFullYear()} ViecHub · {t("employer_auth_footer", "Dành riêng cho nhà tuyển dụng")}
+              © {new Date().getFullYear()} TopJob · {t("employer_auth_footer", "Dành riêng cho nhà tuyển dụng")}
             </p>
           </div>
         </main>

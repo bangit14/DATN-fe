@@ -30,7 +30,7 @@ export const ALL_SPECIALTIES_DATA = [
 
 export const ALL_LEVELS_DATA = ["Thực tập sinh", "Mới tốt nghiệp", "Nhân viên", "Chuyên viên", "Chuyên viên cao cấp", "Trưởng nhóm", "Giám sát", "Trưởng phòng", "Phó giám đốc", "Giám đốc", "Làm bán thời gian", "Làm theo ca", "Cộng tác viên", "Làm việc từ xa", "Lao động phổ thông", "Công nhân kỹ thuật"];
 
-// Only companies that really hire on ViecHub: JobDirectory fills this from the backend.
+// Only companies that really hire on TopJob: JobDirectory fills this from the backend.
 export const ALL_COMPANIES_DATA = {};
 
 export const ALL_INDUSTRIES_DATA = [

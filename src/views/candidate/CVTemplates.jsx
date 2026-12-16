@@ -162,7 +162,7 @@ export default function CVTemplates() {
 
           <div className="flex items-center gap-2">
             <span className="bg-emerald-600 text-white text-xs font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
-              ViecHub
+              TopJob
             </span>
             <h1 className="text-xs sm:text-sm font-bold text-gray-900 tracking-tight">
               {t("cv_templates_title", "Mẫu CV")}

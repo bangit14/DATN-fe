@@ -12,14 +12,13 @@ export default function AdminNavbar() {
   const isEmployer = path.startsWith("/employer");
   const EMPLOYER_TITLES = [
     ["/employer/dashboard", t("dashboard", "Tổng quan")],
-    ["/employer/create-job", t("post_new_job", "Đăng tin tuyển dụng")],
-    ["/employer/my-jobs", t("manage_my_jobs", "Quản lý tin đăng")],
-    ["/employer/jobs", t("manage_my_jobs", "Quản lý tin đăng")],
-    ["/employer/candidates", t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)")],
-    ["/employer/posts", t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)")],
-    ["/employer/talent-pool", t("employer_sidebar_003", "Kho tài năng & Sourcing")],
-    ["/employer/analytics", t("employer_sidebar_004", "Báo cáo & Phân tích")],
-    ["/employer/company-settings", t("employer_sidebar_001", "Hồ sơ & Phân quyền HR")],
+    ["/employer/create-job", t("post_new_job", "Đăng tin")],
+    ["/employer/my-jobs", t("manage_my_jobs", "Tin tuyển dụng")],
+    ["/employer/jobs", t("manage_my_jobs", "Tin tuyển dụng")],
+    ["/employer/posts", t("candidates_management_006", "CV ứng tuyển")],
+    ["/employer/talent-pool", t("employer_sidebar_003", "Kho tài năng")],
+    ["/employer/analytics", t("employer_sidebar_004", "Báo cáo")],
+    ["/employer/company-settings", t("employer_sidebar_001", "Hồ sơ công ty")],
   ];
 
   const getPageTitle = () => {
@@ -37,24 +36,26 @@ export default function AdminNavbar() {
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-200 px-6 py-3.5 shadow-sm">
       <div className="flex items-center justify-between">
         
-        {/* Left: Breadcrumbs / Title */}
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-xs font-semibold text-gray-400">
-              {isEmployer ? (
-                <span>{t("employer_portal", "Cổng nhà tuyển dụng")}</span>
-              ) : (
-                <>
-                  <span>ADMIN</span>
-                  <span>/</span>
-                  <span className="text-emerald-600 font-bold uppercase">{location.pathname.split("/").pop()}</span>
-                </>
-              )}
+        {/* Left: Compact Breadcrumb (avoids duplicating page <h1>) */}
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-500">
+          {isEmployer ? (
+            <>
+              <span className="text-gray-400">{t("employer_portal", "Nhà tuyển dụng")}</span>
+              <span className="text-gray-300">/</span>
+              <span className="text-gray-800 font-bold">{getPageTitle()}</span>
+            </>
+          ) : (
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2 text-xs font-semibold text-gray-400">
+                <span>ADMIN</span>
+                <span>/</span>
+                <span className="text-emerald-600 font-bold uppercase">{location.pathname.split("/").pop()}</span>
+              </div>
+              <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight leading-none mt-0.5">
+                {getPageTitle()}
+              </h1>
             </div>
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight leading-none mt-0.5">
-              {getPageTitle()}
-            </h1>
-          </div>
+          )}
         </div>
 
         {/* Right: Controls */}

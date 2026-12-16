@@ -155,15 +155,6 @@ const UserDropdown = () => {
                   <i className="fas fa-briefcase text-gray-400 w-4 text-center"></i>
                   <span>{t("manage_jobs", "Quản lý tin đăng")}</span>
                 </Link>
-
-                <Link
-                  to="/employer/candidates"
-                  className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
-                  onClick={() => setDropdownOpen(false)}
-                >
-                  <i className="fas fa-users text-gray-400 w-4 text-center"></i>
-                  <span>{t("manage_candidates", "Quản lý ứng viên")}</span>
-                </Link>
               </>
             )}
           </div>

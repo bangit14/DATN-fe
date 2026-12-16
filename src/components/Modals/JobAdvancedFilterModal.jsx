@@ -1,188 +1,497 @@
+import React, { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import React, { useEffect, useState } from "react";
+import {
+  PlusCircle,
+  X,
+  Bookmark,
+  ChevronDown,
+  Trash2,
+} from "lucide-react";
 
-const LOCATION_OPTIONS = ["Hà Nội", "Hồ Chí Minh", "Đà Nẵng", "Cần Thơ", "Remote"];
-const WORK_MODE_OPTIONS = [
-  { label: "On-site", value: "ONSITE" },
-  { label: "Remote", value: "REMOTE" },
-  { label: "Hybrid", value: "HYBRID" },
-];
-const LEVEL_OPTIONS = [
-  { label: "Intern / Thực tập", value: "INTERN" },
-  { label: "Fresher / Mới tốt nghiệp", value: "FRESHER" },
-  { label: "Junior", value: "JUNIOR" },
-  { label: "Middle", value: "MIDDLE" },
-  { label: "Senior", value: "SENIOR" },
-];
-const SKILL_OPTIONS = ["Kế toán tổng hợp", "Microsoft Excel", "Digital Marketing", "Bán hàng B2B", "Tuyển dụng", "Xuất nhập khẩu", "Thiết kế đồ hoạ", "AutoCAD", "Chăm sóc khách hàng", "Tiếng Anh", "Java"];
+const SAVED_FILTERS_KEY = "topjob.candidate.savedAdvancedFilters";
 
-export const createJobCondition = (field = "keyword") => ({
-  id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  field,
-  operator: "contains",
-  value: "",
-});
-
-const FIELD_OPTIONS = [
-  { label: "Từ khóa / chức danh", value: "keyword", type: "text", placeholder: "VD: Kế toán tổng hợp" },
-  { label: "Địa điểm", value: "location", type: "select", options: LOCATION_OPTIONS },
-  { label: "Hình thức làm việc", value: "workMode", type: "select", options: WORK_MODE_OPTIONS },
-  { label: "Cấp bậc", value: "level", type: "select", options: LEVEL_OPTIONS },
-  { label: "Kỹ năng", value: "skill", type: "select", options: SKILL_OPTIONS },
-  { label: "Tên công ty", value: "company", type: "text", placeholder: "VD: FPT Software" },
+const FIELD_DEFS = [
+  { value: "industryId", label: "Ngành nghề", kind: "select" },
+  { value: "title", label: "Tiêu đề công việc", kind: "text" },
+  { value: "position", label: "Vị trí / Chức danh", kind: "text" },
+  { value: "location", label: "Địa điểm làm việc", kind: "location" },
+  { value: "level", label: "Cấp bậc", kind: "select" },
+  { value: "workMode", label: "Hình thức làm việc", kind: "select" },
+  { value: "companyId", label: "Công ty", kind: "select" },
+  { value: "minSalary", label: "Lương tối thiểu (VNĐ)", kind: "number" },
+  { value: "maxSalary", label: "Lương tối đa (VNĐ)", kind: "number" },
+  { value: "salaryNegotiable", label: "Lương thỏa thuận", kind: "boolean" },
 ];
 
-const OPERATOR_OPTIONS = [
-  { label: "Chứa", value: "contains" },
-  { label: "Bằng", value: "equals" },
-];
+const OPS_BY_KIND = {
+  select: [
+    { value: "EQUAL", label: "Bằng (EQUAL)" },
+    { value: "DIFFERENT", label: "Khác (NOT EQUAL)" },
+  ],
+  location: [
+    { value: "CONTAINS", label: "Chứa (CONTAINS)" },
+    { value: "EQUAL", label: "Bằng (EQUAL)" },
+    { value: "DO_NOT_CONTAIN", label: "Không chứa" },
+  ],
+  text: [
+    { value: "CONTAINS", label: "Chứa (CONTAINS)" },
+    { value: "DO_NOT_CONTAIN", label: "Không chứa" },
+    { value: "EQUAL", label: "Bằng (EQUAL)" },
+  ],
+  number: [
+    { value: "AT_LEAST", label: "Tối thiểu (>=)" },
+    { value: "AT_BEST", label: "Tối đa (<=)" },
+    { value: "EQUAL", label: "Bằng (=)" },
+  ],
+  boolean: [{ value: "EQUAL", label: "Là (EQUAL)" }],
+};
 
-function getField(field) {
-  return FIELD_OPTIONS.find((option) => option.value === field) || FIELD_OPTIONS[0];
-}
+export const createJobCondition = (field = "industryId") => {
+  const def = FIELD_DEFS.find((f) => f.value === field) || FIELD_DEFS[0];
+  const defaultOp = (OPS_BY_KIND[def.kind] || OPS_BY_KIND.select)[0].value;
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    field: def.value,
+    op: defaultOp,
+    value: "",
+  };
+};
 
-export default function JobAdvancedFilterModal({ isOpen, initialGroups, onClose, onApply }) {
+const loadSavedFilters = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_FILTERS_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export default function JobAdvancedFilterModal({
+  isOpen,
+  initialGroups = [],
+  filterOptions = {},
+  onClose,
+  onApply,
+}) {
   const { t } = useTranslation();
   const [groups, setGroups] = useState([[createJobCondition()]]);
+  const [savedFilters, setSavedFilters] = useState(loadSavedFilters);
+  const [savedMenuOpen, setSavedMenuOpen] = useState(false);
+  const [saveName, setSaveName] = useState("");
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    setGroups(initialGroups?.length ? initialGroups : [[createJobCondition()]]);
+    if (Array.isArray(initialGroups) && initialGroups.length > 0) {
+      setGroups(
+        initialGroups.map((g) =>
+          g.map((c) => ({
+            id: c.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            field: c.field || "industryId",
+            op: c.op || "EQUAL",
+            value: c.value ?? "",
+          }))
+        )
+      );
+    } else {
+      setGroups([[createJobCondition()]]);
+    }
+    setSavedMenuOpen(false);
   }, [isOpen, initialGroups]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setSavedMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   if (!isOpen) return null;
 
-  const updateCondition = (groupIndex, conditionIndex, key, value) => {
-    setGroups((current) => current.map((group, currentGroupIndex) => {
-      if (currentGroupIndex !== groupIndex) return group;
-      return group.map((condition, currentConditionIndex) => {
-        if (currentConditionIndex !== conditionIndex) return condition;
-        if (key === "field") return { ...condition, field: value, value: "", operator: "contains" };
-        return { ...condition, [key]: value };
-      });
-    }));
-  };
+  const getFieldDef = (field) =>
+    FIELD_DEFS.find((f) => f.value === field) || FIELD_DEFS[0];
 
-  const addAndCondition = (groupIndex) => {
-    setGroups((current) => current.map((group, index) => (
-      index === groupIndex ? [...group, createJobCondition()] : group
-    )));
-  };
-
-  const removeCondition = (groupIndex, conditionIndex) => {
-    setGroups((current) => current
-      .map((group, index) => index === groupIndex ? group.filter((_, rowIndex) => rowIndex !== conditionIndex) : group)
-      .filter((group) => group.length > 0));
-  };
-
-  const addOrGroup = () => setGroups((current) => [...current, [createJobCondition()]]);
-
-  const clearAll = () => setGroups([[createJobCondition()]]);
-
-  const renderValueControl = (condition, groupIndex, conditionIndex) => {
-    const field = getField(condition.field);
-    if (field.type === "select") {
-      return (
-        <select
-          value={condition.value}
-          onChange={(event) => updateCondition(groupIndex, conditionIndex, "value", event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-        >
-          <option value="">{t("job_advanced_filter_modal_001", "Chọn giá trị")}</option>
-          {field.options.map((option) => {
-            const value = typeof option === "string" ? option : option.value;
-            const label = typeof option === "string" ? option : t(`adv_opt_${option.value}`, option.label);
-            return <option key={value} value={value}>{label}</option>;
-          })}
-        </select>
-      );
+  const getOptionsForField = (field) => {
+    switch (field) {
+      case "industryId":
+        return (filterOptions.industries || []).map((i) => ({
+          value: String(i.id),
+          label: `${i.name}${i.count ? ` (${i.count})` : ""}`,
+        }));
+      case "location":
+        return (filterOptions.locations || []).map((l) => ({
+          value: l.value,
+          label: `${l.label} (${l.count})`,
+        }));
+      case "level":
+        return (filterOptions.levels || []).map((l) => ({
+          value: l.value,
+          label: `${l.label} (${l.count})`,
+        }));
+      case "workMode":
+        return (filterOptions.workModes || []).map((m) => ({
+          value: m.value,
+          label: `${m.label} (${m.count})`,
+        }));
+      case "companyId":
+        return (filterOptions.companies || []).map((c) => ({
+          value: String(c.id),
+          label: `${c.name} (${c.count})`,
+        }));
+      case "salaryNegotiable":
+        return [
+          { value: "true", label: "Có (Lương thỏa thuận)" },
+          { value: "false", label: "Không (Có mức lương cụ thể)" },
+        ];
+      default:
+        return [];
     }
+  };
 
-    return (
-      <input
-        value={condition.value}
-        onChange={(event) => updateCondition(groupIndex, conditionIndex, "value", event.target.value)}
-        placeholder={field.placeholder && t(`adv_ph_${field.value}`, field.placeholder)}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-      />
+  const updateCondition = (gIdx, cIdx, patch) => {
+    setGroups((prev) =>
+      prev.map((group, gi) =>
+        gi !== gIdx
+          ? group
+          : group.map((cond, ci) => {
+              if (ci !== cIdx) return cond;
+              if (patch.field && patch.field !== cond.field) {
+                const nextDef = getFieldDef(patch.field);
+                const nextOp = (OPS_BY_KIND[nextDef.kind] || OPS_BY_KIND.select)[0].value;
+                return { ...cond, field: patch.field, op: nextOp, value: "" };
+              }
+              return { ...cond, ...patch };
+            })
+      )
     );
   };
 
+  const addAndCondition = (gIdx) => {
+    setGroups((prev) =>
+      prev.map((group, gi) =>
+        gi === gIdx ? [...group, createJobCondition()] : group
+      )
+    );
+  };
+
+  const removeCondition = (gIdx, cIdx) => {
+    setGroups((prev) => {
+      const next = prev
+        .map((group, gi) =>
+          gi === gIdx ? group.filter((_, ci) => ci !== cIdx) : group
+        )
+        .filter((group) => group.length > 0);
+      return next.length > 0 ? next : [[createJobCondition()]];
+    });
+  };
+
+  const addOrGroup = () => {
+    setGroups((prev) => [...prev, [createJobCondition()]]);
+  };
+
+  const handleClear = () => {
+    setGroups([[createJobCondition()]]);
+  };
+
+  const handleSavePreset = () => {
+    const trimmed = saveName.trim();
+    if (!trimmed) return;
+    const cleaned = groups
+      .map((g) => g.filter((c) => String(c.value || "").trim() !== ""))
+      .filter((g) => g.length > 0);
+    if (cleaned.length === 0) return;
+
+    const next = [
+      { id: String(Date.now()), name: trimmed, groups: cleaned },
+      ...savedFilters.filter((f) => f.name !== trimmed),
+    ].slice(0, 6);
+    setSavedFilters(next);
+    localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(next));
+    setSaveName("");
+  };
+
+  const handleDeletePreset = (id) => {
+    const next = savedFilters.filter((f) => f.id !== id);
+    setSavedFilters(next);
+    localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(next));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const cleaned = groups
+      .map((g) => g.filter((c) => String(c.value || "").trim() !== ""))
+      .filter((g) => g.length > 0);
+    onApply(cleaned);
+  };
+
+  const controlCls =
+    "h-10 rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition";
+
+  const totalRows = groups.reduce((acc, g) => acc + g.length, 0);
+
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
-      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5 sm:px-8">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <form
+        onSubmit={handleSubmit}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between px-6 pt-5 pb-3 border-b border-gray-100">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-emerald-600">Job search</p>
-            <h2 className="text-2xl font-extrabold text-slate-900">{t("job_advanced_filter_modal_002", "Lọc nâng cao")}</h2>
-            <p className="mt-1 text-sm text-slate-500">{t("job_advanced_filter_modal_003", "Kết hợp nhiều điều kiện để tìm đúng cơ hội phù hợp.")}</p>
+            <h2 className="text-lg font-bold text-gray-900">
+              {t("jl_advanced_filter", "Lọc nâng cao")}
+            </h2>
+            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+              CHỌN ĐIỀU KIỆN LỌC (KẾT HỢP AND / OR)
+            </p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t("job_advanced_filter_modal_004", "Đóng bộ lọc")} className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
-            <i className="fas fa-times" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition"
+            aria-label="Đóng"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-6 py-5 sm:px-8">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{t("job_advanced_filter_modal_005", "Điều kiện lọc")}</span>
-            <span className="text-xs text-slate-400">{t("job_advanced_filter_modal_006", "AND trong nhóm · OR giữa các nhóm")}</span>
-          </div>
+        {/* OR / AND Condition Builder Body */}
+        <div className="max-h-[65vh] overflow-y-auto px-6 py-4 space-y-3">
+          {groups.map((group, gIdx) => (
+            <React.Fragment key={gIdx}>
+              {gIdx > 0 && (
+                <div className="flex items-center gap-2 py-0.5">
+                  <div className="h-px flex-1 bg-gray-200" />
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                    OR
+                  </span>
+                  <div className="h-px flex-1 bg-gray-200" />
+                </div>
+              )}
 
-          <div className="space-y-4">
-            {groups.map((group, groupIndex) => (
-              <div key={`group-${groupIndex}`} className="rounded-xl border border-emerald-100 bg-emerald-50/30 p-3 sm:p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-800">{t("job_advanced_filter_modal_007", "Nhóm điều kiện")} {groupIndex + 1}</span>
-                  {groupIndex > 0 && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700 shadow-sm">OR</span>}
+              <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-3 space-y-2.5">
+                {group.map((cond, cIdx) => {
+                  const def = getFieldDef(cond.field);
+                  const ops = OPS_BY_KIND[def.kind] || OPS_BY_KIND.select;
+                  const selectOpts = getOptionsForField(cond.field);
+
+                  return (
+                    <div
+                      key={cond.id}
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+                    >
+                      {/* Field select */}
+                      <select
+                        value={cond.field}
+                        onChange={(e) =>
+                          updateCondition(gIdx, cIdx, { field: e.target.value })
+                        }
+                        className={`${controlCls} sm:w-44 shrink-0 font-medium`}
+                      >
+                        {FIELD_DEFS.map((f) => (
+                          <option key={f.value} value={f.value}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Operator select */}
+                      <select
+                        value={cond.op}
+                        onChange={(e) =>
+                          updateCondition(gIdx, cIdx, { op: e.target.value })
+                        }
+                        className={`${controlCls} sm:w-40 shrink-0 font-medium`}
+                      >
+                        {ops.map((op) => (
+                          <option key={op.value} value={op.value}>
+                            {op.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      {/* Value input / select */}
+                      {selectOpts.length > 0 ? (
+                        <select
+                          value={cond.value}
+                          onChange={(e) =>
+                            updateCondition(gIdx, cIdx, { value: e.target.value })
+                          }
+                          className={`${controlCls} flex-1 min-w-0`}
+                        >
+                          <option value="">-- Chọn giá trị --</option>
+                          {selectOpts.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : def.kind === "number" ? (
+                        <input
+                          type="number"
+                          min="0"
+                          step="1000000"
+                          value={cond.value}
+                          onChange={(e) =>
+                            updateCondition(gIdx, cIdx, { value: e.target.value })
+                          }
+                          placeholder="VD: 15000000"
+                          className={`${controlCls} flex-1 min-w-0`}
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={cond.value}
+                          onChange={(e) =>
+                            updateCondition(gIdx, cIdx, { value: e.target.value })
+                          }
+                          placeholder="Nhập giá trị cần lọc..."
+                          className={`${controlCls} flex-1 min-w-0`}
+                        />
+                      )}
+
+                      {/* + and button */}
+                      <button
+                        type="button"
+                        onClick={() => addAndCondition(gIdx)}
+                        className="h-10 px-3 rounded-lg border border-emerald-600 bg-white hover:bg-emerald-50 text-emerald-700 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition"
+                        title="Thêm điều kiện AND trong nhóm này"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>and</span>
+                      </button>
+
+                      {/* Remove row button */}
+                      {totalRows > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeCondition(gIdx, cIdx)}
+                          className="h-10 w-9 rounded-lg border border-gray-200 bg-white hover:border-red-300 hover:text-red-600 text-gray-400 inline-flex items-center justify-center shrink-0 transition"
+                          title="Xóa điều kiện này"
+                          aria-label="Xóa điều kiện"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </React.Fragment>
+          ))}
+
+          {/* Full-width Add another condition (OR) button */}
+          <button
+            type="button"
+            onClick={addOrGroup}
+            className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs inline-flex items-center justify-center gap-2 transition"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>Thêm nhóm điều kiện khác (OR)</span>
+          </button>
+        </div>
+
+        {/* Footer matching Screenshot 1 */}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/70 px-6 py-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-2xs transition"
+          >
+            Lọc cơ bản
+          </button>
+
+          {/* Saved filters dropdown */}
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setSavedMenuOpen((v) => !v)}
+              className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-2xs inline-flex items-center gap-1.5 transition"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Bộ lọc đã lưu</span>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+
+            {savedMenuOpen && (
+              <div className="absolute right-0 bottom-11 z-20 w-72 rounded-xl border border-gray-200 bg-white p-3 shadow-xl space-y-2.5">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={saveName}
+                    onChange={(e) => setSaveName(e.target.value)}
+                    placeholder="Tên bộ lọc để lưu..."
+                    className="flex-1 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSavePreset}
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    Lưu
+                  </button>
                 </div>
 
-                <div className="space-y-2">
-                  {group.map((condition, conditionIndex) => (
-                    <div key={condition.id} className="grid grid-cols-1 gap-2 rounded-lg bg-white p-2.5 shadow-sm md:grid-cols-[1fr_0.8fr_1.6fr_auto] md:items-center">
-                      <select
-                        value={condition.field}
-                        onChange={(event) => updateCondition(groupIndex, conditionIndex, "field", event.target.value)}
-                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                {savedFilters.length === 0 ? (
+                  <p className="text-[11px] text-gray-400 text-center py-2">
+                    Chưa có bộ lọc nào được lưu.
+                  </p>
+                ) : (
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                    {savedFilters.map((preset) => (
+                      <div
+                        key={preset.id}
+                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-emerald-50"
                       >
-                        {FIELD_OPTIONS.map((field) => <option key={field.value} value={field.value}>{t(`adv_field_${field.value}`, field.label)}</option>)}
-                      </select>
-
-                      <select
-                        value={condition.operator}
-                        onChange={(event) => updateCondition(groupIndex, conditionIndex, "operator", event.target.value)}
-                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                      >
-                        {OPERATOR_OPTIONS.map((operator) => <option key={operator.value} value={operator.value}>{t(`adv_op_${operator.value}`, operator.label)}</option>)}
-                      </select>
-
-                      {renderValueControl(condition, groupIndex, conditionIndex)}
-
-                      <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => addAndCondition(groupIndex)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-500 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50">
-                          <i className="fas fa-plus-circle" /> AND
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGroups(preset.groups);
+                            setSavedMenuOpen(false);
+                          }}
+                          className="text-left text-xs font-semibold text-gray-700 hover:text-emerald-700 truncate flex-1"
+                        >
+                          {preset.name}
                         </button>
-                        <button type="button" onClick={() => removeCondition(groupIndex, conditionIndex)} disabled={groups.length === 1 && group.length === 1} aria-label={t("job_advanced_filter_modal_008", "Xóa điều kiện")} className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-700 text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-30">
-                          <i className="fas fa-times text-xs" />
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePreset(preset.id)}
+                          className="text-gray-400 hover:text-red-500 p-0.5"
+                          aria-label="Xóa bộ lọc đã lưu"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
+            )}
           </div>
 
-          <button type="button" onClick={addOrGroup} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-white text-sm font-bold text-emerald-700 transition hover:bg-emerald-50">
-            <i className="fas fa-plus-circle" /> {t("job_advanced_filter_modal_009", "Thêm điều kiện khác (OR)")}
+          <button
+            type="button"
+            onClick={handleClear}
+            className="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:border-red-300 hover:text-red-600 text-xs font-semibold text-gray-700 shadow-2xs transition"
+          >
+            Xóa bộ lọc
+          </button>
+
+          <button
+            type="submit"
+            className="h-9 px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-xs transition"
+          >
+            Áp dụng bộ lọc
           </button>
         </div>
-
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-8">
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">{t("job_advanced_filter_modal_010", "Lọc cơ bản")}</button>
-          <button type="button" onClick={clearAll} className="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100">{t("job_advanced_filter_modal_011", "Xóa bộ lọc")}</button>
-          <button type="button" onClick={() => onApply(groups)} className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700">{t("job_advanced_filter_modal_012", "Áp dụng bộ lọc")}</button>
-        </div>
-      </div>
+      </form>
     </div>
   );
 }

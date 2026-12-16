@@ -10,11 +10,26 @@ const jobService = {
     return unwrap(response);
   },
 
-  searchJobs: async (keyword = "", workMode = "", location = "", skillId = "", companyId = "", page = 0, size = 10, level = "") => {
-    const params = { 
-        keyword,
-        page,
-        size
+  getFilterOptions: async () => {
+    const response = await apiClient.get(`${JOB_API_URL}/filter-options`);
+    return unwrap(response);
+  },
+
+  searchJobs: async (
+    keyword = "",
+    workMode = "",
+    location = "",
+    skillId = "",
+    companyId = "",
+    page = 0,
+    size = 10,
+    level = "",
+    extra = {}
+  ) => {
+    const params = {
+      keyword,
+      page,
+      size,
     };
 
     if (workMode && workMode !== "ALL") params.workMode = workMode;
@@ -22,9 +37,14 @@ const jobService = {
     if (skillId) params.skillId = skillId;
     if (companyId) params.companyId = companyId;
     if (level) params.level = level;
+    if (extra?.minSalary != null && extra.minSalary !== "") params.minSalary = extra.minSalary;
+    if (extra?.maxSalary != null && extra.maxSalary !== "") params.maxSalary = extra.maxSalary;
+    if (extra?.salaryNegotiable) params.salaryNegotiable = true;
+    if (extra?.industry) params.industry = extra.industry;
+    if (extra?.industryId != null && extra.industryId !== "") params.industryId = extra.industryId;
 
     const response = await apiClient.get(`${JOB_API_URL}/search`, { params });
-    return unwrap(response); 
+    return unwrap(response);
   },
 
   filterJobs: async (filterPageRequest) => {

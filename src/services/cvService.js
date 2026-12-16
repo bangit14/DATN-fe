@@ -92,6 +92,20 @@ const cvService = {
   searchEmployerCvs: async (params = {}) => {
     const response = await apiClient.get(`${CV_API_URL}/employer/search`, { params });
     return unwrap(response);
+  },
+
+  // 11. Talent Pool AI Matching định kỳ mỗi giờ (lấy kết quả đã lưu trong DB)
+  getMatchedTalentPool: async (params = {}) => {
+    const response = await apiClient.get(`${CV_API_URL}/employer/talent-pool/matched`, { params });
+    return unwrap(response);
+  },
+
+  // 12. Kích hoạt chấm AI lại ngay cho một tin tuyển dụng cụ thể
+  refreshTalentPoolMatches: async (jobPostId) => {
+    const response = await apiClient.post(`${CV_API_URL}/employer/talent-pool/refresh`, null, {
+      params: jobPostId ? { jobPostId } : {},
+    });
+    return unwrap(response);
   }
 };
 

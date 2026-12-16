@@ -47,10 +47,10 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
       setCvs(listCvs);
 
       if (listCvs.length > 0) {
-        // Default to latest CV
-        const defaultCv = listCvs.find(cv => cv.default === true) || listCvs[listCvs.length - 1];
+        // Default to candidate's default CV, otherwise latest CV
+        const defaultCv = listCvs.find(cv => cv.default === true || cv.isDefault === true) || listCvs[listCvs.length - 1];
         
-        setSelectedCvId(defaultCv.id);
+        setSelectedCvId(String(defaultCv.id));
         setSelectedCvName(defaultCv.cvName || `CV #${defaultCv.id}`);
       }
     } catch (err) {
@@ -109,10 +109,11 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
                 </p>
               </div>
               <button
-                className="p-1 ml-auto bg-transparent border-0 text-black opacity-5 float-right text-3xl leading-none font-semibold outline-none focus:outline-none"
+                className="p-1 ml-auto bg-transparent border-0 text-gray-400 hover:text-gray-700 float-right text-2xl leading-none font-semibold outline-none focus:outline-none transition"
+                type="button"
                 onClick={() => setShow(false)}
               >
-                <span className="text-black opacity-5 h-6 w-6 text-2xl block">×</span>
+                <span className="h-6 w-6 text-2xl block">×</span>
               </button>
             </div>
             
@@ -129,16 +130,36 @@ export default function ApplyModal({ show, setShow, jobPostId, jobTitle }) {
                     </label>
                     
                     {cvs.length > 0 ? (
-                        <div className="flex items-center p-3 bg-lightBlue-50 border border-lightBlue-200 rounded text-blueGray-700 font-semibold">
-                            <i className="fas fa-file-pdf text-red-500 text-xl mr-3"></i>
-                            <div className="flex-1">
-                                {selectedCvName}
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-3 p-3 bg-lightBlue-50 border border-lightBlue-200 rounded text-blueGray-700">
+                                <i className="fas fa-file-pdf text-red-500 text-xl flex-shrink-0"></i>
+                                <select
+                                    aria-label={t('cv_selection_label')}
+                                    value={selectedCvId}
+                                    onChange={(e) => {
+                                        const nextId = e.target.value;
+                                        setSelectedCvId(nextId);
+                                        const found = cvs.find((c) => String(c.id) === String(nextId));
+                                        setSelectedCvName(found?.cvName || `CV #${nextId}`);
+                                    }}
+                                    className="flex-1 bg-white border border-gray-200 rounded px-3 py-2 text-sm font-semibold text-blueGray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                >
+                                    {cvs.map((cv) => {
+                                        const isDef = cv.default === true || cv.isDefault === true;
+                                        const label = cv.cvName || `CV #${cv.id}`;
+                                        return (
+                                            <option key={cv.id} value={String(cv.id)}>
+                                                {label}{isDef ? ` (${t('default_tag', 'Mặc định')})` : ""}
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                                <span className="text-xs bg-emerald-500 text-white px-2 py-1 rounded uppercase font-bold whitespace-nowrap">
+                                  {cvs.find(c => String(c.id) === String(selectedCvId))?.default || cvs.find(c => String(c.id) === String(selectedCvId))?.isDefault
+                                    ? t('default_tag', 'Mặc định')
+                                    : t('selected_tag', 'Đã chọn')}
+                                </span>
                             </div>
-                            <span className="text-xs bg-emerald-500 text-white px-2 py-1 rounded uppercase font-bold">
-                              {cvs.find(c => c.id === selectedCvId)?.default 
-                                ? t('default_tag', 'Mặc định') 
-                                : t('latest_tag', 'Mới nhất')}
-                          </span>
                         </div>
                     ) : (
                         <div className="text-sm text-orange-500 bg-orange-100 p-3 rounded border border-orange-200">

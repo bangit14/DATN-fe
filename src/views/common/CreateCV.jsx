@@ -16,7 +16,7 @@ const CV_PREVIEWS = [
 ];
 
 const STEPS = [
-  { icon: "fa-right-to-bracket", title: ["create_cv_015", "Tạo tài khoản hoặc đăng nhập"], text: ["create_cv_016", "Đăng nhập ViecHub để lưu CV và dùng lại mỗi lần ứng tuyển."] },
+  { icon: "fa-right-to-bracket", title: ["create_cv_015", "Tạo tài khoản hoặc đăng nhập"], text: ["create_cv_016", "Đăng nhập TopJob để lưu CV và dùng lại mỗi lần ứng tuyển."] },
   { icon: "fa-user-pen", title: ["create_cv_017", "Hoàn thiện hồ sơ"], text: ["create_cv_018", "Điền thông tin, học vấn, kinh nghiệm và kỹ năng. CV được điền sẵn từ hồ sơ của bạn."] },
   { icon: "fa-file-arrow-down", title: ["create_cv_019", "Chọn mẫu và tải CV"], text: ["create_cv_020", "Chọn mẫu, màu và ngôn ngữ Việt hoặc Anh, rồi tải CV về dạng PDF."] },
   { icon: "fa-briefcase", title: ["create_cv_021", "Ứng tuyển"], text: ["create_cv_022", "Nộp CV vào tin tuyển dụng và xem CV khớp bao nhiêu trước khi gửi."] },

@@ -118,11 +118,11 @@ export default function MyJobs() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t("my_jobs_019", "Quản lý tin tuyển dụng")}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("my_jobs_subtitle_short", "Theo dõi trạng thái và hồ sơ ứng tuyển của từng tin. Bấm vào tên tin để xem chi tiết.")}
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">{t("my_jobs_019", "Tin tuyển dụng")}</h1>
+          <p className="mt-0.5 text-sm text-gray-500">
+            {t("my_jobs_subtitle_short", "Bấm vào tiêu đề để xem chi tiết tin.")}
           </p>
         </div>
         <Link
@@ -130,7 +130,7 @@ export default function MyJobs() {
           className="inline-flex flex-shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
         >
           <Plus className="h-4 w-4" />
-          {t("my_jobs_021", "Tạo tin tuyển dụng mới")}
+          {t("my_jobs_021", "Đăng tin mới")}
         </Link>
       </div>
 
@@ -219,18 +219,25 @@ export default function MyJobs() {
                     <td className="px-5 py-3.5">
                       <Link
                         to={`/employer/posts/${job.id}/applications`}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 tabular-nums hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 tabular-nums hover:bg-emerald-50 hover:text-emerald-700 transition"
                         title={t("my_jobs_045", "Xem danh sách CV ứng tuyển cho tin này")}
                       >
-                        <Users className="h-3.5 w-3.5" />
-                        {cvCount[job.id] || 0} CV
+                        {job.applicationCount ?? cvCount[job.id] ?? 0} CV
                       </Link>
                     </td>
                     <td className="px-5 py-3.5 text-gray-600 tabular-nums">
                       {job.deadline || job.expiredAt ? new Date(job.deadline || job.expiredAt).toLocaleDateString(locale) : t("my_jobs_046", "Không giới hạn")}
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          to={`/employer/posts/${job.id}/applications`}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 whitespace-nowrap"
+                          title={t("my_jobs_view_applicants", "Xem danh sách ứng viên đã sắp xếp")}
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          <span>{t("my_jobs_view_applicants_btn", "Xem ứng viên")}</span>
+                        </Link>
                         <Link
                           to={`/employer/jobs/${job.id}/edit`}
                           className="rounded-lg p-2 text-gray-500 transition hover:bg-emerald-50 hover:text-emerald-700"

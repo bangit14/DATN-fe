@@ -51,8 +51,8 @@ export default function EmployerDashboard() {
 
   const stats = [
     { label: t("hr_dash_active", "Tin đang tuyển"), value: activeCount, note: t("hr_dash_of_total", "trên {{n}} tin đã đăng", { n: postTotal }), icon: Briefcase, to: "/employer/my-jobs" },
-    { label: t("hr_dash_received", "Hồ sơ đã nhận"), value: appTotal, note: t("hr_dash_received_note", "từ tất cả tin đăng"), icon: FileText, to: "/employer/candidates" },
-    { label: t("hr_dash_new", "Hồ sơ mới chưa xem"), value: newApps.length, note: t("hr_dash_new_note", "cần xem và phản hồi"), icon: Users, to: "/employer/candidates", highlight: newApps.length > 0 },
+    { label: t("hr_dash_received", "Hồ sơ đã nhận"), value: appTotal, note: t("hr_dash_received_note", "từ tất cả tin đăng"), icon: FileText, to: "/employer/my-jobs" },
+    { label: t("hr_dash_new", "Hồ sơ mới chưa xem"), value: newApps.length, note: t("hr_dash_new_note", "cần xem và phản hồi"), icon: Users, to: "/employer/my-jobs", highlight: newApps.length > 0 },
   ];
 
   return (
@@ -132,7 +132,7 @@ export default function EmployerDashboard() {
                         to={`/employer/posts/${job.id}/applications`}
                         className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 tabular-nums hover:bg-emerald-100"
                       >
-                        {cvCount[job.id] || 0} CV
+                        {job.applicationCount ?? cvCount[job.id] ?? 0} CV
                       </Link>
                     </td>
                   </tr>
@@ -145,9 +145,6 @@ export default function EmployerDashboard() {
         <section className="rounded-xl border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
             <h2 className="text-base font-bold text-gray-900">{t("hr_dash_latest_apps", "Hồ sơ mới nhất")}</h2>
-            <Link to="/employer/candidates" className="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-              {t("hr_dash_view_all", "Xem tất cả")}
-            </Link>
           </div>
           {!loading && latestApps.length === 0 ? (
             <p className="px-5 py-12 text-center text-sm text-gray-500">{t("hr_dash_no_apps", "Chưa có hồ sơ nào.")}</p>

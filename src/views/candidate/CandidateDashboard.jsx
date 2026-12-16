@@ -258,10 +258,10 @@ export default function CandidateDashboard() {
               </div>
             </div>
 
-            {/* 4. CARD 2: HỒ SƠ VIECHUB */}
+            {/* 4. CARD 2: HỒ SƠ TOPJOB */}
             <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
               <h2 className="text-base font-bold text-gray-900">
-                {t("it_job_profile_tab", "Hồ sơ ViecHub")}
+                {t("it_job_profile_tab", "Hồ sơ TopJob")}
               </h2>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">

@@ -1,4 +1,4 @@
-/* ViecHub home: a job-board layout (deep green hero band, wide search, white listing cards on a light grey ground). */
+/* TopJob home: a job-board layout (deep green hero band, wide search, white listing cards on a light grey ground). */
 .vh-home {
   --ground: #f3f5f7;
   --white: #ffffff;
@@ -164,8 +164,12 @@ a.vh-panel__label:hover { color: var(--green); }
 }
 .vh-job:hover { border-color: var(--green-bright); transform: translateY(-2px); color: var(--ink); }
 .vh-job__logo {
-  flex: 0 0 72px; height: 72px; display: grid; place-items: center; overflow: hidden; border-radius: 8px;
+  position: relative; flex: 0 0 72px; width: 72px; height: 72px; display: grid; place-items: center; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 8px;
   background: var(--green-soft); color: var(--green); font-size: 2rem; font-weight: 700; text-transform: uppercase;
+}
+.vh-job__logo img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; background: #fff;
 }
 .vh-job__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .vh-job__title { font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color 160ms; }

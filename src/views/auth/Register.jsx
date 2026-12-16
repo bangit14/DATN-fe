@@ -116,7 +116,7 @@ export default function Register() {
           <a href="#" className="text-emerald-600 font-semibold hover:underline">
             {t("privacy_policy", "Chính sách quyền riêng tư")}
           </a>{" "}
-          {t("google_terms_notice_suffix", "của ViecHub liên quan đến thông tin riêng tư của bạn.")}
+          {t("google_terms_notice_suffix", "của TopJob liên quan đến thông tin riêng tư của bạn.")}
         </p>
 
         {/* Single Google Register Button */}
@@ -233,7 +233,7 @@ export default function Register() {
               <a href="#" className="font-semibold text-emerald-600 hover:underline">
                 {t("privacy_policy", "Chính sách quyền riêng tư")}
               </a>{" "}
-              {t("agree_terms_suffix", "của ViecHub liên quan đến thông tin riêng tư của tôi.")}
+              {t("agree_terms_suffix", "của TopJob liên quan đến thông tin riêng tư của tôi.")}
             </label>
           </div>
 

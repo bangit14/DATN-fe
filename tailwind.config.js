@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// ViecHub palette, a job-board green (TopCV-style): emerald and green share one scale so every screen follows it.
+// TopJob palette, a job-board green (TopCV-style): emerald and green share one scale so every screen follows it.
 // 600 (#00873d) is the darkest green that still reads as bright; it passes 4.5:1 with white text.
 const brand = {
   50: '#ebf8f0',

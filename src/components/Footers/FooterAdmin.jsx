@@ -9,12 +9,12 @@ export default function FooterAdmin() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
         <div>
           Copyright © {new Date().getFullYear()}{" "}
-          <span className="font-bold text-gray-800">ViecHub</span>. {t("footer_all_rights_reserved", "All rights reserved.")}
+          <span className="font-bold text-gray-800">TopJob</span>. {t("footer_all_rights_reserved", "All rights reserved.")}
         </div>
         <div className="flex items-center gap-4 text-xs font-medium text-gray-400">
           <span>{t("admin_system_title", "Hệ thống Quản trị & Vận hành")}</span>
           <span>•</span>
-          <span>{t("it_careers_tag", "ViecHub")}</span>
+          <span>{t("it_careers_tag", "TopJob")}</span>
         </div>
       </div>
     </footer>

@@ -203,12 +203,6 @@ const profileService = {
         return unwrap(response);
     },
 
-    getCompanyMembers: async (companyId) => {
-        if (!companyId) return [];
-        const response = await apiClient.get(`${EMPLOYERS_URL}/by-company`, { params: { companyId } });
-        return unwrap(response) || [];
-    },
-
 };
 
 export default profileService;

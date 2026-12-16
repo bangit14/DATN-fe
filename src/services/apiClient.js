@@ -45,6 +45,17 @@ export const refreshAccessToken = async () => {
   return token;
 };
 
+const isProtectedPage = () => {
+  if (typeof window === "undefined") return false;
+  const p = window.location.pathname || "";
+  return (
+    p.startsWith("/candidate") ||
+    p.startsWith("/employer") ||
+    p.startsWith("/admin") ||
+    p.startsWith("/profile")
+  );
+};
+
 // Xử lý response (Refresh token & Lỗi 403)
 apiClient.interceptors.response.use(
   (response) => response,
@@ -57,6 +68,12 @@ apiClient.interceptors.response.use(
 
     // Logic Refresh Token khi gặp 401
     if (error.response?.status === 401 && !originalRequest._retry) {
+      const hasSession = Boolean(accessToken || localStorage.getItem("user"));
+      // Guest browsing public job/company pages should never be forced to login
+      if (!hasSession && !isProtectedPage()) {
+        return Promise.reject(error);
+      }
+
       originalRequest._retry = true;
 
       try {
@@ -67,7 +84,9 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         setAccessToken(null);
         localStorage.removeItem("user");
-        window.location.href = "/auth/login";
+        if (isProtectedPage()) {
+          window.location.href = "/auth/login";
+        }
         return Promise.reject(refreshError);
       }
     }

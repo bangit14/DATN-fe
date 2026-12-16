@@ -46,7 +46,7 @@ export default function CompanyCard({ company }) {
 
         {/* Description */}
         <p className="text-xs text-gray-500 leading-relaxed line-clamp-2 mb-4">
-          {company.description || t("company_card_004", "Doanh nghiệp đang tuyển dụng trên ViecHub.")}
+          {company.description || t("company_card_004", "Doanh nghiệp đang tuyển dụng trên TopJob.")}
         </p>
       </div>
 

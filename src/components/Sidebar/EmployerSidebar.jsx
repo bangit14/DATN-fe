@@ -62,12 +62,11 @@ export default function EmployerSidebar() {
 
   const menu = [
     { to: "/employer/dashboard", icon: "fa-house", label: t("dashboard", "Tổng quan") },
-    { to: "/employer/create-job", icon: "fa-circle-plus", label: t("post_new_job", "Đăng tin tuyển dụng") },
-    { to: "/employer/my-jobs", icon: "fa-briefcase", label: t("manage_my_jobs", "Quản lý tin đăng"), also: ["/employer/jobs"] },
-    { to: "/employer/candidates", icon: "fa-users", label: t("employer_sidebar_002", "Hồ sơ ứng viên (ATS)"), also: ["/employer/posts"] },
-    { to: "/employer/talent-pool", icon: "fa-star", label: t("employer_sidebar_003", "Kho tài năng & Sourcing") },
-    { to: "/employer/analytics", icon: "fa-chart-line", label: t("employer_sidebar_004", "Báo cáo & Phân tích") },
-    { to: "/employer/company-settings", icon: "fa-building", label: t("employer_sidebar_001", "Hồ sơ & Phân quyền HR"), also: ["/employer/profile"] },
+    { to: "/employer/create-job", icon: "fa-circle-plus", label: t("post_new_job", "Đăng tin") },
+    { to: "/employer/my-jobs", icon: "fa-briefcase", label: t("manage_my_jobs", "Tin tuyển dụng"), also: ["/employer/jobs", "/employer/posts"] },
+    { to: "/employer/talent-pool", icon: "fa-star", label: t("employer_sidebar_003", "Kho tài năng") },
+    { to: "/employer/analytics", icon: "fa-chart-line", label: t("employer_sidebar_004", "Báo cáo") },
+    { to: "/employer/company-settings", icon: "fa-building", label: t("employer_sidebar_001", "Hồ sơ công ty"), also: ["/employer/profile"] },
   ];
   const isActive = (item) => [item.to, ...(item.also || [])].some((path) => location.pathname.startsWith(path));
 
@@ -84,13 +83,13 @@ export default function EmployerSidebar() {
         </button>
 
         <Link to="/employer/dashboard" className="flex flex-col px-2 md:pb-4 md:border-b md:border-gray-100">
-          <span className="text-2xl font-bold tracking-[-0.04em] leading-none text-emerald-600">viechub</span>
+          <span className="text-2xl font-bold tracking-[-0.04em] leading-none text-emerald-600">TopJob</span>
           <span className="mt-1 text-xs font-semibold text-gray-500">{t("employer_portal", "Cổng nhà tuyển dụng")}</span>
         </Link>
 
         <div className={`absolute left-0 right-0 top-0 z-40 h-auto flex-1 overflow-y-auto rounded shadow md:relative md:mt-4 md:flex md:flex-col md:shadow-none md:opacity-100 ${collapseShow}`}>
           <div className="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 md:hidden">
-            <span className="text-xl font-bold tracking-[-0.04em] text-emerald-600">viechub</span>
+            <span className="text-xl font-bold tracking-[-0.04em] text-emerald-600">TopJob</span>
             <button type="button" aria-label={t("close", "Đóng")} className="px-2 text-xl text-gray-500" onClick={() => setCollapseShow("hidden")}>
               <i className="fas fa-times"></i>
             </button>

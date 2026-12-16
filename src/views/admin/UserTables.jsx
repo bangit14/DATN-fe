@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { safeUrl } from "utils/safeUrl";
 import AdminPagination from "components/common/AdminPagination";
 import SortableTh from "components/common/SortableTh";
+import SearchableSelectInput from "components/common/SearchableSelectInput";
 
 export default function UserTables() {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export default function UserTables() {
   const [showCreateEmployer, setShowCreateEmployer] = useState(false);
   const [creatingEmployer, setCreatingEmployer] = useState(false);
   const [industries, setIndustries] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [companyLogoFile, setCompanyLogoFile] = useState(null);
   const [companyLogoPreview, setCompanyLogoPreview] = useState("");
   const [employerForm, setEmployerForm] = useState({
@@ -50,6 +52,9 @@ export default function UserTables() {
     companyAddress: "",
     companySize: "",
   });
+  // Typing or picking the name of a company already in the system adds the employer to it.
+  const typedCompany = employerForm.companyName.trim().toLowerCase();
+  const existingCompany = companies.find((c) => c.name.trim().toLowerCase() === typedCompany);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -111,6 +116,15 @@ export default function UserTables() {
 
     loadIndustries();
   }, []);
+
+  // Reloaded on every open, so a company created a moment ago is in the list.
+  useEffect(() => {
+    if (!showCreateEmployer) return;
+    apiClient
+      .get("/profile/companies")
+      .then((res) => setCompanies(res.data?.data || []))
+      .catch((error) => console.error("Không thể tải danh sách công ty:", error));
+  }, [showCreateEmployer]);
 
   const handleSort = (field) => {
     if (sortBy === field) {
@@ -202,7 +216,7 @@ export default function UserTables() {
     setCreatingEmployer(true);
     try {
       let logoUrl = employerForm.companyLogoUrl;
-      if (companyLogoFile) {
+      if (companyLogoFile && !existingCompany) {
         const uploadData = new FormData();
         uploadData.append("file", companyLogoFile);
         const uploadResponse = await apiClient.post("/profile/internal/companies/logo-upload", uploadData, {
@@ -211,10 +225,13 @@ export default function UserTables() {
         logoUrl = uploadResponse.data?.data || "";
       }
 
-      await apiClient.post("/auth/v1/admin/users/employers", {
-        ...employerForm,
-        companyLogoUrl: logoUrl,
-      });
+      const { email, password, fullName, phone } = employerForm;
+      await apiClient.post(
+        "/auth/v1/admin/users/employers",
+        existingCompany
+          ? { email, password, fullName, phone, companyId: existingCompany.id }
+          : { ...employerForm, companyLogoUrl: logoUrl }
+      );
       toast.success(t("user_tables_001", "Đã tạo tài khoản nhà tuyển dụng và hồ sơ employer."));
       setShowCreateEmployer(false);
       setEmployerForm({
@@ -376,114 +393,123 @@ export default function UserTables() {
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_013", "Tên công ty *")}</label>
-                    <input
+                    <SearchableSelectInput
                       required
                       value={employerForm.companyName}
-                      onChange={(e) => setEmployerForm({ ...employerForm, companyName: e.target.value })}
-                      placeholder={t("user_tables_014", "Ví dụ: Công ty TNHH Công nghệ ViecHub")}
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                      onChange={(companyName) => setEmployerForm({ ...employerForm, companyName })}
+                      options={companies.map((c) => ({ label: c.name }))}
+                      placeholder={t("user_tables_058", "Chọn công ty có sẵn hoặc nhập tên công ty mới")}
                     />
+                    {existingCompany && (
+                      <p className="mt-1.5 text-xs text-emerald-700">
+                        {t("user_tables_059", "Tài khoản sẽ thuộc công ty có sẵn này, bài đăng được tính cho công ty.")}
+                      </p>
+                    )}
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_015", "Mã số thuế")}</label>
-                    <input
-                      value={employerForm.companyTaxCode}
-                      onChange={(e) => setEmployerForm({ ...employerForm, companyTaxCode: e.target.value })}
-                      placeholder={t("user_tables_016", "Nhập mã số thuế công ty")}
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_017", "Lĩnh vực")}</label>
-                      <select
-                        required
-                        value={employerForm.companyIndustry}
-                        onChange={(e) => setEmployerForm({ ...employerForm, companyIndustry: e.target.value })}
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                      >
-                        <option value="">{t("user_tables_018", "Chọn lĩnh vực")}</option>
-                        {industries.map((industry) => (
-                          <option key={industry.id || industry.slug || industry.name} value={industry.name}>
-                            {industry.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_019", "Quy mô công ty")}</label>
-                      <select
-                        value={employerForm.companySize}
-                        onChange={(e) => setEmployerForm({ ...employerForm, companySize: e.target.value })}
-                        className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                      >
-                        <option value="">{t("user_tables_020", "Chọn quy mô")}</option>
-                        <option value="1-10 nhân sự">{t("user_tables_021", "1-10 nhân sự")}</option>
-                        <option value="11-50 nhân sự">{t("user_tables_022", "11-50 nhân sự")}</option>
-                        <option value="51-200 nhân sự">{t("user_tables_023", "51-200 nhân sự")}</option>
-                        <option value="201-500 nhân sự">{t("user_tables_024", "201-500 nhân sự")}</option>
-                        <option value="500+ nhân sự">{t("user_tables_025", "500+ nhân sự")}</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_026", "Logo công ty")}</label>
-                    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 transition hover:border-emerald-500 hover:bg-emerald-50">
-                      <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white text-emerald-600 shadow-sm">
-                        {companyLogoPreview ? (
-                          <img src={companyLogoPreview} alt="Logo preview" className="h-full w-full object-contain" />
-                        ) : (
-                          <i className="fas fa-cloud-arrow-up" />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-gray-700">
-                          {companyLogoFile?.name || t("user_tables_027", "Chọn ảnh logo công ty")}
-                        </span>
-                        <span className="block text-xs text-gray-500">{t("user_tables_028", "PNG, JPG hoặc WEBP")}</span>
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setCompanyLogoFile(file);
-                          setCompanyLogoPreview(URL.createObjectURL(file));
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">Website</label>
-                    <input
-                      type="url"
-                      value={employerForm.companyWebsiteUrl}
-                      onChange={(e) => setEmployerForm({ ...employerForm, companyWebsiteUrl: e.target.value })}
-                      placeholder="https://congty.vn"
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_029", "Địa chỉ trụ sở")}</label>
-                    <input
-                      value={employerForm.companyAddress}
-                      onChange={(e) => setEmployerForm({ ...employerForm, companyAddress: e.target.value })}
-                      placeholder={t("user_tables_030", "Địa chỉ công ty")}
-                      className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_031", "Giới thiệu công ty")}</label>
-                    <textarea
-                      rows={3}
-                      value={employerForm.companyDescription}
-                      onChange={(e) => setEmployerForm({ ...employerForm, companyDescription: e.target.value })}
-                      placeholder={t("user_tables_032", "Mô tả ngắn về công ty, sản phẩm hoặc môi trường làm việc")}
-                      className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
-                    />
-                  </div>
+                  {!existingCompany && (
+                    <>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_015", "Mã số thuế")}</label>
+                        <input
+                          value={employerForm.companyTaxCode}
+                          onChange={(e) => setEmployerForm({ ...employerForm, companyTaxCode: e.target.value })}
+                          placeholder={t("user_tables_016", "Nhập mã số thuế công ty")}
+                          className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_017", "Lĩnh vực")}</label>
+                          <select
+                            required
+                            value={employerForm.companyIndustry}
+                            onChange={(e) => setEmployerForm({ ...employerForm, companyIndustry: e.target.value })}
+                            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                          >
+                            <option value="">{t("user_tables_018", "Chọn lĩnh vực")}</option>
+                            {industries.map((industry) => (
+                              <option key={industry.id || industry.slug || industry.name} value={industry.name}>
+                                {industry.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_019", "Quy mô công ty")}</label>
+                          <select
+                            value={employerForm.companySize}
+                            onChange={(e) => setEmployerForm({ ...employerForm, companySize: e.target.value })}
+                            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                          >
+                            <option value="">{t("user_tables_020", "Chọn quy mô")}</option>
+                            <option value="1-10 nhân sự">{t("user_tables_021", "1-10 nhân sự")}</option>
+                            <option value="11-50 nhân sự">{t("user_tables_022", "11-50 nhân sự")}</option>
+                            <option value="51-200 nhân sự">{t("user_tables_023", "51-200 nhân sự")}</option>
+                            <option value="201-500 nhân sự">{t("user_tables_024", "201-500 nhân sự")}</option>
+                            <option value="500+ nhân sự">{t("user_tables_025", "500+ nhân sự")}</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_026", "Logo công ty")}</label>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 px-3 py-2.5 transition hover:border-emerald-500 hover:bg-emerald-50">
+                          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white text-emerald-600 shadow-sm">
+                            {companyLogoPreview ? (
+                              <img src={companyLogoPreview} alt="Logo preview" className="h-full w-full object-contain" />
+                            ) : (
+                              <i className="fas fa-cloud-arrow-up" />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-bold text-gray-700">
+                              {companyLogoFile?.name || t("user_tables_027", "Chọn ảnh logo công ty")}
+                            </span>
+                            <span className="block text-xs text-gray-500">{t("user_tables_028", "PNG, JPG hoặc WEBP")}</span>
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setCompanyLogoFile(file);
+                              setCompanyLogoPreview(URL.createObjectURL(file));
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-gray-700">Website</label>
+                        <input
+                          type="url"
+                          value={employerForm.companyWebsiteUrl}
+                          onChange={(e) => setEmployerForm({ ...employerForm, companyWebsiteUrl: e.target.value })}
+                          placeholder="https://congty.vn"
+                          className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_029", "Địa chỉ trụ sở")}</label>
+                        <input
+                          value={employerForm.companyAddress}
+                          onChange={(e) => setEmployerForm({ ...employerForm, companyAddress: e.target.value })}
+                          placeholder={t("user_tables_030", "Địa chỉ công ty")}
+                          className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold text-gray-700">{t("user_tables_031", "Giới thiệu công ty")}</label>
+                        <textarea
+                          rows={3}
+                          value={employerForm.companyDescription}
+                          onChange={(e) => setEmployerForm({ ...employerForm, companyDescription: e.target.value })}
+                          placeholder={t("user_tables_032", "Mô tả ngắn về công ty, sản phẩm hoặc môi trường làm việc")}
+                          className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:bg-white"
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 md:col-span-2">
