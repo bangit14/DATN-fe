@@ -31,10 +31,11 @@ export default function HeaderNavbar() {
           <div className="flex items-center gap-8">
             <Link
               to="/"
-              className="flex items-center group" aria-label={t("home_aria", "TopJob, trang chủ")}
+              className="flex items-center gap-2 group" aria-label={t("home_aria", "TopJob, trang chủ")}
             >
+              <img src="/favicon.svg" alt="" className="h-7 w-auto" />
               <span className="text-[26px] font-bold tracking-[-0.04em] text-emerald-600 leading-none group-hover:text-emerald-700 transition-colors">
-                topjob
+                TopJob
               </span>
             </Link>
 
