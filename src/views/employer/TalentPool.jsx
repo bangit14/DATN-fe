@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import MatchExplanation from "components/common/MatchExplanation";
 import cvService from "services/cvService";
 import jobService from "services/jobService";
 import { getErrorMessage } from "utils/errorHandler";
@@ -418,11 +419,6 @@ export default function TalentPool() {
                               AI: {MATCH_LEVELS[lvl]}
                             </span>
                           )}
-                          {c.matchScore != null && (
-                            <span className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">
-                              Điểm: {Number(c.matchScore).toFixed(2)}
-                            </span>
-                          )}
                           {c.openToWork && (
                             <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">
                               {t("talent_pool_open_to_work", "Đang tìm việc")}
@@ -446,8 +442,8 @@ export default function TalentPool() {
                   </div>
 
                   {c.matchExplanation && (
-                    <div className="mb-4 p-3 rounded-2xl bg-emerald-50/60 border border-emerald-100 text-xs text-gray-700 whitespace-pre-line line-clamp-4">
-                      {c.matchExplanation}
+                    <div className="mb-4 p-3 rounded-2xl bg-gray-50 border border-gray-100">
+                      <MatchExplanation text={c.matchExplanation} compact />
                     </div>
                   )}
 

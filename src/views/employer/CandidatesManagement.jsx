@@ -4,6 +4,9 @@ import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
+import AdminPagination from "components/common/AdminPagination";
+import MatchExplanation from "components/common/MatchExplanation";
+import SortableTh from "components/common/SortableTh";
 import applyingService from "services/applyingService";
 import jobService from "services/jobService";
 import { 
@@ -63,10 +66,31 @@ function MatchBadge({ app }) {
   return <span className={`text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap ${MATCH_LEVEL_CLS[app.matchLevel]}`}>AI: {t(`match_level_${app.matchLevel}`, MATCH_LEVELS[app.matchLevel])}</span>;
 }
 
-// Same order as the backend: AI level, then score; still scoring next; AI failed at the bottom.
+// Not scored yet, then AI failed: below the scored CVs whichever way the fit column is sorted.
 const matchGroup = (c) => (c.matchStatus === "FAILED" ? 2 : c.matchScore == null ? 1 : 0);
-const byMatch = (a, b) =>
-  matchGroup(a) - matchGroup(b) || (b.matchLevel ?? -1) - (a.matchLevel ?? -1) || (b.matchScore ?? 0) - (a.matchScore ?? 0);
+// Old statuses show as "Mời phỏng vấn" in the stage selector, so they sort there too.
+const stageOf = (status) => (PIPELINE_COLUMNS.some((col) => col.key === status) ? status : "INTERVIEWING");
+const stageIndex = (c) => PIPELINE_COLUMNS.findIndex((col) => col.key === stageOf(c.status));
+const COMPARE = {
+  candidateName: (a, b) => (a.candidateName || "").localeCompare(b.candidateName || "", "vi"),
+  status: (a, b) => stageIndex(a) - stageIndex(b),
+  match: (a, b) => (a.matchLevel ?? -1) - (b.matchLevel ?? -1) || (a.matchScore ?? 0) - (b.matchScore ?? 0),
+  appliedAt: (a, b) => new Date(a.appliedAt) - new Date(b.appliedAt),
+};
+const compareBy = (field, dir) => (a, b) =>
+  (field === "match" ? matchGroup(a) - matchGroup(b) : 0) || (dir === "asc" ? 1 : -1) * COMPARE[field](a, b);
+
+/** Every application of the post: search, stage counts and sorting work on the whole list, not on one page. */
+// ponytail: loads all pages up front; move search/sort/counts to the API if a post gets many hundreds of CVs.
+const fetchAllApplications = async (postId) => {
+  const all = [];
+  for (let page = 0, totalPages = 1; page < totalPages; page += 1) {
+    const { data } = await applyingService.getApplicationsByJobId(postId, page, 100);
+    all.push(...(data?.data?.content || []));
+    totalPages = data?.data?.totalPages || 0;
+  }
+  return all;
+};
 
 export default function CandidatesManagement() {
   const { postId } = useParams();
@@ -79,6 +103,9 @@ export default function CandidatesManagement() {
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sort, setSort] = useState({ field: "match", dir: "desc" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // In-modal Candidate & CV preview
   const [selectedCandidate, setSelectedCandidate] = useState(null);
@@ -91,18 +118,15 @@ export default function CandidatesManagement() {
   const fetchCandidatesData = async () => {
     setLoading(true);
     try {
-      // Applications of one job post, ranked by the backend (best AI fit first, AI failures last).
-      const [jobRes, appsRes] = await Promise.all([
+      const [jobRes, apps] = await Promise.all([
         jobService.getEmployerJobDetail(postId).catch(() => null),
-        applyingService.getApplicationsByJobId(postId, 0, 50).catch(() => null)
+        fetchAllApplications(postId),
       ]);
       if (jobRes) setJobDetail(jobRes);
-      const data = appsRes?.data?.data || appsRes?.data?.result || appsRes?.data || appsRes;
-      const apps = data?.content || (Array.isArray(data) ? data : []);
-
       setCandidates(apps);
     } catch (error) {
       console.error("Lỗi khi tải ứng viên:", error);
+      toast.error(t("candidates_management_load_error", "Không tải được danh sách ứng viên. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
@@ -137,7 +161,20 @@ export default function CandidatesManagement() {
       c.candidateHeadline?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
     return matchesSearch && matchesStatus;
-  }).sort(byMatch);
+  }).sort(compareBy(sort.field, sort.dir));
+
+  const totalPages = Math.max(1, Math.ceil(filteredCandidates.length / pageSize));
+  const currentPage = Math.min(page, totalPages); // a status change can empty the last page of a filtered list
+  const firstRow = (currentPage - 1) * pageSize;
+  const pageRows = filteredCandidates.slice(firstRow, firstRow + pageSize);
+
+  const handleSort = (field) => {
+    setPage(1);
+    setSort((prev) => prev.field === field
+      ? { field, dir: prev.dir === "asc" ? "desc" : "asc" }
+      : { field, dir: field === "match" || field === "appliedAt" ? "desc" : "asc" });
+  };
+  const sortProps = { sortBy: sort.field, sortDir: sort.dir, onSort: handleSort, className: "!px-6" };
 
   // Update Status
   const handleUpdateStatus = async (candidateId, newStatus) => {
@@ -162,23 +199,26 @@ export default function CandidatesManagement() {
     <div className="space-y-6 pb-20">
       
       {/* Top Banner & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <div className="mb-2">
-            <Link
-              to="/employer/my-jobs"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-emerald-700 bg-white border border-gray-200 hover:border-emerald-300 px-3 py-1.5 rounded-xl transition shadow-sm"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t("candidates_management_back_jobs", "Quay lại danh sách tin")}</span>
-            </Link>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Wide screens: the back link sits in the empty margin left of the content (1400px max, see EmployerLayout). */}
+        <div className="relative flex min-w-0 items-start gap-3">
+          <Link
+            to="/employer/my-jobs"
+            aria-label={t("candidates_management_back_jobs", "Quay lại danh sách tin")}
+            title={t("candidates_management_back_jobs", "Quay lại danh sách tin")}
+            className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-gray-600 hover:text-emerald-700 bg-white border border-gray-200 hover:border-emerald-300 p-2 rounded-xl transition shadow-sm min-[1850px]:absolute min-[1850px]:right-full min-[1850px]:mr-4 min-[1850px]:px-3"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden min-[1850px]:inline">{t("candidates_management_back", "Quay lại")}</span>
+          </Link>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+              {jobDetail?.title ? `${t("candidates_management_006", "CV ứng tuyển")} — ${jobDetail.title}` : t("candidates_management_006", "CV ứng tuyển")}
+            </h1>
+            <p className="text-sm text-gray-500 mt-0.5">
+              {t("candidates_management_007", "Ứng viên phù hợp nhất xếp trước. Bấm tên cột để sắp xếp lại.")}
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            {jobDetail?.title ? `${t("candidates_management_006", "CV ứng tuyển")} — ${jobDetail.title}` : t("candidates_management_006", "CV ứng tuyển")}
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {t("candidates_management_007", "Sắp xếp theo độ phù hợp AI (cao → thấp).")}
-          </p>
         </div>
 
         {/* View Mode Toggle & Actions */}
@@ -200,7 +240,7 @@ export default function CandidatesManagement() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder={t("candidates_management_010", "Tìm theo tên ứng viên, email, trường học, kỹ năng...")}
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
           />
@@ -210,7 +250,7 @@ export default function CandidatesManagement() {
           <Filter className="w-4 h-4 text-gray-400" />
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           >
             <option value="ALL">{t("candidates_management_011", "Tất cả giai đoạn (")}{candidates.length})</option>
@@ -227,13 +267,13 @@ export default function CandidatesManagement() {
         <div className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-500 uppercase font-semibold border-b border-gray-100">
+              <thead className="bg-gray-50 text-gray-500 uppercase [&_button]:uppercase font-semibold border-b border-gray-100">
                 <tr>
                   <th className="px-4 py-4 w-10">#</th>
-                  <th className="px-6 py-4">{t("candidates_management_013", "Ứng viên")}</th>
-                  <th className="px-6 py-4">{t("candidates_management_015", "Trạng thái tuyển dụng")}</th>
-                  <th className="px-6 py-4">{t("candidates_management_016", "Kỹ năng & Điểm số")}</th>
-                  <th className="px-6 py-4">{t("candidates_management_017", "Thời gian nộp")}</th>
+                  <SortableTh label={t("candidates_management_013", "Ứng viên")} field="candidateName" {...sortProps} />
+                  <SortableTh label={t("candidates_management_015", "Trạng thái tuyển dụng")} field="status" {...sortProps} />
+                  <SortableTh label={t("candidates_management_016", "Độ phù hợp & kỹ năng")} field="match" {...sortProps} />
+                  <SortableTh label={t("candidates_management_017", "Thời gian nộp")} field="appliedAt" {...sortProps} />
                   <th className="px-6 py-4 text-right">{t("candidates_management_018", "Thao tác")}</th>
                 </tr>
               </thead>
@@ -252,9 +292,9 @@ export default function CandidatesManagement() {
                       <p className="text-sm font-semibold text-gray-700">{t("candidates_management_empty", "Chưa có hồ sơ ứng tuyển nào cho tin này")}</p>
                     </td>
                   </tr>
-                ) : filteredCandidates.map((candidate, idx) => (
+                ) : pageRows.map((candidate, idx) => (
                   <tr key={candidate.id} className="hover:bg-gray-50/80 transition">
-                    <td className="px-4 py-4 font-black text-gray-400">{idx + 1}</td>
+                    <td className="px-4 py-4 font-black text-gray-400">{firstRow + idx + 1}</td>
 
                     {/* Candidate Info */}
                     <td className="px-6 py-4">
@@ -279,7 +319,7 @@ export default function CandidatesManagement() {
                     {/* Stage selector */}
                     <td className="px-6 py-4">
                       <select
-                        value={PIPELINE_COLUMNS.some((col) => col.key === candidate.status) ? candidate.status : "INTERVIEWING"}
+                        value={stageOf(candidate.status)}
                         onChange={(e) => handleUpdateStatus(candidate.id, e.target.value)}
                         className="bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 text-xs font-bold text-gray-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       >
@@ -291,11 +331,9 @@ export default function CandidatesManagement() {
 
                     {/* Skills & GPA */}
                     <td className="px-6 py-4">
-                      <div className="mb-1 flex items-center gap-2">
+                      <div className="mb-2 space-y-1.5 max-w-xs">
                         <MatchBadge app={candidate} />
-                        {candidate.matchScore != null && (
-                          <span className="font-bold text-gray-700">{t("candidates_management_score", "Điểm")}: {Number(candidate.matchScore).toFixed(2)}</span>
-                        )}
+                        <MatchExplanation text={candidate.matchExplanation} compact />
                       </div>
                       <div className="flex flex-wrap gap-1 mb-1">
                         {candidate.skills?.map((sk, idx) => (
@@ -330,6 +368,17 @@ export default function CandidatesManagement() {
               </tbody>
             </table>
           </div>
+          {!loading && filteredCandidates.length > 0 && (
+            <AdminPagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredCandidates.length}
+              visibleCount={pageRows.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+            />
+          )}
         </div>
 
       {/* ================= MODAL XEM CHI TIẾT CV & PROFILE ================= */}
@@ -412,9 +461,7 @@ export default function CandidatesManagement() {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
                     {t("candidates_management_022", "Đánh giá AI")}{selectedCandidate.matchLevel != null && ` — ${t(`match_level_${selectedCandidate.matchLevel}`, MATCH_LEVELS[selectedCandidate.matchLevel])}`}
                   </h4>
-                  <pre className="p-4 bg-gray-50 rounded-2xl text-xs text-gray-700 leading-relaxed border border-gray-100 whitespace-pre-wrap font-sans max-h-72 overflow-y-auto">
-                    {selectedCandidate.matchExplanation}
-                  </pre>
+                  <MatchExplanation text={selectedCandidate.matchExplanation} />
                 </div>
               )}
 
@@ -497,7 +544,7 @@ export default function CandidatesManagement() {
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <span className="text-xs font-bold text-gray-700 uppercase">{t("candidates_management_031", "Chuyển sang:")}</span>
                 <select
-                  value={PIPELINE_COLUMNS.some((col) => col.key === selectedCandidate.status) ? selectedCandidate.status : "INTERVIEWING"}
+                  value={stageOf(selectedCandidate.status)}
                   onChange={(e) => handleUpdateStatus(selectedCandidate.id, e.target.value)}
                   className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >

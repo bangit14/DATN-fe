@@ -211,15 +211,16 @@ export default function CVManagement() {
                             )}
                           </div>
                           <p className="text-xs text-gray-400 mt-0.5">
-                            {t("last_updated_date", "Cập nhật lúc: {{date}}", { date: cv.createdAt ? new Date(cv.createdAt).toLocaleDateString("vi-VN") : t("recently", "Gần đây") })}
+                            {t("last_updated_date", "Cập nhật lúc: {{date}}", { date: cv.updatedAt || cv.createdAt ? new Date(cv.updatedAt || cv.createdAt).toLocaleDateString("vi-VN") : t("recently", "Gần đây") })}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                        {cv.cvUrl && (
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto justify-end">
+                        {/* a CV made in the builder has its PDF in pdfUrl, an uploaded one in cvUrl */}
+                        {(cv.pdfUrl || cv.cvUrl) && (
                           <a
-                            href={safeUrl(cv.cvUrl)}
+                            href={safeUrl(cv.pdfUrl || cv.cvUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="p-2 text-xs font-semibold text-gray-600 hover:text-emerald-600 hover:bg-white rounded-lg transition-colors"
@@ -227,6 +228,16 @@ export default function CVManagement() {
                           >
                             <i className="fas fa-eye text-sm"></i>
                           </a>
+                        )}
+
+                        {cv.templateKey && (
+                          <Link
+                            to={`/candidate/cv-builder?template=${cv.templateKey}&cvId=${cv.id}`}
+                            className="text-xs font-semibold text-emerald-600 bg-white hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-lg border border-emerald-300 transition-colors flex items-center gap-1.5"
+                          >
+                            <i className="fas fa-edit"></i>
+                            {t("edit_btn", "Chỉnh sửa")}
+                          </Link>
                         )}
 
                         <button
@@ -251,7 +262,7 @@ export default function CVManagement() {
                           <button
                             type="button"
                             onClick={() => handleSetDefault(cv.id)}
-                            className="text-xs font-semibold text-emerald-600 bg-white hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-lg border border-emerald-300 transition-colors cursor-pointer"
+                            className="text-xs font-semibold text-emerald-600 bg-white hover:bg-emerald-600 hover:text-white px-3 py-1.5 rounded-lg border border-emerald-300 transition-colors whitespace-nowrap cursor-pointer"
                           >
                             {t("set_as_default_btn", "Đặt mặc định")}
                           </button>

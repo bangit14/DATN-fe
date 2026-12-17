@@ -91,6 +91,11 @@ h1, h2, h3, h4, h5, h6 {
   color: inherit;
 }
 
+/* CVs are all Roboto, in the preview and in the exported PDF (utils/cvPdfHtml) */
+:is(#cv-printable-area, #cv-print) :is(h1, h2, h3) {
+  font-family: inherit;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

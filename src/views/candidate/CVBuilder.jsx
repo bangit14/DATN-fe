@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "context/AuthContext";
 import profileService from "services/profileService";
 import cvService from "services/cvService";
+import { buildCvPdfHtml } from "utils/cvPdfHtml";
 import TemplateFormal from "components/CVTemplates/TemplateFormal";
 import TemplateFresh from "components/CVTemplates/TemplateFresh";
 import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
@@ -231,11 +232,11 @@ export default function CVBuilder() {
     }
   };
 
-  const persistOnlineCv = async ({ notify = true } = {}) => {
+  const saveCv = async ({ download = false } = {}) => {
     const name = cvTitle.trim();
     if (!name) {
       toast.error(t("cvbuilder_004", "Vui lòng nhập tên CV."));
-      return null;
+      return;
     }
 
     setIsSaving(true);
@@ -245,76 +246,34 @@ export default function CVBuilder() {
         templateKey: selectedTemplate,
         contentJson: JSON.stringify(previewData),
       };
-      const savedCv = onlineCvId
-        ? await cvService.updateOnlineCv(onlineCvId, payload)
-        : await cvService.createOnlineCv(payload);
+      let savedCv;
+      try {
+        savedCv = onlineCvId
+          ? await cvService.updateOnlineCv(onlineCvId, payload)
+          : await cvService.createOnlineCv(payload);
+      } catch (err) {
+        console.error("Could not save online CV:", err);
+        toast.error(t("cvbuilder_006", "Không thể lưu CV. Vui lòng thử lại."));
+        return;
+      }
 
       if (!onlineCvId) {
         setOnlineCvId(savedCv.id);
         setSearchParams({ template: selectedTemplate, cvId: String(savedCv.id) });
       }
-      if (notify) toast.success(t("cvbuilder_005", "Đã lưu CV online thành công."));
-      return savedCv;
-    } catch (err) {
-      console.error("Could not save online CV:", err);
-      toast.error(t("cvbuilder_006", "Không thể lưu CV. Vui lòng thử lại."));
-      return null;
+
+      // The stored PDF is what "My CVs" and employers open, so every save refreshes it.
+      try {
+        const html = await buildCvPdfHtml(document.getElementById("cv-printable-area"), name);
+        if (download) await cvService.exportHtmlToPdf(html, `${name}.pdf`);
+        await cvService.exportOnlineCvPdf(savedCv.id, html);
+        toast.success(t("cvbuilder_005", "Đã lưu CV online thành công."));
+      } catch (err) {
+        console.error("Could not create the online CV PDF:", err);
+        toast.warning(t("cvbuilder_pdf_failed", "Đã lưu nội dung CV nhưng chưa tạo hoặc lưu được file PDF. Vui lòng thử lại."));
+      }
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleSaveCV = () => {
-    persistOnlineCv();
-  };
-
-  const handleDownloadPDF = async () => {
-    const savedCv = await persistOnlineCv({ notify: false });
-    if (!savedCv) return;
-
-    const preview = document.getElementById("cv-printable-area");
-    if (!preview) {
-      toast.error(t("cvbuilder_007", "Không tìm thấy phần xem trước CV."));
-      return;
-    }
-
-    // Keep the copy employers open from applications (pdfUrl) up to date, in the background as before.
-    // ponytail: that server copy is rendered without the site's CSS, so it is plainer than the preview;
-    // render the templates server-side (or upload the browser's PDF) if employers need the exact look.
-    const serializer = new XMLSerializer();
-    const previewXhtml = Array.from(preview.childNodes).map((node) => serializer.serializeToString(node)).join("");
-    cvService.exportOnlineCvPdf(savedCv.id, `<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8" /><style>
-        @page { size: A4; margin: 0; }
-        body { margin: 0; font-family: 'Roboto', 'Noto Sans', Arial, sans-serif; color: #111827; }
-      </style></head><body>${previewXhtml}</body></html>`)
-      .catch((err) => console.error("Could not store the online CV PDF:", err));
-
-    // The browser's own print engine makes the PDF: it has the Tailwind CSS, icons and Vietnamese fonts, so the
-    // file looks exactly like the preview. (The server renderer has none of that CSS and no flex/grid support.)
-    const frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-    document.body.appendChild(frame);
-    const doc = frame.contentDocument;
-    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join("");
-    const title = (cvTitle.trim() || "CV").replace(/[<>&"]/g, "");
-    doc.open();
-    doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${title}</title>${styles}<style>
-      @page { size: A4; margin: 0; }
-      html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      #cv-print > * { width: 210mm !important; max-width: none !important; min-height: 297mm; margin: 0 !important;
-        box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
-    </style></head><body><div id="cv-print">${preview.innerHTML}</div></body></html>`);
-    doc.close();
-    try {
-      await Promise.all([...doc.querySelectorAll('link[rel="stylesheet"]')].map((l) =>
-        l.sheet ? null : new Promise((resolve) => { l.onload = l.onerror = resolve; })));
-      await doc.fonts?.ready;
-      frame.contentWindow.focus();
-      frame.contentWindow.print(); // blocks until the print dialog closes
-      toast.success(t("cvbuilder_print_hint", "Đã lưu CV. Chọn \"Lưu dưới dạng PDF\" trong hộp thoại in để tải file."));
-    } finally {
-      setTimeout(() => frame.remove(), 500);
     }
   };
 
@@ -429,7 +388,7 @@ export default function CVBuilder() {
 
           <button
             type="button"
-            onClick={handleSaveCV}
+            onClick={() => saveCv()}
             disabled={isSaving}
             className="bg-emerald-50 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 text-emerald-700 font-bold text-xs px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
           >
@@ -439,11 +398,12 @@ export default function CVBuilder() {
 
           <button
             type="button"
-            onClick={handleDownloadPDF}
-            className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
+            onClick={() => saveCv({ download: true })}
+            disabled={isSaving}
+            className="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <i className="fas fa-file-pdf"></i>
-            <span>{t("cvbuilder_015", "Tải / In PDF")}</span>
+            <span>{t("cvbuilder_015", "Tải PDF")}</span>
           </button>
         </div>
       </div>

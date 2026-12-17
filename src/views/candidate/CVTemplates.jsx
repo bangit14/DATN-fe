@@ -5,6 +5,8 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAuth } from "context/AuthContext";
 import profileService from "services/profileService";
+import cvService from "services/cvService";
+import { buildCvPdfHtml } from "utils/cvPdfHtml";
 import TemplateFormal from "components/CVTemplates/TemplateFormal";
 import TemplateFresh from "components/CVTemplates/TemplateFresh";
 import TemplateModernBanner from "components/CVTemplates/TemplateModernBanner";
@@ -122,15 +124,19 @@ export default function CVTemplates() {
   const activeTemplate = STUDIO_TEMPLATES.find(t => t.id === activeTemplateId) || STUDIO_TEMPLATES[0];
   const ActiveComponent = activeTemplate.component;
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
     if (!isLoggedIn) {
       navigate(`/auth/login?redirect=${encodeURIComponent("/cv-templates/studio")}`);
       return;
     }
     toast.info(t("prepare_pdf_info", "Đang kết xuất PDF chuẩn A4 chất lượng cao..."));
-    setTimeout(() => {
-      window.print();
-    }, 400);
+    try {
+      const name = `CV - ${previewData.fullName || activeTemplate.id}`;
+      await cvService.exportHtmlToPdf(await buildCvPdfHtml(document.getElementById("cv-printable-area"), name), `${name}.pdf`);
+    } catch (err) {
+      console.error("Could not create the CV PDF:", err);
+      toast.error(t("cv_pdf_failed", "Không tạo được file PDF. Vui lòng thử lại."));
+    }
   };
 
   const handleUseTemplate = () => {
@@ -354,7 +360,7 @@ export default function CVTemplates() {
               type="button"
               onClick={handleDownloadPDF}
               className="bg-emerald-600 hover:bg-emerald-700 text-white w-9 h-9 rounded-xl transition-all flex items-center justify-center shadow cursor-pointer"
-              title={t("download_pdf_btn", "Tải / In file PDF chuẩn A4")}
+              title={t("download_pdf_btn", "Tải PDF")}
             >
               <i className="fas fa-download text-xs"></i>
             </button>
